@@ -281,3 +281,36 @@ async def test_people_search_failure_shows_error(logged_in, people_client):
     people_client.search_people.return_value = None
     response = await logged_in.get("/partials/search", params={"query": "x", "mode": "people"})
     assert "failed" in response.text.lower()
+
+
+async def test_person_partial_failure_is_a_fragment(logged_in, people_client):
+    people_client.person_page.return_value = None
+    response = await logged_in.get(f"/people/{PERSON_ID}", headers=HX)
+    assert response.status_code == 200
+    assert "<html" not in response.text
+    assert "Could not load" in response.text
+
+
+async def test_history_restore_gets_the_full_page(logged_in, people_client):
+    headers = {**HX, "HX-History-Restore-Request": "true"}
+    response = await logged_in.get(f"/people/{PERSON_ID}", headers=headers)
+    assert "<html" in response.text
+    assert response.headers["Vary"] == "HX-Request"
+
+
+async def test_odd_backdrop_path_is_left_out(logged_in, people_client):
+    people_client.title_detail.return_value = _title(
+        backdrop_path="/x.jpg') ; background:url(//evil"
+    )
+    text = (await logged_in.get(f"/titles/movie/{MOVIE_ID}")).text
+    assert "--backdrop" not in text
+    assert "evil" not in text
+
+
+async def test_person_credits_show_watchlist_badge(logged_in, people_client):
+    saved = _credit(13, "Forrest Gump").model_copy(
+        update={"on_watchlist": True, "watchlist_kind": WatchlistKind.SAVED}
+    )
+    people_client.person_page.return_value = _person_page(credits=[saved])
+    text = (await logged_in.get(f"/people/{PERSON_ID}")).text
+    assert 'class="badge saved"' in text

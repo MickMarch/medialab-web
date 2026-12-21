@@ -25,6 +25,7 @@ from medialab_web.constants import (
     CAST_PARTIAL_PATH,
     CAST_ROW_MAX,
     FIRST_PAGE,
+    HX_HISTORY_RESTORE_HEADER,
     HX_REQUEST_HEADER,
     KEY_CAST_SHOWN,
     MOVIE_KIND_LABEL,
@@ -43,6 +44,8 @@ router = APIRouter(dependencies=[Depends(require_session)])
 
 _CLIENT = Depends(get_client)
 _CREDITS_FRAGMENT = "partials/person_credits.html"
+_ERROR_FRAGMENT = "partials/error.html"
+_PERSON_UNAVAILABLE = "Could not load these titles. TMDB or the gateway is not reachable right now."
 _OTHER_DEPARTMENT = "Other"
 
 KIND_LABELS = {
@@ -132,10 +135,21 @@ async def person_page(
         "person": person,
         "person_id": person_id,
         "cards": [(credit_card(c), c.roles) for c in person.credits] if person else [],
-        "page_count": max(ceil(person.total / person.page_size), FIRST_PAGE) if person else 0,
+        "page_count": (
+            max(ceil(person.total / max(person.page_size, FIRST_PAGE)), FIRST_PAGE) if person else 0
+        ),
         "page_sizes": PEOPLE_PAGE_SIZES,
         "kind_labels": KIND_LABELS,
         "sort_labels": SORT_LABELS,
     }
-    fragment = request.headers.get(HX_REQUEST_HEADER) and person is not None
-    return render(request, _CREDITS_FRAGMENT if fragment else "person.html", context)
+    # A history restore re-requests the pushed URL with HX-Request set and
+    # swaps the reply into the body, so it needs the full page.
+    fragment = bool(request.headers.get(HX_REQUEST_HEADER)) and not request.headers.get(
+        HX_HISTORY_RESTORE_HEADER
+    )
+    if fragment and person is None:
+        response = render(request, _ERROR_FRAGMENT, {"message": _PERSON_UNAVAILABLE})
+    else:
+        response = render(request, _CREDITS_FRAGMENT if fragment else "person.html", context)
+    response.headers["Vary"] = HX_REQUEST_HEADER
+    return response

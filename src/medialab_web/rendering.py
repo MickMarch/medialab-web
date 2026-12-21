@@ -225,6 +225,7 @@ templates.env.globals["watch_trailer_label"] = WATCH_TRAILER_LABEL
 templates.env.globals["trailer_close_label"] = TRAILER_CLOSE_LABEL
 templates.env.globals["official_label"] = OFFICIAL_LABEL
 templates.env.filters["image_url"] = image_url
+templates.env.filters["css_image_url"] = fmt.css_image_url
 templates.env.filters["title_url"] = fmt.title_url
 templates.env.filters["person_url"] = fmt.person_url
 templates.env.filters["runtime"] = fmt.runtime_text

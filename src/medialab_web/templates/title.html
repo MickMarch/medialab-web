@@ -10,8 +10,8 @@
 </section>
 {% else %}
 {%- set poster = title.poster_path | poster_url -%}
-{%- set backdrop = title.backdrop_path | image_url(image_size.BACKDROP) -%}
-<section class="card title-header detail"{% if backdrop %} style="--backdrop: url('{{ backdrop }}')"{% endif %}>
+{%- set backdrop = title.backdrop_path | css_image_url(image_size.BACKDROP) -%}
+<section class="card title-header"{% if backdrop %} style="--backdrop: url('{{ backdrop }}')"{% endif %}>
   {% if poster %}<img class="show-poster" src="{{ poster }}" alt="{{ title.title }} poster">{% endif %}
   <div class="show-summary">
     <h2 class="title-name">{{ title.title }}{% if title.year %} <span class="muted">({{ title.year }})</span>{% endif %}</h2>

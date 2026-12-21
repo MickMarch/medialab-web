@@ -24,7 +24,6 @@ from medialab_web.constants import (
     RETRYABLE_ERROR_CODES,
     SEARCH_MODE_COOKIE,
     SEARCH_MODE_LABELS,
-    SEARCH_MODE_MAX_AGE_SECONDS,
     SEARCH_PARTIAL_PATH,
     SEARCH_PATH,
     SEARCH_PROGRESS_PARTIAL_PATH,
@@ -117,7 +116,6 @@ async def search_results(
     response.set_cookie(
         SEARCH_MODE_COOKIE,
         mode.value,
-        max_age=SEARCH_MODE_MAX_AGE_SECONDS,
         httponly=True,
         samesite="lax",
     )

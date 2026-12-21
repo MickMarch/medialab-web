@@ -188,8 +188,10 @@ OPEN_PAGE_LABEL = "Open page"
 FULL_CAST_LABEL = "Full cast"
 FULL_CREW_LABEL = "Full crew"
 SEARCH_MODE_COOKIE = "search_mode"
-SEARCH_MODE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365
 HX_REQUEST_HEADER = "HX-Request"
+HX_HISTORY_RESTORE_HEADER = "HX-History-Restore-Request"
+# TMDB image paths are "/<name>.<ext>"; anything else is not put into CSS.
+TMDB_IMAGE_PATH_PATTERN = r"^/[A-Za-z0-9_.-]+$"
 MINUTES_PER_HOUR = 60
 MOVIE_KIND_LABEL = "Movies"
 SHOW_KIND_LABEL = "Shows"

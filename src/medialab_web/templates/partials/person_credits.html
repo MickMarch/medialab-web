@@ -29,7 +29,7 @@
   {% endfor %}
 </div>
 {% endif %}
-{% if page_count > 1 %}
+{% if page_count > 1 and person.page <= page_count %}
 <nav class="pager">
   {% if person.page > 1 %}<a href="{{ base }}?{{ dict(state, page=person.page - 1) | urlencode }}" hx-get="{{ base }}?{{ dict(state, page=person.page - 1) | urlencode }}" hx-target="#credits" hx-push-url="true">Previous</a>{% endif %}
   <span class="muted">Page {{ person.page }} of {{ page_count }}</span>
