@@ -1,0 +1,38 @@
+{#- One page of a person's credits with kind, sort and page-size controls.
+    Every control re-renders #credits and pushes the URL, so Back works. -#}
+{% from "partials/poster_card.html" import poster_card %}
+{%- set base = people_path ~ "/" ~ person_id -%}
+{%- set state = {"kind": person.kind.value, "sort": person.sort.value, "page_size": person.page_size} -%}
+<form class="credit-controls" hx-get="{{ base }}" hx-target="#credits" hx-push-url="true" hx-trigger="change">
+  <span class="chips" role="radiogroup" aria-label="Show">
+    {% for kind, label in kind_labels.items() %}
+    <label class="chip"><input type="radio" name="kind" value="{{ kind.value }}"{% if kind == person.kind %} checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+  </span>
+  <label>Sort <select name="sort">
+    {% for sort, label in sort_labels.items() %}<option value="{{ sort.value }}"{% if sort == person.sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select></label>
+  <label>Per page <select name="page_size">
+    {% for size in page_sizes %}<option value="{{ size }}"{% if size == person.page_size %} selected{% endif %}>{{ size }}</option>{% endfor %}
+  </select></label>
+  <span class="muted">{{ person.total }} titles</span>
+</form>
+{% if not cards %}
+<p class="muted">Nothing here.</p>
+{% else %}
+<div class="posters">
+  {% for card, roles in cards %}
+  {% call poster_card(card, open_vals=card | card_vals, browse_href=card | browse_url) %}
+  <a class="credit-title" href="{{ card | title_url }}">{{ card.title }}{% if card.year %} <span class="muted">({{ card.year }})</span>{% endif %}</a>
+  {% if roles %}<span class="person-role">{{ roles }}</span>{% endif %}
+  {% endcall %}
+  {% endfor %}
+</div>
+{% endif %}
+{% if page_count > 1 and person.page <= page_count %}
+<nav class="pager">
+  {% if person.page > 1 %}<a href="{{ base }}?{{ dict(state, page=person.page - 1) | urlencode }}" hx-get="{{ base }}?{{ dict(state, page=person.page - 1) | urlencode }}" hx-target="#credits" hx-push-url="true">Previous</a>{% endif %}
+  <span class="muted">Page {{ person.page }} of {{ page_count }}</span>
+  {% if person.page < page_count %}<a href="{{ base }}?{{ dict(state, page=person.page + 1) | urlencode }}" hx-get="{{ base }}?{{ dict(state, page=person.page + 1) | urlencode }}" hx-target="#credits" hx-push-url="true">Next</a>{% endif %}
+</nav>
+{% endif %}

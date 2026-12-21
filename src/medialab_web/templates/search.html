@@ -2,15 +2,20 @@
 {% block title %}Search - medialab{% endblock %}
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
-<form class="searchbar" hx-get="/partials/search/tmdb" hx-target="#stage" hx-swap="innerHTML show:#stage:top" hx-indicator="#busy">
-  <input type="search" name="query" placeholder="Movie or show title" value="{{ query }}" autofocus required>
+<form class="searchbar" hx-get="{{ search_partial_path }}" hx-target="#stage" hx-swap="innerHTML show:#stage:top" hx-indicator="#busy">
+  <span class="chips" role="radiogroup" aria-label="Search for">
+    {% for value, label in search_modes.items() %}
+    <label class="chip"><input type="radio" name="mode" value="{{ value.value }}"{% if value == mode %} checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+  </span>
+  <input type="search" name="query" placeholder="Title or person" value="{{ query }}" autofocus required>
   <button type="submit" class="primary">Search</button>
   <span id="busy" class="htmx-indicator muted">Working...</span>
 </form>
 <p class="tools"><button class="link" hx-delete="/search/cache" hx-target="#cache-notice" hx-swap="innerHTML"
    title="Results are cached for a while; clear them to search fresh">Clear search cache</button>
    <span id="cache-notice" aria-live="polite"></span></p>
-<section id="stage"{% if query %} hx-get="/partials/search/tmdb?query={{ query | urlencode }}" hx-trigger="load" hx-swap="innerHTML"{% endif %}>
+<section id="stage"{% if query %} hx-get="{{ search_partial_path }}?{{ {"query": query, "mode": mode.value} | urlencode }}" hx-trigger="load" hx-swap="innerHTML"{% endif %}>
   <p class="muted">Type a title and press Search. Pick a poster to download or watch a trailer.</p>
 </section>
 {% endblock %}

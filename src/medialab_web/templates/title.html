@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "partials/person_chip.html" import person_chip %}
+{% block title %}{{ title.title if title else "Title" }} - medialab{% endblock %}
+{% block nav %}{% include "partials/nav.html" %}{% endblock %}
+{% block content %}
+{% if title is none %}
+<section class="card">
+  <p class="error">Could not load this title. TMDB or the gateway is not reachable right now.</p>
+  <p class="muted"><a href="{{ discover_path }}">Back to Discover</a></p>
+</section>
+{% else %}
+{%- set poster = title.poster_path | poster_url -%}
+{%- set backdrop = title.backdrop_path | css_image_url(image_size.BACKDROP) -%}
+<section class="card title-header"{% if backdrop %} style="--backdrop: url('{{ backdrop }}')"{% endif %}>
+  {% if poster %}<img class="show-poster" src="{{ poster }}" alt="{{ title.title }} poster">{% endif %}
+  <div class="show-summary">
+    <h2 class="title-name">{{ title.title }}{% if title.year %} <span class="muted">({{ title.year }})</span>{% endif %}</h2>
+    {% if title.tagline %}<p class="tagline">{{ title.tagline }}</p>{% endif %}
+    <p class="muted facts">
+      <span class="badge">{{ title.media_type.value }}</span>
+      {% if title.certification %}<span class="badge">{{ title.certification }}</span>{% endif %}
+      {% if title.runtime_minutes %}<span>{{ title.runtime_minutes | runtime }}</span>{% endif %}
+      {% if title.vote_average %}<span>rating {{ "%.1f" | format(title.vote_average) }}</span>{% endif %}
+      {% if title.status %}<span>{{ title.status }}</span>{% endif %}
+      {% if title.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
+      {% if title.watchlist_kind %}<span class="badge {{ title.watchlist_kind.value }}">{{ watchlist_kind_labels[title.watchlist_kind] }}</span>{% endif %}
+    </p>
+    {% if title.genres %}<p class="muted">{{ title.genres | join(", ") }}</p>{% endif %}
+    {% if title.overview %}<p class="overview full">{{ title.overview }}</p>{% endif %}
+    <div class="detail-actions">
+      {% include "partials/download_button.html" %}
+      <div class="{{ watchlist_actions_class }}">{% include "partials/watchlist_actions.html" %}</div>
+      {% with trailer_vals = {"media_type": item.media_type.value, "tmdb_id": item.tmdb_id} %}
+      {% include "partials/trailer_button.html" %}
+      {% endwith %}
+      {% set browse = item | browse_url %}{% if browse %}<a class="browse" href="{{ browse }}">{{ browse_label }}</a>{% endif %}
+      <span id="busy" class="htmx-indicator muted">Working...</span>
+    </div>
+  </div>
+  {% with in_card = true %}{% include "partials/searching.html" %}{% endwith %}
+  <div class="{{ download_slot_class }} wide-slot"></div>
+  <div class="{{ trailer_slot_class }} wide-slot"></div>
+</section>
+
+{% if title.key_crew or key_cast %}
+<section class="card">
+  <h2>Key people</h2>
+  <div class="people-grid">
+    {% for member in title.key_crew %}{{ person_chip(member.person_id, member.name, member.profile_path, member.job) }}{% endfor %}
+    {% for member in key_cast %}{{ person_chip(member.person_id, member.name, member.profile_path, member.character) }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if title.cast %}
+<details class="card">
+  <summary>{{ full_cast_label }} ({{ title.cast | length }})</summary>
+  <div class="people-grid">
+    {% for member in title.cast %}{{ person_chip(member.person_id, member.name, member.profile_path, member.character) }}{% endfor %}
+  </div>
+</details>
+{% endif %}
+
+{% if departments %}
+<details class="card">
+  <summary>{{ full_crew_label }} ({{ title.crew | length }})</summary>
+  {% for department, members in departments %}
+  <h3 class="department">{{ department }}</h3>
+  <div class="people-grid">
+    {% for member in members %}{{ person_chip(member.person_id, member.name, member.profile_path, member.job) }}{% endfor %}
+  </div>
+  {% endfor %}
+</details>
+{% endif %}
+
+<section class="card">
+  <h2>Details</h2>
+  <dl class="facts-list">
+    {% if title.original_language %}<dt>Original language</dt><dd>{{ title.original_language }}</dd>{% endif %}
+    {% if title.production_companies %}<dt>Production</dt><dd>{{ title.production_companies | join(", ") }}</dd>{% endif %}
+    {% if title.networks %}<dt>Networks</dt><dd>{{ title.networks | join(", ") }}</dd>{% endif %}
+    {% if title.seasons %}<dt>Seasons</dt><dd>{{ title.seasons }}{% if title.episodes %} ({{ title.episodes }} episodes){% endif %}</dd>{% endif %}
+    {% if title.budget %}<dt>Budget</dt><dd>${{ "{:,}".format(title.budget) }}</dd>{% endif %}
+    {% if title.revenue %}<dt>Revenue</dt><dd>${{ "{:,}".format(title.revenue) }}</dd>{% endif %}
+  </dl>
+</section>
+{% endif %}
+{% endblock %}
+{% block footer %}{% include "partials/tmdb_footer.html" %}{% endblock %}

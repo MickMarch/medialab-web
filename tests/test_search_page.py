@@ -51,7 +51,7 @@ def _torrent(name="Dune.2021.1080p-GRP", seeders=10, langs=None, multi=False):
 async def test_search_page_renders(logged_in):
     response = await logged_in.get("/search")
     assert response.status_code == 200
-    assert 'hx-get="/partials/search/tmdb"' in response.text
+    assert 'hx-get="/partials/search"' in response.text
 
 
 async def test_tmdb_results_are_cards_for_movies_and_shows_only(logged_in, mock_client):

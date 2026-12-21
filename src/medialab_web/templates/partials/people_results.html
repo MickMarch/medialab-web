@@ -1,0 +1,25 @@
+{#- People search: one TMDB page (20) of person tiles, each opening the
+    person page; Previous and Next re-run the search in #stage. -#}
+{% if not people.results %}
+<p class="muted">No people named "{{ query }}". Try another spelling.</p>
+{% else %}
+<div class="people-tiles">
+  {% for hit in people.results %}
+  {% set src = hit.profile_path | image_url(image_size.PROFILE) %}
+  <a class="card person-tile" href="{{ hit.person_id | person_url }}">
+    <span class="face large">{% if src %}<img src="{{ src }}" alt="" loading="lazy">{% else %}{{ hit.name[:1] }}{% endif %}</span>
+    <span class="person-name">{{ hit.name }}</span>
+    {% if hit.known_for_department %}<span class="muted">{{ hit.known_for_department }}</span>{% endif %}
+    {% if hit.known_for %}<span class="person-role">{{ hit.known_for | join(", ") }}</span>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% if people.total_pages > 1 %}
+{%- set vals = {"query": query, "mode": "people"} -%}
+<nav class="pager">
+  {% if people.page > 1 %}<button class="link" hx-get="{{ search_partial_path }}?{{ dict(vals, page=people.page - 1) | urlencode }}" hx-target="#stage" hx-swap="innerHTML show:#stage:top">Previous</button>{% endif %}
+  <span class="muted">Page {{ people.page }} of {{ people.total_pages }}</span>
+  {% if people.page < people.total_pages %}<button class="link" hx-get="{{ search_partial_path }}?{{ dict(vals, page=people.page + 1) | urlencode }}" hx-target="#stage" hx-swap="innerHTML show:#stage:top">Next</button>{% endif %}
+</nav>
+{% endif %}
+{% endif %}

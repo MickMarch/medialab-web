@@ -8,10 +8,12 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from medialab_contracts import (
     FollowStartMode,
+    ImageSize,
     MediaType,
     SeasonFollowMode,
     SubmissionState,
     WatchlistKind,
+    image_url,
     still_url,
     youtube_embed_url,
 )
@@ -22,6 +24,7 @@ from medialab_web.constants import (
     BULK_BAR_ID,
     BULK_PLAN_ID,
     CANCEL_LABEL,
+    CAST_PARTIAL_PATH,
     CAUSE_TORRENT_GONE,
     CHECK_NOW_LABEL,
     CREDENTIAL_BANNER_REFRESH_SECONDS,
@@ -45,6 +48,8 @@ from medialab_web.constants import (
     FOLLOW_RESOLUTIONS,
     FOLLOW_START_LABELS,
     FOLLOWING_LABEL,
+    FULL_CAST_LABEL,
+    FULL_CREW_LABEL,
     IGNORED_LABEL,
     IN_LIBRARY_LABEL,
     JOB_ROW_ID_PREFIX,
@@ -52,15 +57,18 @@ from medialab_web.constants import (
     JOBS_REFRESH_SECONDS,
     JOBS_SELECTED_TEXT,
     MEDIA_TYPE_LABELS,
+    MINUTES_PER_HOUR,
     NAV_LINKS,
     NEVER_TEXT,
     NUMBERING_CHOICE_AUTO,
     NUMBERING_CHOICE_TMDB,
     NUMBERING_GROUP_PREFIX,
     OFFICIAL_LABEL,
+    OPEN_PAGE_LABEL,
     PACK_NOT_FOUND_TEXT,
     PAUSE_LABEL,
     PAUSED_LABEL,
+    PEOPLE_PATH,
     QUEUED_LABEL,
     REDO_LABEL,
     REDO_NOTICE,
@@ -82,6 +90,7 @@ from medialab_web.constants import (
     STATUS_DISMISSED,
     STATUS_DONE,
     SUBMITTED_LABEL,
+    TITLES_PATH,
     TMDB_ATTRIBUTION,
     TRAILER_CLOSE_LABEL,
     TRAILER_PLAY_PATH,
@@ -215,6 +224,19 @@ templates.env.globals["searching_fallback_text"] = SEARCHING_FALLBACK_TEXT
 templates.env.globals["watch_trailer_label"] = WATCH_TRAILER_LABEL
 templates.env.globals["trailer_close_label"] = TRAILER_CLOSE_LABEL
 templates.env.globals["official_label"] = OFFICIAL_LABEL
+templates.env.filters["image_url"] = image_url
+templates.env.filters["css_image_url"] = fmt.css_image_url
+templates.env.filters["title_url"] = fmt.title_url
+templates.env.filters["person_url"] = fmt.person_url
+templates.env.filters["runtime"] = fmt.runtime_text
+templates.env.globals["image_size"] = ImageSize
+templates.env.globals["cast_partial_path"] = CAST_PARTIAL_PATH
+templates.env.globals["titles_path"] = TITLES_PATH
+templates.env.globals["people_path"] = PEOPLE_PATH
+templates.env.globals["open_page_label"] = OPEN_PAGE_LABEL
+templates.env.globals["full_cast_label"] = FULL_CAST_LABEL
+templates.env.globals["full_crew_label"] = FULL_CREW_LABEL
+templates.env.globals["minutes_per_hour"] = MINUTES_PER_HOUR
 
 
 def render(
