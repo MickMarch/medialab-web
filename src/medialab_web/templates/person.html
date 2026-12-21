@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ person.name if person else "Person" }} - medialab{% endblock %}
+{% block nav %}{% include "partials/nav.html" %}{% endblock %}
+{% block content %}
+{% if person is none %}
+<section class="card">
+  <p class="error">Could not load this person. TMDB or the gateway is not reachable right now.</p>
+  <p class="muted"><a href="{{ discover_path }}">Back to Discover</a></p>
+</section>
+{% else %}
+{%- set photo = person.profile_path | image_url(image_size.PROFILE_LARGE) -%}
+<section class="card show-header person-header">
+  {% if photo %}<img class="show-poster" src="{{ photo }}" alt="{{ person.name }}">{% endif %}
+  <div class="show-summary">
+    <h2 class="title-name">{{ person.name }}</h2>
+    <p class="muted">
+      {% if person.known_for_department %}<span class="badge">{{ person.known_for_department }}</span>{% endif %}
+      {% if person.birthday %}Born {{ person.birthday }}{% if person.place_of_birth %} in {{ person.place_of_birth }}{% endif %}{% endif %}
+      {% if person.deathday %}, died {{ person.deathday }}{% endif %}
+    </p>
+    {% if person.biography %}
+    <p class="bio">{{ person.biography }}</p>
+    <button class="link" type="button" onclick="this.previousElementSibling.classList.toggle('open'); this.textContent = this.textContent === 'More' ? 'Less' : 'More'">More</button>
+    {% endif %}
+  </div>
+</section>
+<section id="credits">{% include "partials/person_credits.html" %}</section>
+{% endif %}
+{% endblock %}
+{% block footer %}{% include "partials/tmdb_footer.html" %}{% endblock %}

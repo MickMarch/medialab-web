@@ -1,5 +1,7 @@
 """Named values shared across the web UI."""
 
+from enum import StrEnum
+
 from medialab_contracts import (
     CREDENTIAL_DISCORD_TOKEN,
     CREDENTIAL_JELLYFIN_API_KEY,
@@ -172,3 +174,35 @@ CREDENTIAL_TITLES = {
 CREDENTIAL_BANNER_REFRESH_SECONDS = 60
 CREDENTIAL_FIX_COMMAND = "setup.cmd --fix {name}"
 CREDENTIAL_INVALID_STATUS = "invalid"
+
+# Title and person pages, people search (MickMarch/medialab#191).
+TITLES_PATH = "/titles"
+TITLE_PATH = TITLES_PATH + "/{media_type}/{tmdb_id}"
+PEOPLE_PATH = "/people"
+PERSON_PATH = PEOPLE_PATH + "/{person_id}"
+CAST_PARTIAL_PATH = "/partials" + TITLE_PATH + "/cast"
+SEARCH_PARTIAL_PATH = "/partials/search"
+CAST_ROW_MAX = 15
+KEY_CAST_SHOWN = 5
+OPEN_PAGE_LABEL = "Open page"
+FULL_CAST_LABEL = "Full cast"
+FULL_CREW_LABEL = "Full crew"
+SEARCH_MODE_COOKIE = "search_mode"
+SEARCH_MODE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365
+HX_REQUEST_HEADER = "HX-Request"
+MINUTES_PER_HOUR = 60
+MOVIE_KIND_LABEL = "Movies"
+SHOW_KIND_LABEL = "Shows"
+ALL_KIND_LABEL = "All"
+POPULAR_SORT_LABEL = "Most popular"
+NEWEST_SORT_LABEL = "Newest"
+
+
+class SearchMode(StrEnum):
+    """What the search bar looks for; remembered in ``SEARCH_MODE_COOKIE``."""
+
+    TITLES = "titles"
+    PEOPLE = "people"
+
+
+SEARCH_MODE_LABELS = {SearchMode.TITLES: "Titles", SearchMode.PEOPLE: "People"}

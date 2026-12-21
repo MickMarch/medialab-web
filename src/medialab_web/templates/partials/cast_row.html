@@ -1,0 +1,4 @@
+{% from "partials/person_chip.html" import person_chip %}
+{% if cast %}<div class="cast-row" aria-label="Cast">
+  {% for member in cast %}{{ person_chip(member.person_id, member.name, member.profile_path, member.character) }}{% endfor %}
+</div>{% endif %}

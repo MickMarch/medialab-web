@@ -14,6 +14,7 @@ from medialab_web.constants import (
     DEFAULT_SEARCH_TIMEOUT_SECONDS,
     DOWNLOAD_FAILED_MESSAGE,
     DOWNLOADER_SERVICE_NAME,
+    FIRST_PAGE,
     HTTP_PREFIX,
     LIVE_FILL_CLASS,
     MAGNET_PREFIX,
@@ -21,11 +22,16 @@ from medialab_web.constants import (
     PERCENT_MAX,
     REDO_NOTICE,
     RETRYABLE_ERROR_CODES,
+    SEARCH_MODE_COOKIE,
+    SEARCH_MODE_LABELS,
+    SEARCH_MODE_MAX_AGE_SECONDS,
+    SEARCH_PARTIAL_PATH,
     SEARCH_PATH,
     SEARCH_PROGRESS_PARTIAL_PATH,
     SEARCH_TIMEOUT_SETTING,
     TMDB_RESULTS_MAX,
     WHOLE_SERIES,
+    SearchMode,
 )
 from medialab_web.deps import get_client
 from medialab_web.media import from_tmdb_media_type
@@ -69,9 +75,66 @@ async def search_timeout_seconds(client: OrchestratorClient) -> int:
     return DEFAULT_SEARCH_TIMEOUT_SECONDS
 
 
+def _remembered_mode(request: Request, mode: SearchMode | None) -> SearchMode:
+    if mode is not None:
+        return mode
+    try:
+        return SearchMode(request.cookies.get(SEARCH_MODE_COOKIE, SearchMode.TITLES))
+    except ValueError:
+        return SearchMode.TITLES
+
+
 @router.get(SEARCH_PATH, response_class=HTMLResponse)
-async def search_page(request: Request, query: str | None = None) -> HTMLResponse:
-    return render(request, "search.html", {"query": query or ""})
+async def search_page(
+    request: Request, query: str | None = None, mode: SearchMode | None = None
+) -> HTMLResponse:
+    return render(
+        request,
+        "search.html",
+        {
+            "query": query or "",
+            "mode": _remembered_mode(request, mode),
+            "search_modes": SEARCH_MODE_LABELS,
+            "search_partial_path": SEARCH_PARTIAL_PATH,
+        },
+    )
+
+
+@router.get(SEARCH_PARTIAL_PATH, response_class=HTMLResponse)
+async def search_results(
+    request: Request,
+    query: str,
+    mode: SearchMode = SearchMode.TITLES,
+    page: int = FIRST_PAGE,
+    client: OrchestratorClient = _CLIENT,
+) -> HTMLResponse:
+    """Titles or people for the search bar; the mode is remembered for the
+    next visit to the Search page."""
+    if mode is SearchMode.PEOPLE:
+        response = await people_results(request, query, max(page, FIRST_PAGE), client)
+    else:
+        response = await tmdb_results(request, query, client)
+    response.set_cookie(
+        SEARCH_MODE_COOKIE,
+        mode.value,
+        max_age=SEARCH_MODE_MAX_AGE_SECONDS,
+        httponly=True,
+        samesite="lax",
+    )
+    return response
+
+
+async def people_results(
+    request: Request, query: str, page: int, client: OrchestratorClient
+) -> HTMLResponse:
+    response = await client.search_people(query, page)
+    if response is None:
+        return _error(request, "People search failed at the gateway.")
+    return render(
+        request,
+        "partials/people_results.html",
+        {"people": response, "query": query, "search_partial_path": SEARCH_PARTIAL_PATH},
+    )
 
 
 @router.get("/partials/search/tmdb", response_class=HTMLResponse)

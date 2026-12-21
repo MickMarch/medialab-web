@@ -1,0 +1,11 @@
+{#- person_chip(person_id, name, profile_path, role): a round photo (initial
+    when there is none), the name, and the role or character in a smaller
+    italic muted line; links to the person page. -#}
+{% macro person_chip(person_id, name, profile_path, role="") -%}
+{% set src = profile_path | image_url(image_size.PROFILE) %}
+<a class="person-chip" href="{{ person_id | person_url }}">
+  <span class="face">{% if src %}<img src="{{ src }}" alt="" loading="lazy">{% else %}{{ name[:1] }}{% endif %}</span>
+  <span class="person-name">{{ name }}</span>
+  {% if role %}<span class="person-role">{{ role }}</span>{% endif %}
+</a>
+{%- endmacro %}

@@ -6,6 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Title and person pages (MickMarch/medialab#191).
+  - Every title card gets an "Open page" link and a horizontally scrollable cast row: photo, name, and character in smaller italic text.
+  - `/titles/{media_type}/{tmdb_id}` shows the backdrop, facts, download, save and trailer actions, key crew plus the top five billed cast, the full cast and crew by department, and details.
+  - `/people/{id}` shows the biography and the person's movies and shows, filtered by kind, sorted by popularity or newest, 10, 20 or 50 per page. Each title opens the same detail card, so it can be downloaded from there.
+- A Titles | People toggle beside the search bar. People results open the person page. The chosen mode is remembered.
+
 ## [0.25.0] - 2026-11-05
 
 ### Added

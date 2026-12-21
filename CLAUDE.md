@@ -48,7 +48,10 @@ src/medialab_web/
 │                   the season pack decision),
 │                   shows (/shows/{tmdb_id}: seasons and episodes, Find torrents per level;
 │                   episode_list_context and picker_seasons shared with watchlist),
-│                   trailers (/partials/trailers: player, list or notice; /play; nothing on render)
+│                   trailers (/partials/trailers: player, list or notice; /play; nothing on render),
+│                   people (/titles/{media_type}/{tmdb_id}, the card's cast row partial,
+│                   /people/{id} with its credits partial); search's /partials/search
+│                   dispatches Titles or People and remembers the mode in a cookie
 ├── media.py        TMDB media type -> contracts MediaType
 ├── templates/      base, login, index, search, discover, watchlist, show, settings, partials/
 │                   (poster_card macro shared by discover, watchlist and search results, opening

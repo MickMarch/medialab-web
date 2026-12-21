@@ -1,0 +1,141 @@
+"""Title pages, person pages and the card's cast row. One gateway call each;
+a credit or title opens the same detail card, so every page is a download
+entry point."""
+
+from collections import defaultdict
+from math import ceil
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import HTMLResponse
+from medialab_contracts import (
+    DEFAULT_CREDITS_PAGE_SIZE,
+    PEOPLE_PAGE_SIZES,
+    CreditKind,
+    CreditSort,
+    CrewMember,
+    MediaType,
+    PersonCredit,
+    TitleDetail,
+)
+
+from medialab_web.auth import require_session
+from medialab_web.client import OrchestratorClient
+from medialab_web.constants import (
+    ALL_KIND_LABEL,
+    CAST_PARTIAL_PATH,
+    CAST_ROW_MAX,
+    FIRST_PAGE,
+    HX_REQUEST_HEADER,
+    KEY_CAST_SHOWN,
+    MOVIE_KIND_LABEL,
+    NEWEST_SORT_LABEL,
+    PERSON_PATH,
+    POPULAR_SORT_LABEL,
+    SHOW_KIND_LABEL,
+    TITLE_PATH,
+)
+from medialab_web.deps import get_client
+from medialab_web.rendering import render
+from medialab_web.routes.search import search_timeout_seconds
+from medialab_web.schemas.discover import CardItem
+
+router = APIRouter(dependencies=[Depends(require_session)])
+
+_CLIENT = Depends(get_client)
+_CREDITS_FRAGMENT = "partials/person_credits.html"
+_OTHER_DEPARTMENT = "Other"
+
+KIND_LABELS = {
+    CreditKind.ALL: ALL_KIND_LABEL,
+    CreditKind.MOVIE: MOVIE_KIND_LABEL,
+    CreditKind.SHOW: SHOW_KIND_LABEL,
+}
+SORT_LABELS = {CreditSort.POPULAR: POPULAR_SORT_LABEL, CreditSort.NEWEST: NEWEST_SORT_LABEL}
+
+
+def title_card(title: TitleDetail) -> CardItem:
+    """The title as the card fields the download and watchlist partials expect."""
+    return CardItem.model_validate(
+        title.model_dump(
+            include={
+                "tmdb_id",
+                "media_type",
+                "title",
+                "year",
+                "overview",
+                "vote_average",
+                "poster_path",
+                "on_watchlist",
+                "watchlist_kind",
+                "in_library",
+            }
+        )
+    )
+
+
+def credit_card(credit: PersonCredit) -> CardItem:
+    return CardItem.model_validate(credit.model_dump(exclude={"popularity", "roles"}))
+
+
+def crew_by_department(crew: list[CrewMember]) -> list[tuple[str, list[CrewMember]]]:
+    grouped: dict[str, list[CrewMember]] = defaultdict(list)
+    for member in crew:
+        grouped[member.department or _OTHER_DEPARTMENT].append(member)
+    return sorted(grouped.items())
+
+
+@router.get(TITLE_PATH, response_class=HTMLResponse)
+async def title_page(
+    request: Request, media_type: MediaType, tmdb_id: int, client: OrchestratorClient = _CLIENT
+) -> HTMLResponse:
+    title = await client.title_detail(media_type, tmdb_id)
+    context: dict[str, object] = {"title": title}
+    if title is not None:
+        context |= {
+            "item": title_card(title),
+            "query": title.title,
+            "key_cast": title.cast[:KEY_CAST_SHOWN],
+            "departments": crew_by_department(title.crew),
+            "search_timeout": await search_timeout_seconds(client),
+        }
+    return render(request, "title.html", context)
+
+
+@router.get(CAST_PARTIAL_PATH, response_class=HTMLResponse)
+async def cast_row(
+    request: Request, media_type: MediaType, tmdb_id: int, client: OrchestratorClient = _CLIENT
+) -> HTMLResponse:
+    """The card's cast strip; empty when the title cannot be loaded, so the card
+    still works."""
+    title = await client.title_detail(media_type, tmdb_id)
+    cast = title.cast[:CAST_ROW_MAX] if title else []
+    return render(request, "partials/cast_row.html", {"cast": cast})
+
+
+@router.get(PERSON_PATH, response_class=HTMLResponse)
+async def person_page(
+    request: Request,
+    person_id: int,
+    page: int = FIRST_PAGE,
+    page_size: int = DEFAULT_CREDITS_PAGE_SIZE,
+    sort: CreditSort = CreditSort.POPULAR,
+    kind: CreditKind = CreditKind.ALL,
+    client: OrchestratorClient = _CLIENT,
+) -> HTMLResponse:
+    if page_size not in PEOPLE_PAGE_SIZES:
+        page_size = DEFAULT_CREDITS_PAGE_SIZE
+    page = max(page, FIRST_PAGE)
+    person = await client.person_page(
+        person_id, page=page, page_size=page_size, sort=sort, kind=kind
+    )
+    context: dict[str, object] = {
+        "person": person,
+        "person_id": person_id,
+        "cards": [(credit_card(c), c.roles) for c in person.credits] if person else [],
+        "page_count": max(ceil(person.total / person.page_size), FIRST_PAGE) if person else 0,
+        "page_sizes": PEOPLE_PAGE_SIZES,
+        "kind_labels": KIND_LABELS,
+        "sort_labels": SORT_LABELS,
+    }
+    fragment = request.headers.get(HX_REQUEST_HEADER) and person is not None
+    return render(request, _CREDITS_FRAGMENT if fragment else "person.html", context)

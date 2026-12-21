@@ -22,8 +22,10 @@ from medialab_web.constants import (
     FROM_BEGINNING_TEXT,
     HOME_PATH,
     JOB_ROW_ID_PREFIX,
+    MINUTES_PER_HOUR,
     NEVER_TEXT,
     NEW_EPISODES_TEXT,
+    PEOPLE_PATH,
     RELEASE_CODE_SEPARATOR,
     RELEASE_NAME_SEPARATORS,
     SECONDS_PER_DAY,
@@ -32,6 +34,7 @@ from medialab_web.constants import (
     SHORT_ID_LENGTH,
     SHOWS_PATH,
     STATUS_DONE,
+    TITLES_PATH,
     YOUTUBE_THUMBNAIL_URL_TEMPLATE,
 )
 from medialab_web.media import from_tmdb_media_type
@@ -195,3 +198,22 @@ def card_vals(item: DiscoverItem) -> dict[str, object]:
 def youtube_thumbnail_url(key: str) -> str:
     """The medium thumbnail of a YouTube video, from the keyless image host."""
     return YOUTUBE_THUMBNAIL_URL_TEMPLATE.format(key=key)
+
+
+def title_url(item: _Titled) -> str:
+    """The title page of a movie or show."""
+    raw = item.media_type.value if isinstance(item.media_type, MediaType) else item.media_type
+    media_type = from_tmdb_media_type(raw) or MediaType(raw)
+    return f"{TITLES_PATH}/{media_type.value}/{item.tmdb_id}"
+
+
+def person_url(person_id: int) -> str:
+    return f"{PEOPLE_PATH}/{person_id}"
+
+
+def runtime_text(minutes: int | None) -> str:
+    """``2h 47m`` for 167 minutes; empty when unknown."""
+    if not minutes:
+        return ""
+    hours, rest = divmod(minutes, MINUTES_PER_HOUR)
+    return f"{hours}h {rest}m" if hours else f"{rest}m"

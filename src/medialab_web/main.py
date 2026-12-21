@@ -18,6 +18,7 @@ from medialab_web.routes import (
     discover,
     jobs,
     pages,
+    people,
     search,
     settings,
     shows,
@@ -69,6 +70,7 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
     app.include_router(settings.router)
     app.include_router(discover.router)
     app.include_router(shows.router)
+    app.include_router(people.router)
     app.include_router(trailers.router)
     app.include_router(watchlist.router)
     return app
