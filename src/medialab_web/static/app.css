@@ -254,10 +254,10 @@ summary.button:hover { border-color: var(--accent); }
 /* Title and person pages, cast row, people search */
 /* People: one badge everywhere. The name and role stay on one line each. */
 :root { --face: 38px; --badge-width: 13.5rem; --control-height: 44px; --emboss: inset 0 1px 0 color-mix(in srgb, var(--fg) 12%, transparent), 0 1px 2px color-mix(in srgb, black 25%, transparent); }
-.cast-row { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; grid-auto-columns: var(--badge-width); gap: .5rem; overflow-x: auto; padding: .15rem .1rem .6rem; scroll-snap-type: x proximity; }
+.cast-row { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; grid-auto-columns: var(--badge-width); gap: .5rem; overflow-x: auto; padding: .15rem .1rem .6rem; }
 /* On a page the strip runs to the screen edge, so a cut-off badge hints at more. */
-.page-section .cast-row { margin: 0 -1rem; padding-inline: 1rem; scroll-padding: 1rem; }
-.person-chip { display: flex; align-items: center; gap: .55rem; min-width: 0; min-height: 54px; padding: .4rem .6rem .4rem .45rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: var(--emboss); color: var(--fg); text-decoration: none; scroll-snap-align: start; }
+.page-section .cast-row { margin: 0 -1rem; padding-inline: 1rem; }
+.person-chip { display: flex; align-items: center; gap: .55rem; min-width: 0; min-height: 54px; padding: .4rem .6rem .4rem .45rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: var(--emboss); color: var(--fg); text-decoration: none; }
 .detail .person-chip { background: var(--bg); }
 .person-chip:hover { border-color: var(--accent); }
 .face { display: grid; place-items: center; flex: none; width: var(--face); height: var(--face); border-radius: 9px; overflow: hidden; background: var(--line); color: var(--fg); font-weight: 600; }

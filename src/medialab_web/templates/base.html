@@ -22,6 +22,25 @@
       });
     });
   </script>
+  {# A swipe along the cast runs its full distance, then glides to the nearest
+     column. CSS scroll snapping would cut a fast swipe short. #}
+  <script>
+    document.addEventListener("scrollend", function (event) {
+      var row = event.target;
+      if (!row.matches || !row.matches(".cast-row") || !row.children.length) { return; }
+      var tolerance = 1;
+      var end = row.scrollWidth - row.clientWidth;
+      if (row.scrollLeft >= end - tolerance) { return; }
+      var origin = row.children[0].offsetLeft;
+      var nearest = Array.from(row.children, function (chip) { return chip.offsetLeft - origin; })
+        .reduce(function (best, left) {
+          return Math.abs(left - row.scrollLeft) < Math.abs(best - row.scrollLeft) ? left : best;
+        });
+      if (Math.abs(nearest - row.scrollLeft) <= tolerance) { return; }
+      var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      row.scrollTo({ left: nearest, behavior: still ? "auto" : "smooth" });
+    }, true);
+  </script>
 </head>
 <body>
   <header class="top">
