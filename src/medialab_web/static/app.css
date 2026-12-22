@@ -136,7 +136,14 @@ button.poster:hover { border: none; outline: 2px solid var(--accent); }
 .overview.full { max-height: none; }
 .detail-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 #stage:not(:empty) { margin-bottom: 1rem; }
-.download-notice:empty { display: none; }
+/* Release names have no spaces, so they break anywhere rather than widen the page. */
+code, .release-name { overflow-wrap: anywhere; }
+dialog.card { width: min(100% - 2rem, 26rem); color: var(--fg); }
+dialog::backdrop { background: color-mix(in srgb, black 60%, transparent); }
+dialog h2 { font-size: 1.2rem; color: var(--fg); text-transform: none; letter-spacing: normal; }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; margin-top: 1rem; }
+.dialog-actions > * { flex: 1; min-height: 44px; }
+a.button { display: grid; place-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: .45rem .8rem; color: var(--fg); text-decoration: none; }
 .more { justify-self: center; }
 .notice-muted { border-left: 3px solid var(--warn); padding-left: .5rem; }
 footer.attribution { max-width: 1100px; margin: 0 auto; padding: 1rem; font-size: .8rem; border-top: 1px solid var(--line); }
@@ -247,7 +254,7 @@ summary.button:hover { border-color: var(--accent); }
 
 /* Title and person pages, cast row, people search */
 /* People: one badge everywhere. The name and role stay on one line each. */
-:root { --face: 38px; --badge-width: 216px; --control-height: 44px; --emboss: inset 0 1px 0 color-mix(in srgb, var(--fg) 12%, transparent), 0 1px 2px color-mix(in srgb, black 25%, transparent); }
+:root { --face: 38px; --badge-width: 13.5rem; --control-height: 44px; --emboss: inset 0 1px 0 color-mix(in srgb, var(--fg) 12%, transparent), 0 1px 2px color-mix(in srgb, black 25%, transparent); }
 .cast-row { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; grid-auto-columns: var(--badge-width); gap: .5rem; overflow-x: auto; padding: .15rem .1rem .6rem; scroll-snap-type: x proximity; }
 /* On a page the strip runs to the screen edge, so a cut-off badge hints at more. */
 .page-section .cast-row { margin: 0 -1rem; padding-inline: 1rem; scroll-padding: 1rem; }

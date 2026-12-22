@@ -36,11 +36,12 @@ from medialab_web.constants import (
     DEFAULT_THEME_MODE,
     DELETE_SELECTED_ID,
     DELETE_SELECTED_LABEL,
+    DIALOG_DISMISS_LABEL,
+    DIALOG_SLOT_ID,
     DISCOVER_PATH,
     DISMISS_LABEL,
     DISMISS_SELECTED_ID,
     DISMISS_SELECTED_LABEL,
-    DOWNLOAD_NOTICE_CLASS,
     DOWNLOAD_SLOT_CLASS,
     EPISODE_BY_EPISODE_LABEL,
     EPISODES_LABEL,
@@ -53,6 +54,7 @@ from medialab_web.constants import (
     FOLLOW_RESOLUTIONS,
     FOLLOW_START_LABELS,
     FOLLOWING_LABEL,
+    GO_TO_JOBS_LABEL,
     IGNORED_LABEL,
     IN_LIBRARY_LABEL,
     JOB_ROW_ID_PREFIX,
@@ -240,7 +242,9 @@ templates.env.globals["trailers_path"] = TRAILERS_PARTIAL_PATH
 templates.env.globals["trailer_play_path"] = TRAILER_PLAY_PATH
 templates.env.globals["trailer_slot_class"] = TRAILER_SLOT_CLASS
 templates.env.globals["download_slot_class"] = DOWNLOAD_SLOT_CLASS
-templates.env.globals["download_notice_class"] = DOWNLOAD_NOTICE_CLASS
+templates.env.globals["dialog_slot_id"] = DIALOG_SLOT_ID
+templates.env.globals["dialog_dismiss_label"] = DIALOG_DISMISS_LABEL
+templates.env.globals["go_to_jobs_label"] = GO_TO_JOBS_LABEL
 templates.env.globals["searching_class"] = SEARCHING_CLASS
 templates.env.globals["search_progress_path"] = SEARCH_PROGRESS_PARTIAL_PATH
 templates.env.globals["search_progress_attr"] = SEARCH_PROGRESS_ATTR

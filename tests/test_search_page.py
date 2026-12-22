@@ -3,14 +3,18 @@ from unittest.mock import AsyncMock
 from medialab_contracts import MediaType, PosterSize, poster_url
 
 from medialab_web.constants import (
+    DIALOG_DISMISS_LABEL,
+    DIALOG_SLOT_ID,
     FOLLOW_LABEL,
     FOLLOWING_LABEL,
+    GO_TO_JOBS_LABEL,
     IN_LIBRARY_LABEL,
     OTHER_RESULTS_LABEL,
     REDO_NOTICE,
     SAVE_LABEL,
     SAVED_LABEL,
 )
+from medialab_web.format import job_url
 from medialab_web.schemas.downloads import DownloadResponse
 from medialab_web.schemas.errors import GatewayError
 from medialab_web.schemas.tmdb import TmdbMediaDetailResponse, TmdbSearchResponse, TmdbSearchResult
@@ -241,6 +245,8 @@ async def test_download_posts_the_three_fields(logged_in, mock_client):
     )
     assert response.status_code == 200
     assert "j9" in response.text and "Dune.2021-GRP" in response.text
+    assert "<dialog" in response.text and DIALOG_DISMISS_LABEL in response.text
+    assert f'href="{job_url("j9")}"' in response.text and GO_TO_JOBS_LABEL in response.text
     mock_client.download.assert_awaited_once_with(
         "magnet:?xt=urn:btih:abc", MediaType.MOVIE, 1, "Dune.2021-GRP", season=None, episode=None
     )
@@ -274,6 +280,7 @@ async def test_download_failure_is_reported(logged_in, mock_client):
     )
     assert response.status_code == 502
     assert "nothing was submitted" in response.text
+    assert "<dialog" in response.text and GO_TO_JOBS_LABEL not in response.text
 
 
 async def test_download_shows_the_detail_for_a_retryable_code(logged_in, mock_client):
@@ -512,3 +519,7 @@ async def test_fold_opens_when_nothing_matches(logged_in, mock_client):
 async def test_unmarked_results_are_not_folded(logged_in, mock_client):
     text = await _boiling_point(logged_in, mock_client, _torrent("Plain"))
     assert "Plain" in text and "other-results" not in text
+
+
+async def test_every_page_has_the_dialog_slot(logged_in, mock_client):
+    assert f'id="{DIALOG_SLOT_ID}"' in (await logged_in.get("/search")).text

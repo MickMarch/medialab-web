@@ -1,0 +1,10 @@
+{#- The outcome of picking a torrent, opened over the page so it is seen
+    wherever the pick was made. ``job`` on success, ``message`` on failure. -#}
+<dialog class="card" aria-labelledby="download-dialog-title" hx-on::load="this.showModal()">
+  <h2 id="download-dialog-title">{{ "Download started" if job else "Download failed" }}</h2>
+  {% if job %}<p class="release-name">{{ file_name }}</p>{% else %}<p class="error">{{ message }}</p>{% endif %}
+  <form class="dialog-actions" method="dialog">
+    {% if job %}<a class="button" href="{{ job.id | job_url }}">{{ go_to_jobs_label }}</a>{% endif %}
+    <button class="primary" autofocus>{{ dialog_dismiss_label }}</button>
+  </form>
+</dialog>

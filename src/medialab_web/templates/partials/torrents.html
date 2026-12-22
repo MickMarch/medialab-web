@@ -5,7 +5,6 @@
   <button class="link" onclick="this.closest('.{{ download_slot_class }}').replaceChildren()">Cancel</button></p>
 <p class="muted">Torrents for <strong>{{ title }}{% if year %} ({{ year }}){% endif %}</strong>{% if scope %} {{ scope }}{% endif %}.</p>
 {% else %}
-<div class="{{ download_notice_class }}" aria-live="polite"></div>
 <p class="muted">Torrents for <strong>{{ title }} ({{ year }})</strong>{% if scope %} {{ scope }}{% endif %}.
   {% if media_type.value == "show" %}
   <a href="#" hx-get="/partials/search/scope" hx-vals='{"tmdb_id": {{ tmdb_id }}, "title": {{ title | tojson }}, "year": {{ year | tojson }}, "query": {{ query | tojson }}}' hx-target="closest .{{ download_slot_class }}" hx-swap="innerHTML" hx-indicator="previous .{{ searching_class }}">Change scope</a>

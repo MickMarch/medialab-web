@@ -46,13 +46,12 @@ _CLIENT = Depends(get_client)
 _SEASONS_KEY = "seasons"
 _SEASON_NUMBER_KEY = "season_number"
 _EPISODE_COUNT_KEY = "episode_count"
+_DOWNLOAD_DIALOG = "partials/download_dialog.html"
 _ERROR_FRAGMENT = "partials/error.html"
 
 
-def _error(request: Request, message: str) -> HTMLResponse:
-    return render(
-        request, _ERROR_FRAGMENT, {"message": message}, status_code=status.HTTP_502_BAD_GATEWAY
-    )
+def _error(request: Request, message: str, fragment: str = _ERROR_FRAGMENT) -> HTMLResponse:
+    return render(request, fragment, {"message": message}, status_code=status.HTTP_502_BAD_GATEWAY)
 
 
 def failure_message(result: GatewayError | None, generic: str) -> str:
@@ -340,10 +339,10 @@ def is_torrent_link(source_url: str) -> bool:
     return source_url.startswith(MAGNET_PREFIX) or source_url.startswith(HTTP_PREFIX)
 
 
-def invalid_link(request: Request) -> HTMLResponse:
+def invalid_link(request: Request, fragment: str = _ERROR_FRAGMENT) -> HTMLResponse:
     return render(
         request,
-        _ERROR_FRAGMENT,
+        fragment,
         {"message": "Invalid torrent link."},
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
     )
@@ -360,17 +359,17 @@ async def start_download(
     episode: str | None = _EPISODE,
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
+    """Answers with a dialog either way, so the outcome is seen wherever on the
+    page the torrent was picked."""
     if not is_torrent_link(source_url):
-        return invalid_link(request)
+        return invalid_link(request, _DOWNLOAD_DIALOG)
     season_number, episode_number = scope_numbers(season, episode)
     response = await client.download(
         source_url, media_type, tmdb_id, file_name, season=season_number, episode=episode_number
     )
     if not isinstance(response, DownloadResponse):
-        return _error(request, failure_message(response, DOWNLOAD_FAILED_MESSAGE))
-    return render(
-        request, "partials/download_started.html", {"job": response.job, "file_name": file_name}
-    )
+        return _error(request, failure_message(response, DOWNLOAD_FAILED_MESSAGE), _DOWNLOAD_DIALOG)
+    return render(request, _DOWNLOAD_DIALOG, {"job": response.job, "file_name": file_name})
 
 
 @router.delete("/search/cache", response_class=HTMLResponse)

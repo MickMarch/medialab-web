@@ -12,12 +12,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Picking a torrent opens a dialog that says whether the download started, with Okay and Go to Jobs (MickMarch/medialab#201).
 - Title and person pages are laid out for phones first (MickMarch/medialab#199).
   - People are compact badges: small photo, name, and the role on one line. "See all" lists everyone with roles in full.
   - The title page leads with the backdrop, title and Download; crew is grouped by job.
   - A person's titles are rows with the role. A click still opens the detail card.
   - Navigation is one row on a phone, and Sign out moved to Settings.
 - Torrent results for the picked title come first; releases of anything else are folded under "Other results", which opens by itself when nothing matches. Results keep the downloader's order, so exact season and episode matches stay on top (MickMarch/medialab#197).
+
+### Fixed
+
+- A long release name no longer makes the page scroll sideways (MickMarch/medialab#201).
 
 ## [0.26.1] - 2026-12-22
 
