@@ -346,6 +346,12 @@ h3.department { font-size: .85rem; color: var(--muted); margin: 1rem 0 0; }
 @media (max-width: 700px) {
   .searchbar { flex-wrap: wrap; }
   .searchbar .chips { flex: 1 0 100%; }
+  .searchbar .chip { padding: 0 .4rem; }
+  .discover-bar { flex-direction: column; align-items: stretch; gap: .75rem; }
+  .discover-bar .toggle { display: flex; }
+  .discover-bar .toggle a { flex: 1; display: grid; place-items: center; min-height: var(--control-height); }
+  .discover-bar label { display: flex; }
+  .discover-bar select { width: 100%; min-height: var(--control-height); }
   .searchbar input[type="search"], .searchbar input[type="text"] { min-width: 0; }
   header.top { padding: 0 .5rem; }
   header.top:has(nav) .brand { display: none; }

@@ -26,6 +26,7 @@ from medialab_web.constants import (
     RETRYABLE_ERROR_CODES,
     SEARCH_MODE_COOKIE,
     SEARCH_MODE_LABELS,
+    SEARCH_MODE_MEDIA_TYPES,
     SEARCH_PARTIAL_PATH,
     SEARCH_PATH,
     SEARCH_PROGRESS_PARTIAL_PATH,
@@ -109,12 +110,12 @@ async def search_results(
     page: int = FIRST_PAGE,
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
-    """Titles or people for the search bar; the mode is remembered for the
+    """Titles, one kind of title, or people for the search bar; the mode is remembered for the
     next visit to the Search page."""
     if mode is SearchMode.PEOPLE:
         response = await people_results(request, query, max(page, FIRST_PAGE), client)
     else:
-        response = await tmdb_results(request, query, client)
+        response = await tmdb_results(request, query, SEARCH_MODE_MEDIA_TYPES.get(mode), client)
     response.set_cookie(
         SEARCH_MODE_COOKIE,
         mode.value,
@@ -139,16 +140,25 @@ async def people_results(
 
 @router.get("/partials/search/tmdb", response_class=HTMLResponse)
 async def tmdb_results(
-    request: Request, query: str, client: OrchestratorClient = _CLIENT
+    request: Request,
+    query: str,
+    media_type: MediaType | None = None,
+    client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
+    """Movies and shows matching ``query``, or only ``media_type`` when set."""
     response = await client.search_tmdb(query)
     if response is None:
         return _error(request, "TMDB search failed at the gateway.")
-    results = [CardItem.from_search(r) for r in response.data if from_tmdb_media_type(r.media_type)]
+    wanted = {media_type} if media_type else set(MediaType)
+    results = [
+        CardItem.from_search(r)
+        for r in response.data
+        if from_tmdb_media_type(r.media_type) in wanted
+    ]
     return render(
         request,
         "partials/tmdb_results.html",
-        {"results": results[:TMDB_RESULTS_MAX], "query": query},
+        {"results": results[:TMDB_RESULTS_MAX], "query": query, "media_type": media_type},
     )
 
 

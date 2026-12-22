@@ -2,7 +2,7 @@
 {% block title %}Discover - medialab{% endblock %}
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
-<section class="toolbar">
+<section class="toolbar discover-bar">
   <div class="toggle" role="group" aria-label="Media type">
     {% for mt in media_types %}
     <a href="/discover?media_type={{ mt.value }}" class="{{ 'active' if mt == media_type else '' }}"{% if mt == media_type %} aria-current="page"{% endif %}>{{ media_type_labels[mt] }}</a>

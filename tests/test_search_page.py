@@ -1,5 +1,6 @@
 from unittest.mock import AsyncMock
 
+import pytest
 from medialab_contracts import MediaType, PosterSize, poster_url
 
 from medialab_web.config import AppConfig
@@ -15,6 +16,9 @@ from medialab_web.constants import (
     REDO_NOTICE,
     SAVE_LABEL,
     SAVED_LABEL,
+    SEARCH_MODE_COOKIE,
+    TMDB_RESULTS_MAX,
+    SearchMode,
 )
 from medialab_web.format import job_url
 from medialab_web.schemas.downloads import DownloadResponse
@@ -107,6 +111,43 @@ async def test_tmdb_results_carry_the_card_fields_and_link_to_the_title(logged_i
     assert '"media_type": "show"' in text and '"media_type": "movie"' in text
     assert 'href="/titles/show/2"' in text
     assert SAVE_LABEL not in text and FOLLOW_LABEL not in text
+
+
+@pytest.mark.parametrize(
+    ("mode", "titles"),
+    [("titles", {"Dune", "Lost"}), ("movies", {"Dune"}), ("shows", {"Lost"})],
+)
+async def test_search_modes_keep_one_kind_of_title(logged_in, mock_client, mode, titles):
+    found = _tmdb(_result(title="Dune"), _result(tmdb_id=2, title="Lost", media_type="tv"))
+    mock_client.search_tmdb = AsyncMock(return_value=found)
+    response = await logged_in.get("/partials/search", params={"query": "x", "mode": mode})
+    assert {name for name in ("Dune", "Lost") if f'person-name">{name}<' in response.text} == titles
+    assert response.cookies.get(SEARCH_MODE_COOKIE) == mode
+
+
+@pytest.mark.parametrize(
+    ("cookie", "checked"), [("shows", SearchMode.SHOWS), ("nonsense", SearchMode.TITLES)]
+)
+async def test_search_page_remembers_the_kind(logged_in, cookie, checked):
+    logged_in.cookies.set(SEARCH_MODE_COOKIE, cookie)
+    text = (await logged_in.get("/search")).text
+    assert f'value="{checked.value}" checked' in text
+    assert 'hx-trigger="submit, change from:find .chips"' in text
+
+
+async def test_one_kind_is_picked_before_the_result_cap(logged_in, mock_client):
+    movies = [_result(tmdb_id=n, title=f"Movie {n}") for n in range(TMDB_RESULTS_MAX)]
+    show = _result(tmdb_id=99, title="Lost", media_type="tv")
+    mock_client.search_tmdb = AsyncMock(return_value=_tmdb(*movies, show))
+    params = {"query": "x", "mode": SearchMode.SHOWS.value}
+    assert "Lost" in (await logged_in.get("/partials/search", params=params)).text
+
+
+async def test_no_movies_points_to_titles(logged_in, mock_client):
+    mock_client.search_tmdb = AsyncMock(return_value=_tmdb())
+    params = {"query": "zzz", "mode": SearchMode.MOVIES.value}
+    text = (await logged_in.get("/partials/search", params=params)).text
+    assert "No movies for" in text and "Titles" in text
 
 
 async def test_tmdb_no_results(logged_in, mock_client):
