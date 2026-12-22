@@ -8,6 +8,7 @@ from medialab_web.format import (
     format_size,
     format_speed,
     job_title,
+    long_date,
     redo_vals,
     short_date,
     short_id,
@@ -110,3 +111,8 @@ def test_episode_code_shows_the_release_code_when_mapped() -> None:
     assert episode_code(mapped) == "S01E48 \u00b7 S03E01"
     same = EpisodeState(season=1, episode=2, release_season=1, release_episode=2)
     assert episode_code(same) == "S01E02"
+
+
+def test_long_date():
+    assert long_date("1956-07-09") == "July 9, 1956"
+    assert long_date("1956") == "1956"

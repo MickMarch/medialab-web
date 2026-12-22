@@ -53,8 +53,6 @@ from medialab_web.constants import (
     FOLLOW_RESOLUTIONS,
     FOLLOW_START_LABELS,
     FOLLOWING_LABEL,
-    FULL_CAST_LABEL,
-    FULL_CREW_LABEL,
     IGNORED_LABEL,
     IN_LIBRARY_LABEL,
     JOB_ROW_ID_PREFIX,
@@ -91,6 +89,8 @@ from medialab_web.constants import (
     SEARCHING_CLASS,
     SEARCHING_FALLBACK_TEXT,
     SEASON_PACK_LABEL,
+    SEE_ALL_CAST_LABEL,
+    SEE_ALL_CREW_LABEL,
     SELECT_LABEL,
     SELECT_MODE_CLASS,
     STATUS_DISMISSED,
@@ -251,7 +251,7 @@ templates.env.globals["watch_trailer_label"] = WATCH_TRAILER_LABEL
 templates.env.globals["trailer_close_label"] = TRAILER_CLOSE_LABEL
 templates.env.globals["official_label"] = OFFICIAL_LABEL
 templates.env.filters["image_url"] = image_url
-templates.env.filters["css_image_url"] = fmt.css_image_url
+templates.env.filters["long_date"] = fmt.long_date
 templates.env.filters["title_url"] = fmt.title_url
 templates.env.filters["person_url"] = fmt.person_url
 templates.env.filters["runtime"] = fmt.runtime_text
@@ -261,8 +261,8 @@ templates.env.globals["titles_path"] = TITLES_PATH
 templates.env.globals["people_path"] = PEOPLE_PATH
 templates.env.globals["open_page_label"] = OPEN_PAGE_LABEL
 templates.env.globals["other_results_label"] = OTHER_RESULTS_LABEL
-templates.env.globals["full_cast_label"] = FULL_CAST_LABEL
-templates.env.globals["full_crew_label"] = FULL_CREW_LABEL
+templates.env.globals["see_all_cast_label"] = SEE_ALL_CAST_LABEL
+templates.env.globals["see_all_crew_label"] = SEE_ALL_CREW_LABEL
 templates.env.globals["appearance_path"] = APPEARANCE_PATH
 templates.env.globals["theme_labels"] = THEME_LABELS
 templates.env.globals["theme_mode_labels"] = THEME_MODE_LABELS

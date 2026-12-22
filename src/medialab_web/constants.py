@@ -184,15 +184,12 @@ PERSON_PATH = PEOPLE_PATH + "/{person_id}"
 CAST_PARTIAL_PATH = "/partials" + TITLE_PATH + "/cast"
 SEARCH_PARTIAL_PATH = "/partials/search"
 CAST_ROW_MAX = 15
-KEY_CAST_SHOWN = 5
 OPEN_PAGE_LABEL = "Open page"
-FULL_CAST_LABEL = "Full cast"
-FULL_CREW_LABEL = "Full crew"
+SEE_ALL_CAST_LABEL = "See all cast"
+SEE_ALL_CREW_LABEL = "See all crew"
 SEARCH_MODE_COOKIE = "search_mode"
 HX_REQUEST_HEADER = "HX-Request"
 HX_HISTORY_RESTORE_HEADER = "HX-History-Restore-Request"
-# TMDB image paths are "/<name>.<ext>"; anything else is not put into CSS.
-TMDB_IMAGE_PATH_PATTERN = r"^/[A-Za-z0-9_.-]+$"
 MINUTES_PER_HOUR = 60
 MOVIE_KIND_LABEL = "Movies"
 SHOW_KIND_LABEL = "Shows"

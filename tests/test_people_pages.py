@@ -23,8 +23,8 @@ from medialab_contracts import (
 from medialab_web.constants import (
     CAST_ROW_MAX,
     IN_LIBRARY_LABEL,
-    KEY_CAST_SHOWN,
     SEARCH_MODE_COOKIE,
+    SEE_ALL_CAST_LABEL,
     SearchMode,
 )
 
@@ -144,15 +144,34 @@ async def test_title_page_renders_details_people_and_actions(logged_in, people_c
     people_client.title_detail.assert_awaited_once_with(MediaType.MOVIE, MOVIE_ID)
 
 
-async def test_title_page_key_people_show_top_billed_and_full_cast_behind_details(
-    logged_in, people_client
-):
+async def test_title_page_cast_strip_then_everyone_behind_see_all(logged_in, people_client):
     text = (await logged_in.get(f"/titles/movie/{MOVIE_ID}")).text
-    key, _, rest = text.partition("<details")
-    assert f"Actor {KEY_CAST_SHOWN - 1}" in key
-    assert f"Actor {KEY_CAST_SHOWN}<" not in key
-    assert "Actor 19" in rest
+    strip, _, rest = text.partition("<details")
+    assert f"Actor {CAST_ROW_MAX - 1}<" in strip
+    assert f"Actor {CAST_ROW_MAX}<" not in strip
+    assert f"{SEE_ALL_CAST_LABEL} (20)" in rest and "Actor 19" in rest
     assert "Directing" in rest and "Editing" in rest and "Joe Walker" in rest
+
+
+async def test_title_page_groups_key_crew_by_job(logged_in, people_client):
+    people_client.title_detail.return_value = _title(
+        key_crew=[
+            CrewMember(person_id=1, name="Mary Parent", job="Producer"),
+            CrewMember(person_id=2, name="Hans Zimmer", job="Composer"),
+            CrewMember(person_id=3, name="Cale Boyter", job="Producer"),
+        ],
+        crew=[],
+    )
+    text = (await logged_in.get(f"/titles/movie/{MOVIE_ID}")).text
+    assert text.count("<dt>Producer</dt>") == 1
+    assert text.index("Mary Parent") < text.index("Cale Boyter") < text.index("Hans Zimmer")
+
+
+async def test_title_page_puts_the_action_before_the_story_and_people(logged_in, people_client):
+    text = (await logged_in.get(f"/titles/movie/{MOVIE_ID}")).text
+    order = ["<h1", 'hx-get="/partials/search/torrents"', "Paul unites", "Actor 0", "Legendary"]
+    positions = [text.index(marker) for marker in order]
+    assert positions == sorted(positions)
 
 
 async def test_title_page_show_links_to_browse(logged_in, people_client):
@@ -209,6 +228,7 @@ async def test_person_page_renders_bio_and_first_page(logged_in, people_client):
     for size in (10, 20, 50):
         assert f'<option value="{size}"' in text
     assert "<html" in text
+    assert "Born July 9, 1956" in text
     people_client.person_page.assert_awaited_once_with(
         PERSON_ID, page=1, page_size=10, sort=CreditSort.POPULAR, kind=CreditKind.ALL
     )
@@ -298,15 +318,6 @@ async def test_history_restore_gets_the_full_page(logged_in, people_client):
     assert response.headers["Vary"] == "HX-Request"
 
 
-async def test_odd_backdrop_path_is_left_out(logged_in, people_client):
-    people_client.title_detail.return_value = _title(
-        backdrop_path="/x.jpg') ; background:url(//evil"
-    )
-    text = (await logged_in.get(f"/titles/movie/{MOVIE_ID}")).text
-    assert "--backdrop" not in text
-    assert "evil" not in text
-
-
 async def test_person_credits_show_watchlist_badge(logged_in, people_client):
     saved = _credit(13, "Forrest Gump").model_copy(
         update={"on_watchlist": True, "watchlist_kind": WatchlistKind.SAVED}
@@ -314,3 +325,14 @@ async def test_person_credits_show_watchlist_badge(logged_in, people_client):
     people_client.person_page.return_value = _person_page(credits=[saved])
     text = (await logged_in.get(f"/people/{PERSON_ID}")).text
     assert 'class="badge saved"' in text
+
+
+async def test_person_credits_are_rows_with_the_role(logged_in, people_client):
+    text = (await logged_in.get(f"/people/{PERSON_ID}")).text
+    assert text.count('class="credit-row"') == 2
+    assert 'hx-target="closest .credit-row"' in text
+
+
+async def test_sign_out_is_on_the_settings_page_only(logged_in, people_client):
+    assert 'action="/logout"' in (await logged_in.get("/settings")).text
+    assert 'action="/logout"' not in (await logged_in.get("/search")).text

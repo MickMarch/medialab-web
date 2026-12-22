@@ -1,7 +1,6 @@
 """Presentation helpers used by the templates."""
 
-import re
-from datetime import datetime
+from datetime import date, datetime
 from typing import Protocol
 
 from markupsafe import Markup, escape
@@ -10,10 +9,8 @@ from medialab_contracts import (
     Episode,
     FollowStart,
     FollowStartMode,
-    ImageSize,
     MediaType,
     PosterSize,
-    image_url,
     poster_url,
 )
 
@@ -38,7 +35,6 @@ from medialab_web.constants import (
     SHOWS_PATH,
     STATUS_DONE,
     TITLES_PATH,
-    TMDB_IMAGE_PATH_PATTERN,
     YOUTUBE_THUMBNAIL_URL_TEMPLATE,
 )
 from medialab_web.media import from_tmdb_media_type
@@ -223,9 +219,10 @@ def runtime_text(minutes: int | None) -> str:
     return f"{hours}h {rest}m" if hours else f"{rest}m"
 
 
-def css_image_url(path: str | None, size: ImageSize) -> str | None:
-    """A TMDB image URL safe to place inside CSS ``url()``, or None when the
-    path is not a plain TMDB image path."""
-    if not path or not re.fullmatch(TMDB_IMAGE_PATH_PATTERN, path):
-        return None
-    return image_url(path, size)
+def long_date(iso: str) -> str:
+    """ "1956-07-09" as "July 9, 1956"; anything else unchanged."""
+    try:
+        day = date.fromisoformat(iso)
+    except ValueError:
+        return iso
+    return f"{day:%B} {day.day}, {day.year}"

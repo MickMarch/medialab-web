@@ -10,24 +10,22 @@
 </section>
 {% else %}
 {%- set poster = title.poster_path | poster_url -%}
-{%- set backdrop = title.backdrop_path | css_image_url(image_size.BACKDROP) -%}
-<section class="card title-header"{% if backdrop %} style="--backdrop: url('{{ backdrop }}')"{% endif %}>
-  {% if poster %}<img class="show-poster" src="{{ poster }}" alt="{{ title.title }} poster">{% endif %}
-  <div class="show-summary">
-    <h2 class="title-name">{{ title.title }}{% if title.year %} <span class="muted">({{ title.year }})</span>{% endif %}</h2>
-    {% if title.tagline %}<p class="tagline">{{ title.tagline }}</p>{% endif %}
-    <p class="muted facts">
-      <span class="badge">{{ title.media_type.value }}</span>
-      {% if title.certification %}<span class="badge">{{ title.certification }}</span>{% endif %}
-      {% if title.runtime_minutes %}<span>{{ title.runtime_minutes | runtime }}</span>{% endif %}
-      {% if title.vote_average %}<span>rating {{ "%.1f" | format(title.vote_average) }}</span>{% endif %}
-      {% if title.status %}<span>{{ title.status }}</span>{% endif %}
-      {% if title.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
-      {% if title.watchlist_kind %}<span class="badge {{ title.watchlist_kind.value }}">{{ watchlist_kind_labels[title.watchlist_kind] }}</span>{% endif %}
-    </p>
-    {% if title.genres %}<p class="muted">{{ title.genres | join(", ") }}</p>{% endif %}
-    {% if title.overview %}<p class="overview full">{{ title.overview }}</p>{% endif %}
-    <div class="detail-actions">
+{%- set backdrop = title.backdrop_path | image_url(image_size.BACKDROP) -%}
+{%- set facts = [title.year, title.runtime_minutes | runtime if title.runtime_minutes, title.certification, "\u2605 %.1f" | format(title.vote_average) if title.vote_average] | select | list -%}
+<section class="title-hero">
+  {% if backdrop %}<img class="backdrop" src="{{ backdrop }}" alt="">{% endif %}
+  <div class="title-head{% if backdrop %} on-backdrop{% endif %}{% if not poster %} no-poster{% endif %}">
+    {% if poster %}<img class="title-poster" src="{{ poster }}" alt="{{ title.title }} poster">{% endif %}
+    <div class="title-text">
+      <h1>{{ title.title }}</h1>
+      <p class="muted">{{ facts | join(" \u00b7 ") }}</p>
+      {% if title.genres %}<p class="muted">{{ title.genres | join(", ") }}</p>{% endif %}
+      {% if title.in_library or title.watchlist_kind %}<p>
+        {% if title.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
+        {% if title.watchlist_kind %}<span class="badge {{ title.watchlist_kind.value }}">{{ watchlist_kind_labels[title.watchlist_kind] }}</span>{% endif %}
+      </p>{% endif %}
+    </div>
+    <div class="title-actions">
       {% include "partials/download_button.html" %}
       <div class="{{ watchlist_actions_class }}">{% include "partials/watchlist_actions.html" %}</div>
       {% with trailer_vals = {"media_type": item.media_type.value, "tmdb_id": item.tmdb_id} %}
@@ -36,54 +34,65 @@
       {% set browse = item | browse_url %}{% if browse %}<a class="browse" href="{{ browse }}">{{ browse_label }}</a>{% endif %}
       <span id="busy" class="htmx-indicator muted">Working...</span>
     </div>
+    <div class="title-about">
+      {% if title.tagline %}<p class="tagline">{{ title.tagline }}</p>{% endif %}
+      {% if title.overview %}<p>{{ title.overview }}</p>{% endif %}
+    </div>
   </div>
   {% with in_card = true %}{% include "partials/searching.html" %}{% endwith %}
-  <div class="{{ download_slot_class }} wide-slot"></div>
-  <div class="{{ trailer_slot_class }} wide-slot"></div>
+  <div class="{{ download_slot_class }}"></div>
+  <div class="{{ trailer_slot_class }}"></div>
 </section>
-
-{% if title.key_crew or key_cast %}
-<section class="card">
-  <h2>Key people</h2>
-  <div class="people-grid">
-    {% for member in title.key_crew %}{{ person_chip(member.person_id, member.name, member.profile_path, member.job) }}{% endfor %}
-    {% for member in key_cast %}{{ person_chip(member.person_id, member.name, member.profile_path, member.character) }}{% endfor %}
-  </div>
-</section>
-{% endif %}
 
 {% if title.cast %}
-<details class="card">
-  <summary>{{ full_cast_label }} ({{ title.cast | length }})</summary>
-  <div class="people-grid">
-    {% for member in title.cast %}{{ person_chip(member.person_id, member.name, member.profile_path, member.character) }}{% endfor %}
-  </div>
-</details>
+<section class="page-section">
+  <h2>Cast</h2>
+  {% with cast = cast_strip %}{% include "partials/cast_row.html" %}{% endwith %}
+  {% if title.cast | length > cast_strip | length %}
+  <details class="see-all">
+    <summary>{{ see_all_cast_label }} ({{ title.cast | length }})</summary>
+    <div class="people-grid">
+      {% for member in title.cast %}{{ person_chip(member.person_id, member.name, member.profile_path, member.character, full=true) }}{% endfor %}
+    </div>
+  </details>
+  {% endif %}
+</section>
 {% endif %}
 
-{% if departments %}
-<details class="card">
-  <summary>{{ full_crew_label }} ({{ title.crew | length }})</summary>
-  {% for department, members in departments %}
-  <h3 class="department">{{ department }}</h3>
-  <div class="people-grid">
-    {% for member in members %}{{ person_chip(member.person_id, member.name, member.profile_path, member.job) }}{% endfor %}
-  </div>
-  {% endfor %}
-</details>
+<div class="title-columns">
+{% if key_crew or departments %}
+<section class="page-section">
+  <h2>Crew</h2>
+  <dl class="facts-list">
+    {% for job, members in key_crew %}<div><dt>{{ job }}</dt><dd>{% for member in members %}<a href="{{ member.person_id | person_url }}">{{ member.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd></div>
+    {% endfor %}
+  </dl>
+  {% if departments %}
+  <details class="see-all">
+    <summary>{{ see_all_crew_label }} ({{ title.crew | length }})</summary>
+    {% for department, members in departments %}
+    <h3 class="department">{{ department }}</h3>
+    <div class="people-grid">
+      {% for member in members %}{{ person_chip(member.person_id, member.name, member.profile_path, member.job, full=true) }}{% endfor %}
+    </div>
+    {% endfor %}
+  </details>
+  {% endif %}
+</section>
 {% endif %}
-
-<section class="card">
+<section class="page-section">
   <h2>Details</h2>
   <dl class="facts-list">
-    {% if title.original_language %}<dt>Original language</dt><dd>{{ title.original_language }}</dd>{% endif %}
-    {% if title.production_companies %}<dt>Production</dt><dd>{{ title.production_companies | join(", ") }}</dd>{% endif %}
-    {% if title.networks %}<dt>Networks</dt><dd>{{ title.networks | join(", ") }}</dd>{% endif %}
-    {% if title.seasons %}<dt>Seasons</dt><dd>{{ title.seasons }}{% if title.episodes %} ({{ title.episodes }} episodes){% endif %}</dd>{% endif %}
-    {% if title.budget %}<dt>Budget</dt><dd>${{ "{:,}".format(title.budget) }}</dd>{% endif %}
-    {% if title.revenue %}<dt>Revenue</dt><dd>${{ "{:,}".format(title.revenue) }}</dd>{% endif %}
+    {% if title.status %}<div><dt>Status</dt><dd>{{ title.status }}</dd></div>{% endif %}
+    {% if title.original_language %}<div><dt>Original language</dt><dd>{{ title.original_language }}</dd></div>{% endif %}
+    {% if title.production_companies %}<div><dt>Production</dt><dd>{{ title.production_companies | join(", ") }}</dd></div>{% endif %}
+    {% if title.networks %}<div><dt>Networks</dt><dd>{{ title.networks | join(", ") }}</dd></div>{% endif %}
+    {% if title.seasons %}<div><dt>Seasons</dt><dd>{{ title.seasons }}{% if title.episodes %} ({{ title.episodes }} episodes){% endif %}</dd></div>{% endif %}
+    {% if title.budget %}<div><dt>Budget</dt><dd>${{ "{:,}".format(title.budget) }}</dd></div>{% endif %}
+    {% if title.revenue %}<div><dt>Revenue</dt><dd>${{ "{:,}".format(title.revenue) }}</dd></div>{% endif %}
   </dl>
 </section>
+</div>
 {% endif %}
 {% endblock %}
 {% block footer %}{% include "partials/tmdb_footer.html" %}{% endblock %}
