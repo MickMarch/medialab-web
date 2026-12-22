@@ -125,6 +125,16 @@ async def test_search_modes_keep_one_kind_of_title(logged_in, mock_client, mode,
     assert response.cookies.get(SEARCH_MODE_COOKIE) == mode
 
 
+@pytest.mark.parametrize(
+    ("cookie", "checked"), [("shows", SearchMode.SHOWS), ("nonsense", SearchMode.TITLES)]
+)
+async def test_search_page_remembers_the_kind(logged_in, cookie, checked):
+    logged_in.cookies.set(SEARCH_MODE_COOKIE, cookie)
+    text = (await logged_in.get("/search")).text
+    assert f'value="{checked.value}" checked' in text
+    assert 'hx-trigger="submit, change from:find .chips"' in text
+
+
 async def test_one_kind_is_picked_before_the_result_cap(logged_in, mock_client):
     movies = [_result(tmdb_id=n, title=f"Movie {n}") for n in range(TMDB_RESULTS_MAX)]
     show = _result(tmdb_id=99, title="Lost", media_type="tv")
