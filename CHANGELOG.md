@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-22
+
 ### Added
 
 - Five themes, each light and dark: Slate, Catppuccin, Rose Pine, Gruvbox and Flexoki. Chosen under Settings, Appearance, and kept per browser; light or dark follows the device by default (MickMarch/medialab#199).
