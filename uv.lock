@@ -453,8 +453,8 @@ wheels = [
 
 [[package]]
 name = "medialab-contracts"
-version = "2.1.0"
-source = { git = "https://github.com/MickMarch/medialab-contracts?rev=v2.1.0#fa999c0eb17a3770ff2191d24acf885a122969a0" }
+version = "2.2.1.dev1+gc0de4e908"
+source = { git = "https://github.com/MickMarch/medialab-contracts?rev=c0de4e90880b3ea5fa88ed45d3ae6e6f9d7810ad#c0de4e90880b3ea5fa88ed45d3ae6e6f9d7810ad" }
 dependencies = [
     { name = "pydantic" },
 ]
@@ -491,7 +491,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.0" },
     { name = "itsdangerous", specifier = ">=2.2.0" },
     { name = "jinja2", specifier = ">=3.1.6" },
-    { name = "medialab-contracts", git = "https://github.com/MickMarch/medialab-contracts?rev=v2.1.0" },
+    { name = "medialab-contracts", git = "https://github.com/MickMarch/medialab-contracts?rev=c0de4e90880b3ea5fa88ed45d3ae6e6f9d7810ad" },
     { name = "pydantic", specifier = ">=2.0" },
     { name = "pydantic-settings", specifier = ">=2.14.2" },
     { name = "python-multipart", specifier = ">=0.0.20" },
