@@ -12,7 +12,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Picking a torrent opens a dialog that says whether the download started, with Okay and Go to Jobs (MickMarch/medialab#201).
+- Messages that need attention open in a dialog on the page (MickMarch/medialab#201): the result of a download or redo, with Okay and Go to Jobs; bulk delete, bulk dismiss and stop seeding results; and any action that failed. Confirmation questions use the same dialog instead of the browser's own.
 - Title and person pages are laid out for phones first (MickMarch/medialab#199).
   - People are compact badges: small photo, name, and the role on one line. "See all" lists everyone with roles in full.
   - The title page leads with the backdrop, title and Download; crew is grouped by job.
@@ -22,6 +22,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A failed Retry, Dismiss or Follow no longer replaces the row or buttons it was pressed on (MickMarch/medialab#201).
 - A long release name no longer makes the page scroll sideways (MickMarch/medialab#201).
 
 ## [0.26.1] - 2026-12-22

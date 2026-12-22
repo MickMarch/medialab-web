@@ -25,7 +25,7 @@ table.jobs { width: 100%; border-collapse: collapse; }
 table.jobs th, table.jobs td { text-align: left; padding: .55rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.jobs th { color: var(--muted); font-weight: 600; font-size: .8rem; text-transform: uppercase; }
 td.release code { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
-.badge { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .75rem; background: var(--line); }
+.badge { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .75rem; background: var(--line); color: var(--fg); }
 .badge.ok { background: var(--ok); color: var(--on-ok); }
 .badge.bad { background: var(--bad); color: var(--on-bad); }
 .banner { margin: 0 1rem; padding: .6rem 1rem; border-radius: .5rem; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; }
@@ -273,13 +273,15 @@ summary.button:hover { border-color: var(--accent); }
 
 /* Title page: phone first; the wide layout is at the end of this block. */
 h1 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 .25rem; text-wrap: balance; }
+main > h1 { margin-bottom: 1rem; }
 .section-title, .page-section h2 { font-size: 1.1rem; margin: 1.5rem 0 .6rem; }
 .title-hero .searching, .title-hero .download-slot:not(:empty), .title-hero .trailer-slot:not(:empty) { margin-top: 1rem; }
 .backdrop { display: block; width: calc(100% + 2rem); height: min(56vw, 320px); margin: -1rem -1rem 0; object-fit: cover; object-position: center 25%; mask-image: linear-gradient(black 60%, transparent); }
 .title-head { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 0 .9rem; align-items: end; }
-.title-head.on-backdrop { position: relative; margin-top: -56px; }
+/* Only the poster overlaps the image; text stays on the page colour. */
+.title-head.on-backdrop { position: relative; margin-top: .75rem; }
+.on-backdrop .title-poster { margin-top: -80px; }
 .title-head.no-poster { grid-template-columns: minmax(0, 1fr); }
-.title-head.no-poster.on-backdrop { margin-top: .75rem; }
 .title-poster { width: 100%; aspect-ratio: var(--poster-ratio); object-fit: cover; border: 1px solid var(--line); border-radius: 10px; }
 .title-text p { margin: .15rem 0 0; font-size: .9rem; }
 .title-actions, .title-about { grid-column: 1 / -1; }
@@ -309,15 +311,12 @@ h3.department { font-size: .85rem; color: var(--muted); margin: 1rem 0 0; }
 .person-head p { margin: .1rem 0 0; font-size: .9rem; }
 .person-photo { width: 96px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px; }
 .bio { max-width: 66ch; font-size: 1rem; }
-.bio > summary { cursor: pointer; list-style: none; }
-.bio > summary::-webkit-details-marker { display: none; }
-.bio-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; white-space: pre-line; }
-.bio[open] .bio-text { display: block; }
-.bio-more { color: var(--accent); font-size: .9rem; }
-.bio[open] .bio-more { display: none; }
+.bio p { margin: 0; white-space: pre-line; }
+.bio .clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+.bio button.link { min-height: var(--control-height); padding: 0; color: var(--accent); }
 .credit-controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .75rem; }
 .credit-controls select { flex: 1; min-width: 0; min-height: var(--control-height); }
-.credit-controls .chips { flex: 1 0 100%; }
+.credit-controls .chips, .credit-controls > .muted { flex: 1 0 100%; }
 .chips { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .chip { flex: 1; flex-direction: row; align-items: center; justify-content: center; min-height: var(--control-height); padding: 0 .9rem; cursor: pointer; color: var(--fg); font-size: .9rem; }
 .chip:has(input:checked) { background: var(--fill); color: var(--on-fill); }
@@ -341,7 +340,7 @@ h3.department { font-size: .85rem; color: var(--muted); margin: 1rem 0 0; }
   .title-actions button, .title-actions > button.primary { flex: 0 0 auto; }
   .title-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.5rem; }
   .person-photo { width: 150px; }
-  .credit-controls .chips, .credit-controls select { flex: 0 0 auto; }
+  .credit-controls .chips, .credit-controls select, .credit-controls > .muted { flex: 0 0 auto; }
 }
 /* One row of navigation on a phone; it scrolls if it must. */
 @media (max-width: 700px) {

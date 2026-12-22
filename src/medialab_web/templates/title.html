@@ -48,14 +48,12 @@
 <section class="page-section">
   <h2>Cast</h2>
   {% with cast = cast_strip %}{% include "partials/cast_row.html" %}{% endwith %}
-  {% if title.cast | length > cast_strip | length %}
   <details class="see-all">
     <summary>{{ see_all_cast_label }} ({{ title.cast | length }})</summary>
     <div class="people-grid">
       {% for member in title.cast %}{{ person_chip(member.person_id, member.name, member.profile_path, member.character, full=true) }}{% endfor %}
     </div>
   </details>
-  {% endif %}
 </section>
 {% endif %}
 

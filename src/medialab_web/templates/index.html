@@ -16,12 +16,11 @@
       </select>
     </label>
   </form>
-  <button hx-post="/transfers/stop-seeding" hx-target="#notice" hx-swap="innerHTML"
+  <button hx-post="/transfers/stop-seeding" hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML"
           hx-confirm="Pause every completed (seeding) torrent? Downloads are untouched.">
     Stop seeding
   </button>
   <button type="button" onclick="setSelectMode(!document.getElementById('jobs').classList.contains('{{ select_mode_class }}'))">{{ select_label }}</button>
-  <div id="notice" aria-live="polite"></div>
   <span id="busy" class="htmx-indicator muted">Working...</span>
 </section>
 
@@ -42,10 +41,10 @@
   <span>{{ jobs_selected_text }} <strong id="selected-count">0</strong></span>
   <button class="danger" id="{{ delete_selected_id }}" disabled>{{ delete_selected_label }}</button>
   {#- Dismiss needs no plan: it touches no files. The gateway refuses rows
-      that are not flagged and the notice names them. -#}
+      that are not flagged and the dialog names them. -#}
   <button type="button" id="{{ dismiss_selected_id }}" disabled
           hx-post="/jobs/dismiss" hx-include="#jobs input[name='job_ids']:checked, [name='status_filter']"
-          hx-target="#notice" hx-swap="innerHTML" hx-indicator="#busy"
+          hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-indicator="#busy"
           hx-confirm="Dismiss the selected jobs? Files are untouched; the jobs stay listed as DISMISSED."
           hx-on::after-request="setSelectMode(false)">{{ dismiss_selected_label }}</button>
   <button type="button" class="link" onclick="setSelectMode(false)">{{ cancel_label }}</button>

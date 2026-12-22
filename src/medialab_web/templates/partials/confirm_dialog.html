@@ -1,0 +1,25 @@
+{#- Asks every hx-confirm question in the page's own dialog instead of the
+    browser's. The action button takes the label of the button pressed. -#}
+<dialog id="{{ confirm_dialog_id }}" class="card" aria-labelledby="confirm-question">
+  <p id="confirm-question" class="release-name"></p>
+  <form class="dialog-actions" method="dialog">
+    <button value="">{{ cancel_label }}</button>
+    <button class="primary" value="{{ confirm_value }}" autofocus></button>
+  </form>
+</dialog>
+<script>
+  document.addEventListener("htmx:confirm", function (event) {
+    if (!event.detail.question) { return; }
+    event.preventDefault();
+    var dialog = document.getElementById("{{ confirm_dialog_id }}");
+    var source = event.detail.elt;
+    var pressed = source.matches("button") ? source : source.querySelector("button");
+    dialog.querySelector("#confirm-question").textContent = event.detail.question;
+    dialog.querySelector("button.primary").textContent = pressed.textContent.trim();
+    dialog.returnValue = "";
+    dialog.onclose = function () {
+      if (dialog.returnValue === "{{ confirm_value }}") { event.detail.issueRequest(true); }
+    };
+    dialog.showModal();
+  });
+</script>

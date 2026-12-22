@@ -20,9 +20,18 @@
   </div>
 </section>
 {% if person.biography %}
-<details class="bio">
-  <summary><span class="bio-text">{{ person.biography }}</span><span class="bio-more">Read more</span></summary>
-</details>
+{% set long = person.biography | length > biography_preview_chars %}
+<div class="bio">
+  <p id="biography"{% if long %} class="clamped"{% endif %}>{{ person.biography }}</p>
+  {% if long %}<button type="button" class="link" aria-expanded="false" aria-controls="biography" onclick="toggleBiography(this)">{{ read_more_label }}</button>
+  <script>
+    function toggleBiography(button) {
+      var clamped = document.getElementById("biography").classList.toggle("clamped");
+      button.setAttribute("aria-expanded", !clamped);
+      button.textContent = clamped ? "{{ read_more_label }}" : "{{ read_less_label }}";
+    }
+  </script>{% endif %}
+</div>
 {% endif %}
 <h2 class="section-title">Movies and shows</h2>
 <section id="credits">{% include "partials/person_credits.html" %}</section>

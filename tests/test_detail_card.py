@@ -150,7 +150,7 @@ async def test_torrents_partial_targets_the_slot(logged_in, mock_client):
     assert "Back to titles" not in movie and "Change scope" not in movie
 
 
-async def test_redo_torrents_replace_within_the_slot(logged_in, mock_client):
+async def test_redo_torrents_answer_in_the_dialog(logged_in, mock_client):
     mock_client.search_torrents = AsyncMock(
         return_value=TorrentSearchResponse(
             status="success", message="", data={"1080p": [_torrent()]}
@@ -158,7 +158,7 @@ async def test_redo_torrents_replace_within_the_slot(logged_in, mock_client):
     )
     text = (await logged_in.get("/partials/jobs/a/redo", params=MOVIE_SCOPE)).text
     assert "#stage" not in text and "getElementById('stage')" not in text
-    assert f'hx-post="/partials/jobs/a/redo" {SLOT_TARGET}' in text
+    assert f'hx-post="/partials/jobs/a/redo" hx-target="#{DIALOG_SLOT_ID}"' in text
     assert f"this.closest('.{DOWNLOAD_SLOT_CLASS}').replaceChildren()" in text
 
 

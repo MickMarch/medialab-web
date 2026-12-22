@@ -16,11 +16,13 @@ from medialab_web.constants import (
     REDO_FAILED_MESSAGE,
     REDO_FAILED_NOTICE,
     REDO_NOTICE,
+    REDO_STARTED_TITLE,
     RETRYABLE_STATUSES,
+    STOP_SEEDING_TITLE,
     TERMINAL_STATUS_DELETED,
 )
 from medialab_web.deps import get_client
-from medialab_web.rendering import render
+from medialab_web.rendering import failure_dialog, outcome_dialog, render
 from medialab_web.routes.search import (
     failure_message,
     invalid_link,
@@ -63,6 +65,10 @@ def _error(request: Request, message: str) -> HTMLResponse:
     return render(
         request, _ERROR_FRAGMENT, {"message": message}, status_code=status.HTTP_502_BAD_GATEWAY
     )
+
+
+def _count_title(verb: str, count: int) -> str:
+    return f"{verb} {count} job{'' if count == 1 else 's'}"
 
 
 async def _table_context(
@@ -129,7 +135,7 @@ async def retry(
 ) -> HTMLResponse:
     job = await client.retry_job(job_id)
     if job is None:
-        return _error(request, "Retry failed; the job is unchanged.")
+        return failure_dialog(request, "Retry failed; the job is unchanged.")
     return _row(request, job, notice="Retry queued.")
 
 
@@ -139,7 +145,7 @@ async def dismiss(
 ) -> HTMLResponse:
     job = await client.dismiss_job(job_id)
     if job is None:
-        return _error(request, "Dismiss failed; the job is unchanged.")
+        return failure_dialog(request, "Dismiss failed; the job is unchanged.")
     return _row(request, job, notice="Dismissed.")
 
 
@@ -151,18 +157,20 @@ async def bulk_dismiss(
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
     """Dismiss the checked jobs in one gateway call, then the whole table
-    again with a notice; refused jobs are named with the reason. No plan step:
+    again under a dialog; refused jobs are named with the reason. No plan step:
     dismiss touches no files."""
     result = await client.bulk_dismiss(job_ids)
     if result is None:
-        return _error(request, "Bulk dismiss failed; nothing was changed.")
+        return failure_dialog(request, "Bulk dismiss failed; nothing was changed.")
     dismissed = [entry for entry in result.results if entry.dismissed]
     failed = [entry for entry in result.results if not entry.dismissed]
     context = await _table_context(client, status_filter)
-    return render(
+    return outcome_dialog(
         request,
-        "partials/bulk_dismissed.html",
-        {"dismissed": dismissed, "failed": failed, "table": context},
+        _count_title("Dismissed", len(dismissed)),
+        failures=failed,
+        failures_label=f"{len(failed)} could not be dismissed:",
+        table=context,
     )
 
 
@@ -172,7 +180,7 @@ async def deletion_plan(
 ) -> HTMLResponse:
     plan = await client.deletion_plan(job_id)
     if plan is None:
-        return _error(request, "Could not fetch the deletion plan.")
+        return failure_dialog(request, "Could not fetch the deletion plan.")
     return render(request, "partials/plan.html", {"plan": plan, "job_id": job_id})
 
 
@@ -182,7 +190,7 @@ async def delete(
 ) -> HTMLResponse:
     job = await client.delete_job(job_id)
     if job is None:
-        return _error(request, "Delete failed; nothing was changed.")
+        return failure_dialog(request, "Delete failed; nothing was changed.")
     return _row(request, job, notice="Deleted.")
 
 
@@ -193,7 +201,7 @@ async def bulk_deletion_plan(
     """One combined plan for the checked rows, deletable jobs first."""
     plans = await client.bulk_deletion_plan(job_ids)
     if plans is None:
-        return _error(request, "Could not fetch the deletion plan.")
+        return failure_dialog(request, "Could not fetch the deletion plan.")
     deletable = [entry for entry in plans.plans if not entry.plan.refused]
     refused = [entry for entry in plans.plans if entry.plan.refused]
     return render(request, "partials/bulk_plan.html", {"deletable": deletable, "refused": refused})
@@ -207,17 +215,19 @@ async def bulk_delete(
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
     """Delete the confirmed jobs in one gateway call, then the whole table
-    again with a notice; refused or failed jobs are named with the reason."""
+    again under a dialog; refused or failed jobs are named with the reason."""
     result = await client.bulk_delete(job_ids)
     if result is None:
-        return _error(request, "Bulk delete failed; nothing was changed.")
+        return failure_dialog(request, "Bulk delete failed; nothing was changed.")
     deleted = [entry for entry in result.results if entry.deleted]
     failed = [entry for entry in result.results if not entry.deleted]
     context = await _table_context(client, status_filter)
-    return render(
+    return outcome_dialog(
         request,
-        "partials/bulk_deleted.html",
-        {"deleted": deleted, "failed": failed, "table": context},
+        _count_title("Deleted", len(deleted)),
+        failures=failed,
+        failures_label=f"{len(failed)} could not be deleted:",
+        table=context,
     )
 
 
@@ -279,17 +289,15 @@ async def redo(
         episode=episode_number,
     )
     if not isinstance(response, DownloadResponse):
-        return _error(request, failure_message(response, REDO_FAILED_MESSAGE))
+        return failure_dialog(request, failure_message(response, REDO_FAILED_MESSAGE))
     context = await _table_context(client, status_filter)
-    return render(
+    return outcome_dialog(
         request,
-        "partials/redo_started.html",
-        {
-            "job": response.job,
-            "replaced_id": job_id,
-            "file_name": file_name,
-            "table": context,
-        },
+        REDO_STARTED_TITLE,
+        job=response.job,
+        release_name=file_name,
+        clear_stage=True,
+        table=context,
     )
 
 
@@ -297,5 +305,5 @@ async def redo(
 async def stop_seeding(request: Request, client: OrchestratorClient = _CLIENT) -> HTMLResponse:
     result = await client.stop_seeding()
     if result is None:
-        return _error(request, "Stop seeding failed.")
-    return render(request, "partials/notice.html", {"message": result.message})
+        return failure_dialog(request, "Stop seeding failed.")
+    return outcome_dialog(request, STOP_SEEDING_TITLE, message=result.message)

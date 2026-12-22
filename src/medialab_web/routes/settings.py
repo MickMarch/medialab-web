@@ -15,7 +15,7 @@ from medialab_web.constants import (
     ThemeMode,
 )
 from medialab_web.deps import get_client
-from medialab_web.rendering import render
+from medialab_web.rendering import failure_dialog, render
 
 router = APIRouter(dependencies=[Depends(require_session)])
 
@@ -23,7 +23,6 @@ _CLIENT = Depends(get_client)
 _VALUE_FORM = Form(...)
 _THEME_FORM = Form(...)
 _MODE_FORM = Form(...)
-_ERROR_FRAGMENT = "partials/error.html"
 _ROW_FRAGMENT = "partials/setting_row.html"
 
 
@@ -56,11 +55,10 @@ async def save_setting(
 ) -> HTMLResponse:
     view = await client.set_setting(service, key, value)
     if view is None:
-        return render(
+        return failure_dialog(
             request,
-            _ERROR_FRAGMENT,
-            {"message": f"{key}: value refused (out of bounds, wrong type, or gateway down)."},
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"{key}: value refused (out of bounds, wrong type, or gateway down).",
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
         )
     return render(request, _ROW_FRAGMENT, {"service": service, "s": view, "notice": "Saved."})
 
@@ -71,10 +69,5 @@ async def reset_setting(
 ) -> HTMLResponse:
     view = await client.reset_setting(service, key)
     if view is None:
-        return render(
-            request,
-            _ERROR_FRAGMENT,
-            {"message": f"{key}: reset failed."},
-            status_code=status.HTTP_502_BAD_GATEWAY,
-        )
+        return failure_dialog(request, f"{key}: reset failed.", status.HTTP_502_BAD_GATEWAY)
     return render(request, _ROW_FRAGMENT, {"service": service, "s": view, "notice": "Reset."})

@@ -13,7 +13,7 @@
       <td>{% for l in t.languages %}<span class="badge">{{ l | upper }}</span> {% endfor %}{% if t.multi_audio %}<span class="badge">MULTi</span>{% endif %}</td>
       <td>
         {% if redo_job_id %}
-        <form hx-post="/partials/jobs/{{ redo_job_id }}/redo" hx-target="closest .{{ download_slot_class }}" hx-swap="innerHTML"
+        <form hx-post="/partials/jobs/{{ redo_job_id }}/redo" hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="find button"
               hx-include="[name='status_filter']" hx-indicator="#busy"
               hx-confirm="Replace the original download with {{ t.file_name }}?">
         {% else %}

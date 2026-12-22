@@ -22,7 +22,9 @@ from medialab_contracts import (
 
 from medialab_web import format as fmt
 from medialab_web.constants import (
+    ACTION_FAILED_TITLE,
     APPEARANCE_PATH,
+    BIOGRAPHY_PREVIEW_CHARS,
     BROWSE_LABEL,
     BULK_BAR_ID,
     BULK_PLAN_ID,
@@ -30,6 +32,8 @@ from medialab_web.constants import (
     CAST_PARTIAL_PATH,
     CAUSE_TORRENT_GONE,
     CHECK_NOW_LABEL,
+    CONFIRM_DIALOG_ID,
+    CONFIRM_VALUE,
     CREDENTIAL_BANNER_REFRESH_SECONDS,
     DEFAULT_RESOLUTION,
     DEFAULT_THEME,
@@ -76,6 +80,8 @@ from medialab_web.constants import (
     PAUSED_LABEL,
     PEOPLE_PATH,
     QUEUED_LABEL,
+    READ_LESS_LABEL,
+    READ_MORE_LABEL,
     REDO_LABEL,
     REDO_NOTICE,
     RESUME_LABEL,
@@ -243,6 +249,8 @@ templates.env.globals["trailer_play_path"] = TRAILER_PLAY_PATH
 templates.env.globals["trailer_slot_class"] = TRAILER_SLOT_CLASS
 templates.env.globals["download_slot_class"] = DOWNLOAD_SLOT_CLASS
 templates.env.globals["dialog_slot_id"] = DIALOG_SLOT_ID
+templates.env.globals["confirm_dialog_id"] = CONFIRM_DIALOG_ID
+templates.env.globals["confirm_value"] = CONFIRM_VALUE
 templates.env.globals["dialog_dismiss_label"] = DIALOG_DISMISS_LABEL
 templates.env.globals["go_to_jobs_label"] = GO_TO_JOBS_LABEL
 templates.env.globals["searching_class"] = SEARCHING_CLASS
@@ -266,6 +274,9 @@ templates.env.globals["people_path"] = PEOPLE_PATH
 templates.env.globals["open_page_label"] = OPEN_PAGE_LABEL
 templates.env.globals["other_results_label"] = OTHER_RESULTS_LABEL
 templates.env.globals["see_all_cast_label"] = SEE_ALL_CAST_LABEL
+templates.env.globals["read_more_label"] = READ_MORE_LABEL
+templates.env.globals["read_less_label"] = READ_LESS_LABEL
+templates.env.globals["biography_preview_chars"] = BIOGRAPHY_PREVIEW_CHARS
 templates.env.globals["see_all_crew_label"] = SEE_ALL_CREW_LABEL
 templates.env.globals["appearance_path"] = APPEARANCE_PATH
 templates.env.globals["theme_labels"] = THEME_LABELS
@@ -286,11 +297,32 @@ def render(
     name: str,
     context: dict[str, Any],
     status_code: int = status.HTTP_200_OK,
+    headers: dict[str, str] | None = None,
 ) -> HTMLResponse:
     appearance = {
         "theme": _remembered(request, THEME_COOKIE, DEFAULT_THEME),
         "theme_mode": _remembered(request, THEME_MODE_COOKIE, DEFAULT_THEME_MODE),
     }
     return templates.TemplateResponse(
-        request, name, {**appearance, **context}, status_code=status_code
+        request, name, {**appearance, **context}, status_code=status_code, headers=headers
     )
+
+
+def outcome_dialog(
+    request: Request, title: str, status_code: int = status.HTTP_200_OK, **context: Any
+) -> HTMLResponse:
+    """A dialog over the page, whatever element the request was aimed at, so
+    the outcome never overwrites a row or a set of buttons."""
+    headers = {"HX-Retarget": f"#{DIALOG_SLOT_ID}", "HX-Reswap": "innerHTML"}
+    return render(
+        request, "partials/dialog.html", {"title": title, **context}, status_code, headers
+    )
+
+
+def failure_dialog(
+    request: Request,
+    message: str,
+    status_code: int = status.HTTP_502_BAD_GATEWAY,
+    title: str = ACTION_FAILED_TITLE,
+) -> HTMLResponse:
+    return outcome_dialog(request, title, status_code, message=message)

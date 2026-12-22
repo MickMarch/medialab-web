@@ -6,6 +6,7 @@ import pytest
 
 from medialab_web.constants import (
     APPEARANCE_PATH,
+    DEFAULT_THEME,
     SESSION_COOKIE_NAME,
     THEME_COOKIE,
     THEME_LABELS,
@@ -14,7 +15,12 @@ from medialab_web.constants import (
     Theme,
     ThemeMode,
 )
-from medialab_web.rendering import STATIC_DIR, STYLESHEET_NAME, THEMES_STYLESHEET_NAME
+from medialab_web.rendering import (
+    STATIC_DIR,
+    STYLESHEET_NAME,
+    TEMPLATES_DIR,
+    THEMES_STYLESHEET_NAME,
+)
 
 MIN_CONTRAST = 4.5
 TEXT_PAIRS = [
@@ -65,11 +71,28 @@ def test_palette_is_complete_and_readable(theme: Theme) -> None:
 
 
 def test_layout_names_no_colour_itself() -> None:
-    assert re.findall(r"#[0-9a-fA-F]{3,8}\b(?=[;, )])|rgba?\(", _LAYOUT_CSS) == []
+    assert re.findall(r"#[0-9a-fA-F]{3,8}\b(?=[;, )])|(?:rgb|hsl)a?\(", _LAYOUT_CSS) == []
+    text_colours = set(re.findall(r"[\s{;]color: ([^;}]+)", _LAYOUT_CSS))
+    assert all(colour == "inherit" or colour.startswith("var(") for colour in text_colours)
 
 
-def test_layout_uses_only_defined_colours() -> None:
-    assert VARIABLES - set(re.findall(r"var\(--([\w-]+)", _LAYOUT_CSS)) == set()
+def test_layout_and_palettes_name_the_same_variables() -> None:
+    used = set(re.findall(r"var\(--([\w-]+)", _LAYOUT_CSS))
+    markup = "".join(page.read_text(encoding="utf-8") for page in TEMPLATES_DIR.rglob("*.html"))
+    own = set(re.findall(r"--([\w-]+):", _LAYOUT_CSS + markup))
+    assert used - own == VARIABLES
+
+
+def test_fallback_is_the_default_theme_in_the_dark() -> None:
+    block = re.search(r":root \{\n(.*?)\}", _THEMES_CSS, re.S)
+    assert block is not None
+    fallback = dict(re.findall(r"--([\w-]+): (#\w{6});", block.group(1)))
+    assert fallback == {name: dark for name, (_, dark) in _palette(DEFAULT_THEME).items()}
+
+
+def test_plain_badge_sets_its_own_text_colour() -> None:
+    badge = re.search(r"^\.badge \{(.*?)\}", _LAYOUT_CSS, re.M)
+    assert badge is not None and " color: var(--fg)" in badge.group(1)
 
 
 def test_every_choice_has_a_label() -> None:

@@ -35,6 +35,7 @@
     {% block content %}{% endblock %}
   </main>
   <div id="{{ dialog_slot_id }}"></div>
+  {% include "partials/confirm_dialog.html" %}
   {% block footer %}{% endblock %}
 </body>
 </html>

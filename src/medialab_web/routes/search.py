@@ -13,6 +13,8 @@ from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
     DEFAULT_SEARCH_TIMEOUT_SECONDS,
     DOWNLOAD_FAILED_MESSAGE,
+    DOWNLOAD_FAILED_TITLE,
+    DOWNLOAD_STARTED_TITLE,
     DOWNLOADER_SERVICE_NAME,
     FIRST_PAGE,
     HTTP_PREFIX,
@@ -34,7 +36,7 @@ from medialab_web.constants import (
 )
 from medialab_web.deps import get_client
 from medialab_web.media import from_tmdb_media_type
-from medialab_web.rendering import render
+from medialab_web.rendering import failure_dialog, outcome_dialog, render
 from medialab_web.schemas.discover import CardItem
 from medialab_web.schemas.downloads import DownloadResponse
 from medialab_web.schemas.errors import GatewayError
@@ -46,12 +48,13 @@ _CLIENT = Depends(get_client)
 _SEASONS_KEY = "seasons"
 _SEASON_NUMBER_KEY = "season_number"
 _EPISODE_COUNT_KEY = "episode_count"
-_DOWNLOAD_DIALOG = "partials/download_dialog.html"
 _ERROR_FRAGMENT = "partials/error.html"
 
 
-def _error(request: Request, message: str, fragment: str = _ERROR_FRAGMENT) -> HTMLResponse:
-    return render(request, fragment, {"message": message}, status_code=status.HTTP_502_BAD_GATEWAY)
+def _error(request: Request, message: str) -> HTMLResponse:
+    return render(
+        request, _ERROR_FRAGMENT, {"message": message}, status_code=status.HTTP_502_BAD_GATEWAY
+    )
 
 
 def failure_message(result: GatewayError | None, generic: str) -> str:
@@ -339,13 +342,8 @@ def is_torrent_link(source_url: str) -> bool:
     return source_url.startswith(MAGNET_PREFIX) or source_url.startswith(HTTP_PREFIX)
 
 
-def invalid_link(request: Request, fragment: str = _ERROR_FRAGMENT) -> HTMLResponse:
-    return render(
-        request,
-        fragment,
-        {"message": "Invalid torrent link."},
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-    )
+def invalid_link(request: Request) -> HTMLResponse:
+    return failure_dialog(request, "Invalid torrent link.", status.HTTP_422_UNPROCESSABLE_CONTENT)
 
 
 @router.post("/downloads", response_class=HTMLResponse)
@@ -362,21 +360,25 @@ async def start_download(
     """Answers with a dialog either way, so the outcome is seen wherever on the
     page the torrent was picked."""
     if not is_torrent_link(source_url):
-        return invalid_link(request, _DOWNLOAD_DIALOG)
+        return invalid_link(request)
     season_number, episode_number = scope_numbers(season, episode)
     response = await client.download(
         source_url, media_type, tmdb_id, file_name, season=season_number, episode=episode_number
     )
     if not isinstance(response, DownloadResponse):
-        return _error(request, failure_message(response, DOWNLOAD_FAILED_MESSAGE), _DOWNLOAD_DIALOG)
-    return render(request, _DOWNLOAD_DIALOG, {"job": response.job, "file_name": file_name})
+        return failure_dialog(
+            request,
+            failure_message(response, DOWNLOAD_FAILED_MESSAGE),
+            title=DOWNLOAD_FAILED_TITLE,
+        )
+    return outcome_dialog(request, DOWNLOAD_STARTED_TITLE, job=response.job, release_name=file_name)
 
 
 @router.delete("/search/cache", response_class=HTMLResponse)
 async def clear_cache(request: Request, client: OrchestratorClient = _CLIENT) -> HTMLResponse:
     result = await client.clear_search_cache()
     if result is None or not result.cleared:
-        return _error(request, "Could not clear the search cache.")
+        return failure_dialog(request, "Could not clear the search cache.")
     return render(
         request,
         "partials/notice.html",
