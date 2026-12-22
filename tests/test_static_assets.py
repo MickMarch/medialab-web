@@ -1,6 +1,5 @@
 """The stylesheet link changes with the file, so a browser never reuses an old copy."""
 
-import re
 from pathlib import Path
 
 import httpx
@@ -21,6 +20,6 @@ def test_url_changes_with_content(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
 
 async def test_page_links_the_versioned_stylesheet(client: httpx.AsyncClient) -> None:
     page = await client.get("/login")
-    link = re.search(r'href="(/static/app\.css\?v=[0-9a-f]+)"', page.text)
-    assert link is not None
-    assert (await client.get(link.group(1))).status_code == httpx.codes.OK
+    url = rendering.static_url(rendering.STYLESHEET_NAME)
+    assert f'href="{url}"' in page.text
+    assert (await client.get(url)).status_code == httpx.codes.OK

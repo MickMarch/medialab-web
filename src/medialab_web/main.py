@@ -13,7 +13,7 @@ from medialab_web.auth import LoginRequired, check_startup_config
 from medialab_web.client import OrchestratorClient
 from medialab_web.config import AppConfig, config
 from medialab_web.limiter import limiter
-from medialab_web.rendering import STATIC_DIR, render
+from medialab_web.rendering import STATIC_DIR, STATIC_PATH, render
 from medialab_web.routes import (
     discover,
     jobs,
@@ -62,7 +62,7 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         )
 
-    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    app.mount(STATIC_PATH, StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.include_router(system.router)
     app.include_router(pages.router)
     app.include_router(jobs.router)
