@@ -2,7 +2,7 @@
 deleting a title, a season or an episode after showing every file."""
 
 from collections import defaultdict
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Form, Path, Request, status
 from fastapi.responses import HTMLResponse, Response
@@ -10,6 +10,7 @@ from medialab_contracts import (
     LIBRARY_ITEM_ID_PATTERN,
     LibraryDeleteRequest,
     LibraryFile,
+    LibraryFilesResponse,
     LibrarySelection,
     LibraryTitle,
     MediaType,
@@ -19,13 +20,13 @@ from medialab_web import format as fmt
 from medialab_web.auth import require_session
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
-    DELETED_STILL_LISTED_TEXT,
     LIBRARY_DELETE_PATH,
     LIBRARY_DETAIL_PATH,
     LIBRARY_PATH,
     LIBRARY_PLAN_PATH,
-    LIBRARY_POSTER_CACHE,
+    LIBRARY_POSTER_HEADERS,
     LIBRARY_POSTER_PATH,
+    POSTER_TYPES,
     LibrarySort,
 )
 from medialab_web.deps import get_client
@@ -58,6 +59,12 @@ def _seasons(files: list[LibraryFile]) -> list[tuple[int, list[LibraryFile]]]:
     return [(s, sorted(by_season[s], key=lambda f: f.episode or 0)) for s in sorted(by_season)]
 
 
+def _detail_context(found: LibraryFilesResponse | None) -> dict[str, object]:
+    if found is None:
+        return {"title": None}
+    return {"title": found.title, "seasons": _seasons(found.files)}
+
+
 @router.get(LIBRARY_PATH, response_class=HTMLResponse)
 async def library_page(
     request: Request,
@@ -78,18 +85,20 @@ async def library_page(
 @router.get(LIBRARY_POSTER_PATH)
 async def poster(item_id: ItemId, client: OrchestratorClient = _CLIENT) -> Response:
     image = await client.library_poster(item_id)
-    if image is None or not image[1].startswith("image/"):
+    if image is None or image[1] not in POSTER_TYPES:
         return Response(status_code=status.HTTP_404_NOT_FOUND)
-    return Response(image[0], media_type=image[1], headers={"Cache-Control": LIBRARY_POSTER_CACHE})
+    return Response(image[0], media_type=image[1], headers=LIBRARY_POSTER_HEADERS)
 
 
 @router.get(LIBRARY_DETAIL_PATH, response_class=HTMLResponse)
 async def detail(
     request: Request, item_id: ItemId, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
-    found = await client.library_files(item_id)
-    context = {"title": found.title, "seasons": _seasons(found.files)} if found else {"title": None}
-    return render(request, "partials/library_detail.html", context)
+    return render(
+        request,
+        "partials/library_detail.html",
+        {"item_id": item_id, **_detail_context(await client.library_files(item_id))},
+    )
 
 
 @router.post(LIBRARY_PLAN_PATH, response_class=HTMLResponse)
@@ -111,6 +120,19 @@ async def plan(
     )
 
 
+async def _what_is_left(client: OrchestratorClient, deleted: LibrarySelection) -> dict[str, Any]:
+    """The row without what went, or its removal once nothing is left."""
+    gone = {"removed_id": fmt.library_row_id(deleted.item_id)}
+    if deleted.season is None:
+        return gone
+    left = await client.library_files(deleted.item_id)
+    if left is None:
+        return {}
+    if not left.files:
+        return gone
+    return {"library_row": {**_detail_context(left), "open_season": deleted.season}}
+
+
 @router.post(LIBRARY_DELETE_PATH, response_class=HTMLResponse)
 async def delete(
     request: Request,
@@ -127,6 +149,6 @@ async def delete(
     return outcome_dialog(
         request,
         f"Deleted {fmt.selection_name(result.title, payload)}",
-        message=f"{fmt.format_size(result.bytes_freed)} freed. {DELETED_STILL_LISTED_TEXT}",
-        removed_id=fmt.library_row_id(payload.item_id, payload.season, payload.episode),
+        message=f"{fmt.format_size(result.bytes_freed)} freed.",
+        **await _what_is_left(client, payload),
     )

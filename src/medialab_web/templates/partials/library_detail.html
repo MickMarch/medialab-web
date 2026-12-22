@@ -6,6 +6,7 @@
 {%- endmacro -%}
 {% if title is none %}
 <p class="error">Could not load this title. Jellyfin or the gateway is not reachable.</p>
+<button hx-get="{{ library_partial_path }}/{{ item_id }}" hx-target="closest .library-detail">{{ retry_label }}</button>
 {% else %}
 <div class="library-actions">
   {% if title.tmdb_id %}
@@ -17,7 +18,7 @@
 {% if not title.tmdb_id %}<p class="muted">Jellyfin has not matched this title. Use Identify in Jellyfin to fix it.</p>{% endif %}
 {% for season, files in seasons %}
 {% set season_name = "Season " ~ season if season else "Specials" %}
-<details class="season" id="{{ library_row_id(title.item_id, season) }}">
+<details class="season" id="{{ library_row_id(title.item_id, season) }}"{% if open_season is defined and open_season == season %} open{% endif %}>
   <summary>
     <span class="season-name">{{ season_name }}</span>
     <span class="muted">{{ files | length }} file{{ "" if files | length == 1 else "s" }}, {{ files | sum(attribute="size_bytes") | format_size }}</span>

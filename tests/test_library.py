@@ -93,8 +93,9 @@ async def test_the_poster_is_passed_on_and_kept_by_the_browser(logged_in, gatewa
         b"img",
         "private, max-age=86400",
     )
-    gateway.library_poster.return_value = (b"<script>", "text/html")
-    assert (await logged_in.get(f"/library/{MOVIE_ID}/poster")).status_code == 404
+    for kind in ("text/html", "image/svg+xml"):
+        gateway.library_poster.return_value = (b"<script>", kind)
+        assert (await logged_in.get(f"/library/{MOVIE_ID}/poster")).status_code == 404
 
 
 async def test_a_show_lists_its_seasons_and_episodes(logged_in):
@@ -125,13 +126,41 @@ async def test_a_refused_plan_offers_no_delete(logged_in, gateway):
     assert "not in the media folder" in text and "/library/delete" not in text
 
 
-async def test_deleting_an_episode_takes_its_line_off_the_page(logged_in, gateway):
+async def test_deleting_an_episode_refreshes_the_title(logged_in, gateway):
     form = {"item_id": SHOW_ID, "season": "1", "episode": "2", "fingerprint": "f1"}
+    gateway.library_files.return_value = LibraryFilesResponse(
+        title=SHOW.model_copy(update={"episode_count": 1}), files=[_file(1, 1), _file(2, 1)]
+    )
     text = (await logged_in.post("/library/delete", data=form)).text
     assert "Deleted Barry S01E02" in text and "1.00 GB freed" in text
-    assert f'id="library-{SHOW_ID}-S01E02" hx-swap-oob="delete"' in text
+    row = text[text.index(f'id="library-{SHOW_ID}"') :]
+    assert 'open hx-swap-oob="true"' in row and "1 episode<" in row
+    assert "S01E01" in row and "S01E02" not in row
+    assert f'id="library-{SHOW_ID}-S01" open' in row and f'id="library-{SHOW_ID}-S02">' in row
     sent = gateway.delete_from_library.await_args.args[0]
     assert (sent.season, sent.episode, sent.fingerprint, sent.stop_following) == (1, 2, "f1", False)
+
+
+async def test_deleting_the_title_or_its_last_episode_removes_the_row(logged_in, gateway):
+    removed = f'<div id="library-{SHOW_ID}" hx-swap-oob="delete">'
+    form = {"item_id": SHOW_ID, "fingerprint": "f1"}
+    assert removed in (await logged_in.post("/library/delete", data=form)).text
+    gateway.library_files.return_value = LibraryFilesResponse(title=SHOW, files=[])
+    form |= {"season": "1", "episode": "1"}
+    assert removed in (await logged_in.post("/library/delete", data=form)).text
+
+
+async def test_a_row_stays_when_what_is_left_is_unknown(logged_in, gateway):
+    gateway.library_files.return_value = None
+    form = {"item_id": SHOW_ID, "season": "1", "fingerprint": "f1"}
+    text = (await logged_in.post("/library/delete", data=form)).text
+    assert "Deleted Barry S01" in text and "hx-swap-oob" not in text
+
+
+async def test_a_title_that_does_not_load_can_be_tried_again(logged_in, gateway):
+    gateway.library_files.return_value = None
+    text = (await logged_in.get(f"/partials/library/{SHOW_ID}")).text
+    assert "Could not load" in text and f'hx-get="/partials/library/{SHOW_ID}"' in text
 
 
 async def test_a_refusal_or_no_answer_removes_nothing(logged_in, gateway):

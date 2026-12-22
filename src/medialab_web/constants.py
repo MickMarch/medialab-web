@@ -358,7 +358,11 @@ LIBRARY_POSTER_PATH = LIBRARY_PATH + "/{item_id}/poster"
 LIBRARY_DETAIL_PATH = LIBRARY_PARTIAL_PATH + "/{item_id}"
 LIBRARY_PLAN_PATH = LIBRARY_PATH + "/plan"
 LIBRARY_DELETE_PATH = LIBRARY_PATH + "/delete"
-LIBRARY_POSTER_CACHE = "private, max-age=86400"
+LIBRARY_POSTER_HEADERS = {
+    "Cache-Control": "private, max-age=86400",
+    "X-Content-Type-Options": "nosniff",
+}
+# Not SVG, which can run script when opened on its own.
+POSTER_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
 LIBRARY_ROW_ID_PREFIX = "library-"
-DELETED_STILL_LISTED_TEXT = "Jellyfin may list it for another minute."
 SORT_IGNORED_ARTICLES = ("the ", "a ", "an ")
