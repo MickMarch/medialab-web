@@ -6,6 +6,7 @@ from medialab_web.constants import (
     FOLLOW_LABEL,
     FOLLOWING_LABEL,
     IN_LIBRARY_LABEL,
+    OTHER_RESULTS_LABEL,
     REDO_NOTICE,
     SAVE_LABEL,
     SAVED_LABEL,
@@ -133,12 +134,12 @@ async def test_scope_lists_seasons_without_specials(logged_in, mock_client):
     mock_client.search_tmdb_show.assert_awaited_once_with(2)
 
 
-async def test_movie_torrents_query_carries_year_and_sorts_by_seeders(logged_in, mock_client):
+async def test_movie_torrents_query_carries_year_and_keeps_order(logged_in, mock_client):
     mock_client.search_torrents = AsyncMock(
         return_value=TorrentSearchResponse(
             status="success",
             message="",
-            data={"1080p": [_torrent("low", 2), _torrent("high", 50, ["en"], True)], "720p": []},
+            data={"1080p": [_torrent("exact", 2), _torrent("pack", 50, ["en"], True)], "720p": []},
         )
     )
     text = (
@@ -153,9 +154,15 @@ async def test_movie_torrents_query_carries_year_and_sorts_by_seeders(logged_in,
         )
     ).text
     mock_client.search_torrents.assert_awaited_once_with(
-        "Dune 2021", MediaType.MOVIE, season=None, episode=None, alt_query=None
+        "Dune 2021",
+        MediaType.MOVIE,
+        season=None,
+        episode=None,
+        alt_query=None,
+        title="Dune",
+        year=2021,
     )
-    assert text.index("high") < text.index("low")
+    assert text.index("exact") < text.index("pack")
     assert "EN" in text and "MULTi" in text
     assert text.count('hx-post="/downloads"') == 2
 
@@ -193,7 +200,7 @@ async def test_show_torrents_scope_is_forwarded(logged_in, mock_client):
         )
     ).text
     mock_client.search_torrents.assert_awaited_once_with(
-        "Lost", MediaType.SHOW, season=2, episode=5, alt_query=None
+        "Lost", MediaType.SHOW, season=2, episode=5, alt_query=None, title="Lost", year=2004
     )
     assert "S02E05" in text
     assert "No torrents found" in text
@@ -215,7 +222,7 @@ async def test_whole_series_drops_season_and_episode(logged_in, mock_client):
         },
     )
     mock_client.search_torrents.assert_awaited_once_with(
-        "Lost", MediaType.SHOW, season=None, episode=None, alt_query=None
+        "Lost", MediaType.SHOW, season=None, episode=None, alt_query=None, title="Lost", year=2004
     )
 
 
@@ -377,6 +384,8 @@ async def test_typed_query_becomes_alt_query(logged_in, mock_client):
         season=None,
         episode=None,
         alt_query="the mummy 2026",
+        title="Lee Cronin's The Mummy",
+        year=2026,
     )
 
 
@@ -469,3 +478,37 @@ def test_torrent_query_never_wraps_the_year_in_parentheses():
     assert _torrent_query("Dune", "2021", MediaType.MOVIE) == "Dune 2021"
     assert _torrent_query("Lost", "2004", MediaType.SHOW) == "Lost"
     assert "(" not in _torrent_query("Dune", "2021", MediaType.MOVIE)
+
+
+async def _boiling_point(logged_in, mock_client, *results):
+    mock_client.search_torrents = AsyncMock(
+        return_value=TorrentSearchResponse(
+            status="success", message="", data={"1080p": list(results)}
+        )
+    )
+    params = {"tmdb_id": 3, "title": "Boiling Point", "year": "2023", "media_type": "show"}
+    return (await logged_in.get("/partials/search/torrents", params=params)).text
+
+
+def _flagged(name, match):
+    return _torrent(name).model_copy(update={"title_match": match})
+
+
+async def test_other_titles_are_folded_below_the_matches(logged_in, mock_client):
+    text = await _boiling_point(
+        logged_in, mock_client, _flagged("WrongShow", False), _flagged("RightShow", True)
+    )
+    fold = text.index('<details class="other-results">')
+    assert text.index("RightShow") < fold < text.index("WrongShow")
+    assert f"{OTHER_RESULTS_LABEL} (1)" in text
+
+
+async def test_fold_opens_when_nothing_matches(logged_in, mock_client):
+    text = await _boiling_point(logged_in, mock_client, _flagged("WrongShow", False))
+    assert '<details class="other-results" open>' in text
+    assert "Nothing found is named like" in text
+
+
+async def test_unmarked_results_are_not_folded(logged_in, mock_client):
+    text = await _boiling_point(logged_in, mock_client, _torrent("Plain"))
+    assert "Plain" in text and "other-results" not in text

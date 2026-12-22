@@ -77,6 +77,7 @@ QUEUED_LABEL = "Queued"
 UNAIRED_LABEL = "Unaired"
 BROWSE_LABEL = "Browse"
 FIND_TORRENTS_LABEL = "Find torrents"
+OTHER_RESULTS_LABEL = "Other results"
 JOB_ROW_ID_PREFIX = "job-"
 LOGIN_RATE_LIMIT = "10/minute"
 RETRYABLE_STATUSES = frozenset({"FAILED", "NEEDS_ATTENTION"})

@@ -178,13 +178,15 @@ async def show_scope(
 
 
 def _top_per_resolution(
-    groups: dict[str, list[TorrentResult]], per_resolution: int
+    groups: dict[str, list[TorrentResult]], per_resolution: int, *, matching: bool
 ) -> list[tuple[str, list[TorrentResult]]]:
-    return [
-        (resolution, sorted(results, key=lambda r: r.seeders, reverse=True)[:per_resolution])
+    """The first results per resolution, in the downloader's order: those for
+    the picked title, or with ``matching`` off, those for another one."""
+    picked = [
+        (resolution, [r for r in results if (r.title_match is not False) is matching])
         for resolution, results in groups.items()
-        if results
     ]
+    return [(resolution, results[:per_resolution]) for resolution, results in picked if results]
 
 
 @router.get("/partials/search/torrents", response_class=HTMLResponse)
@@ -275,16 +277,21 @@ async def render_torrents(
         season=season_number,
         episode=episode_number,
         alt_query=alt_query,
+        title=title,
+        year=int(year) if year.isdecimal() else None,
     )
     if response is None:
         return _error(request, "Torrent search failed at the gateway.")
     cfg = request.app.state.config
-    groups = _top_per_resolution(response.data, cfg.torrent_results_per_resolution)
+    limit = cfg.torrent_results_per_resolution
+    other_groups = _top_per_resolution(response.data, limit, matching=False)
     return render(
         request,
         "partials/torrents.html",
         {
-            "groups": groups,
+            "groups": _top_per_resolution(response.data, limit, matching=True),
+            "other_groups": other_groups,
+            "other_count": sum(len(results) for _, results in other_groups),
             "title": title,
             "year": year,
             "tmdb_id": tmdb_id,

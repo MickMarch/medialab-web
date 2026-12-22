@@ -242,7 +242,13 @@ async def test_redo_partial_searches_the_movie_scope(logged_in, mock_client):
     assert response.status_code == 200
     text = response.text
     mock_client.search_torrents.assert_awaited_once_with(
-        "Dune 2021", MediaType.MOVIE, season=None, episode=None, alt_query=None
+        "Dune 2021",
+        MediaType.MOVIE,
+        season=None,
+        episode=None,
+        alt_query=None,
+        title="Dune",
+        year=2021,
     )
     assert REDO_NOTICE in text
     assert 'hx-post="/partials/jobs/a/redo"' in text
@@ -261,7 +267,7 @@ async def test_redo_partial_searches_the_episode_scope(logged_in, mock_client):
         )
     ).text
     mock_client.search_torrents.assert_awaited_once_with(
-        "Lost", MediaType.SHOW, season=2, episode=5, alt_query=None
+        "Lost", MediaType.SHOW, season=2, episode=5, alt_query=None, title="Lost", year=2004
     )
     assert "S02E05" in text
     assert 'name="season" value="2"' in text and 'name="episode" value="5"' in text
@@ -271,7 +277,7 @@ async def test_redo_partial_searches_the_season_scope(logged_in, mock_client):
     mock_client.search_torrents = _torrents()
     text = (await logged_in.get("/partials/jobs/a/redo", params={**_SHOW_SCOPE, "season": 2})).text
     mock_client.search_torrents.assert_awaited_once_with(
-        "Lost", MediaType.SHOW, season=2, episode=None, alt_query=None
+        "Lost", MediaType.SHOW, season=2, episode=None, alt_query=None, title="Lost", year=2004
     )
     assert "Season 2" in text
 
@@ -280,7 +286,7 @@ async def test_redo_partial_searches_the_whole_series(logged_in, mock_client):
     mock_client.search_torrents = _torrents()
     await logged_in.get("/partials/jobs/a/redo", params=_SHOW_SCOPE)
     mock_client.search_torrents.assert_awaited_once_with(
-        "Lost", MediaType.SHOW, season=None, episode=None, alt_query=None
+        "Lost", MediaType.SHOW, season=None, episode=None, alt_query=None, title="Lost", year=2004
     )
 
 

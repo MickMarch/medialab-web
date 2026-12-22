@@ -283,3 +283,5 @@ h3.department { font-size: .85rem; color: var(--muted); text-transform: uppercas
 .person-tile { display: flex; flex-direction: column; align-items: center; gap: .35rem; text-align: center; color: var(--fg); text-decoration: none; }
 .person-tile:hover { border-color: var(--accent); }
 .open-page { font-size: .85rem; color: var(--accent); }
+.other-results { margin-top: .75rem; }
+.other-results > summary { cursor: pointer; color: var(--muted); padding: .5rem 0; }

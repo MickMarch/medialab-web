@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Torrent results for the picked title come first; releases of anything else are folded under "Other results", which opens by itself when nothing matches. Results keep the downloader's order, so exact season and episode matches stay on top (MickMarch/medialab#197).
+
 ## [0.26.1] - 2026-12-22
 
 ### Fixed

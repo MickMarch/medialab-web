@@ -66,6 +66,7 @@ from medialab_web.constants import (
     NUMBERING_GROUP_PREFIX,
     OFFICIAL_LABEL,
     OPEN_PAGE_LABEL,
+    OTHER_RESULTS_LABEL,
     PACK_NOT_FOUND_TEXT,
     PAUSE_LABEL,
     PAUSED_LABEL,
@@ -247,6 +248,7 @@ templates.env.globals["cast_partial_path"] = CAST_PARTIAL_PATH
 templates.env.globals["titles_path"] = TITLES_PATH
 templates.env.globals["people_path"] = PEOPLE_PATH
 templates.env.globals["open_page_label"] = OPEN_PAGE_LABEL
+templates.env.globals["other_results_label"] = OTHER_RESULTS_LABEL
 templates.env.globals["full_cast_label"] = FULL_CAST_LABEL
 templates.env.globals["full_crew_label"] = FULL_CREW_LABEL
 templates.env.globals["minutes_per_hour"] = MINUTES_PER_HOUR
