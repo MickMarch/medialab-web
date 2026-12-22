@@ -1,0 +1,150 @@
+"""The Library page: the list, a title's detail, the plan and the delete."""
+
+import re
+from unittest.mock import AsyncMock
+
+import pytest
+from medialab_contracts import (
+    LibraryDeleteResult,
+    LibraryDeletionPlan,
+    LibraryFile,
+    LibraryFilesResponse,
+    LibraryTitle,
+    LibraryTitlesResponse,
+    MediaType,
+)
+
+from medialab_web.schemas.errors import GatewayError
+
+MOVIE_ID, SHOW_ID, LOST_ID = "a" * 32, "b" * 32, "c" * 32
+GB = 1024**3
+MOVIE = LibraryTitle(
+    item_id=MOVIE_ID, media_type=MediaType.MOVIE, title="The Abyss", year=1989, tmdb_id=2756,
+    path="x", size_bytes=2 * GB, resolution="1080p",
+    added_at="2026-01-05T10:00:00Z", has_poster=True,
+)  # fmt: skip
+SHOW = LibraryTitle(
+    item_id=SHOW_ID, media_type=MediaType.SHOW, title="Barry", tmdb_id=73107,
+    path="x", size_bytes=9 * GB, added_at="2026-03-05T10:00:00Z", episode_count=3,
+)  # fmt: skip
+LOST = LibraryTitle(item_id=LOST_ID, media_type=MediaType.MOVIE, title="Hoppers", path="x")
+
+
+def _file(season, episode, end=None):
+    return LibraryFile(path="x", size_bytes=GB, season=season, episode=episode, episode_end=end)
+
+
+@pytest.fixture(autouse=True)
+def gateway(mock_client):
+    mock_client.list_library = AsyncMock(
+        return_value=LibraryTitlesResponse(titles=[LOST, SHOW, MOVIE])
+    )
+    mock_client.library_files = AsyncMock(
+        return_value=LibraryFilesResponse(
+            title=SHOW, files=[_file(2, 1), _file(1, 2, 3), _file(1, 1)]
+        )
+    )
+    mock_client.library_poster = AsyncMock(return_value=(b"img", "image/webp"))
+    mock_client.library_deletion_plan = AsyncMock(
+        return_value=LibraryDeletionPlan(
+            item_id=SHOW_ID, title="Barry", media_type=MediaType.SHOW, files=["Barry/<b>.mkv"],
+            size_bytes=GB, fingerprint="f1", following=True,
+        )
+    )  # fmt: skip
+    mock_client.delete_from_library = AsyncMock(
+        return_value=LibraryDeleteResult(title="Barry", files_removed=1, bytes_freed=GB)
+    )
+    return mock_client
+
+
+async def _names(client, query=""):
+    return re.findall(r'person-name">([^<]+)<', (await client.get("/library" + query)).text)
+
+
+@pytest.mark.parametrize(
+    "query, expected",
+    [
+        ("", ["The Abyss", "Barry", "Hoppers"]),
+        ("?sort=newest", ["Barry", "The Abyss", "Hoppers"]),
+        ("?sort=largest", ["Barry", "The Abyss", "Hoppers"]),
+        ("?media_type=movie", ["The Abyss", "Hoppers"]),
+        ("?media_type=show", ["Barry"]),
+    ],
+)
+async def test_the_list_is_filtered_and_sorted(logged_in, query, expected):
+    assert await _names(logged_in, query) == expected
+
+
+async def test_a_row_shows_what_is_known(logged_in):
+    page = (await logged_in.get("/library")).text
+    assert "1080p \u00b7 2.00 GB \u00b7 added 2026-01-05" in page
+    assert "3 titles, 11.00 GB" in page and "3 episodes" in page
+    assert page.count("/poster") == 1
+
+
+async def test_an_unreachable_library_says_so(logged_in, gateway):
+    gateway.list_library.return_value = None
+    assert "Could not load the library" in (await logged_in.get("/library")).text
+
+
+async def test_the_poster_is_passed_on_and_kept_by_the_browser(logged_in, gateway):
+    response = await logged_in.get(f"/library/{MOVIE_ID}/poster")
+    assert (response.content, response.headers["cache-control"]) == (
+        b"img",
+        "private, max-age=86400",
+    )
+    gateway.library_poster.return_value = (b"<script>", "text/html")
+    assert (await logged_in.get(f"/library/{MOVIE_ID}/poster")).status_code == 404
+
+
+async def test_a_show_lists_its_seasons_and_episodes(logged_in):
+    text = (await logged_in.get(f"/partials/library/{SHOW_ID}")).text
+    assert re.findall(r"S\d\dE\d\d(?:-E\d\d)? <", text) == ["S01E01 <", "S01E02-E03 <", "S02E01 <"]
+    assert "/titles/show/73107" in text and "/shows/73107" in text
+    assert "Delete show" in text and '"season": 1' in text
+
+
+async def test_a_title_jellyfin_has_not_matched_can_only_be_deleted(logged_in, gateway):
+    gateway.library_files.return_value = LibraryFilesResponse(title=LOST, files=[_file(None, None)])
+    text = (await logged_in.get(f"/partials/library/{LOST_ID}")).text
+    assert "Identify in Jellyfin" in text and "Delete movie" in text and "Open page" not in text
+
+
+async def test_the_plan_lists_the_files_and_asks(logged_in, gateway):
+    response = await logged_in.post("/library/plan", data={"item_id": SHOW_ID})
+    assert response.headers["hx-retarget"] == "#dialog-slot"
+    assert "Delete Barry?" in response.text and "cannot be undone" in response.text
+    assert "&lt;b&gt;" in response.text and "<b>" not in response.text
+    assert "stop following" in response.text
+    gateway.delete_from_library.assert_not_awaited()
+
+
+async def test_a_refused_plan_offers_no_delete(logged_in, gateway):
+    gateway.library_deletion_plan.return_value.refused = "not in the media folder"
+    text = (await logged_in.post("/library/plan", data={"item_id": SHOW_ID})).text
+    assert "not in the media folder" in text and "/library/delete" not in text
+
+
+async def test_deleting_an_episode_takes_its_line_off_the_page(logged_in, gateway):
+    form = {"item_id": SHOW_ID, "season": "1", "episode": "2", "fingerprint": "f1"}
+    text = (await logged_in.post("/library/delete", data=form)).text
+    assert "Deleted Barry S01E02" in text and "1.00 GB freed" in text
+    assert f'id="library-{SHOW_ID}-S01E02" hx-swap-oob="delete"' in text
+    sent = gateway.delete_from_library.await_args.args[0]
+    assert (sent.season, sent.episode, sent.fingerprint, sent.stop_following) == (1, 2, "f1", False)
+
+
+async def test_a_refusal_or_no_answer_removes_nothing(logged_in, gateway):
+    form = {"item_id": SHOW_ID, "fingerprint": "f1", "stop_following": "true"}
+    gateway.delete_from_library.return_value = GatewayError(
+        status_code=409, code="INVALID_INPUT", detail="The files changed"
+    )
+    refused = (await logged_in.post("/library/delete", data=form)).text
+    assert "The files changed" in refused and "hx-swap-oob" not in refused
+    gateway.delete_from_library.return_value = None
+    assert "did not answer" in (await logged_in.post("/library/delete", data=form)).text
+
+
+async def test_signed_out_sees_nothing(client):
+    assert (await client.get("/library")).status_code == 303
+    assert (await client.post("/library/delete", data={})).status_code == 303

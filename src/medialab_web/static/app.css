@@ -374,3 +374,16 @@ header.top nav a[aria-current="page"] { font-weight: 600; }
 .other-results { margin-top: .75rem; }
 .other-results > summary { cursor: pointer; color: var(--muted); padding: .5rem 0; }
 .appearance { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+.library-filter { flex: 1 1 10rem; min-width: 0; }
+.library-row { border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.library-row > summary { display: flex; gap: .75rem; align-items: center; padding: .5rem; cursor: pointer; list-style: none; border-radius: 12px; }
+.library-row > summary::-webkit-details-marker { display: none; }
+.library-row:hover { border-color: var(--accent); }
+.library-detail { padding: .25rem .75rem .75rem; }
+.library-detail .season:last-child { margin-bottom: 0; }
+.library-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+.library-actions > * { min-height: 44px; }
+.library-episodes { padding: 0 1rem .75rem; }
+.library-episodes li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .25rem 0; }
+.library-files { max-height: 40vh; overflow-y: auto; padding-left: 1.2rem; font-size: .85rem; overflow-wrap: anywhere; }

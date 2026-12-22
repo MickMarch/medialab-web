@@ -1,0 +1,13 @@
+{#- One title, opening in place to its actions. -#}
+<details class="title-row library-row" id="{{ library_row_id(title.item_id) }}" data-name="{{ title.title | lower }}">
+  <summary>
+    <span class="row-poster">{% if title.has_poster %}<img src="{{ library_path }}/{{ title.item_id }}/poster" alt="" loading="lazy">{% endif %}</span>
+    <span class="person-text">
+      <span class="person-name">{{ title.title }}</span>
+      <span class="person-role"><span class="media-kind">{{ media_kind_labels[title.media_type] }}</span>
+        {%- for part in [title.year, (title.episode_count ~ " episode" ~ ("" if title.episode_count == 1 else "s")) if title.episode_count is not none] | select %} &middot; {{ part }}{% endfor %}</span>
+      <span class="person-role">{{ [title.resolution, title.size_bytes | format_size if title.size_bytes, "added " ~ (title.added_at | string | short_date) if title.added_at] | select | join(" \u00b7 ") }}</span>
+    </span>
+  </summary>
+  <div class="library-detail" hx-get="{{ library_partial_path }}/{{ title.item_id }}" hx-trigger="toggle from:closest details once"><p class="muted">Loading.</p></div>
+</details>

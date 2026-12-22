@@ -144,10 +144,12 @@ WATCHLIST_ACTIONS_CLASS = "watchlist-actions"
 FOLLOW_NOTICE_CLASS = "follow-notice"
 SHOWS_PATH = "/shows"
 SHOW_PATH = SHOWS_PATH + "/{tmdb_id}"
+LIBRARY_PATH = "/library"
 NAV_LINKS = (
     (SEARCH_PATH, "Search"),
     (DISCOVER_PATH, "Discover"),
     (WATCHLIST_PATH, "Watchlist"),
+    (LIBRARY_PATH, "Library"),
     (JOBS_PATH, "Jobs"),
     (SETTINGS_PATH, "Settings"),
 )
@@ -323,6 +325,7 @@ class StartPage(StrEnum):
     SEARCH = "search"
     DISCOVER = "discover"
     WATCHLIST = "watchlist"
+    LIBRARY = "library"
     JOBS = "jobs"
 
 
@@ -332,6 +335,30 @@ START_PAGE_PATHS = {
     StartPage.SEARCH: SEARCH_PATH,
     StartPage.DISCOVER: DISCOVER_PATH,
     StartPage.WATCHLIST: WATCHLIST_PATH,
+    StartPage.LIBRARY: LIBRARY_PATH,
     StartPage.JOBS: JOBS_PATH,
 }
 START_PAGE_LABELS = {page: dict(NAV_LINKS)[path] for page, path in START_PAGE_PATHS.items()}
+
+
+class LibrarySort(StrEnum):
+    TITLE = "title"
+    NEWEST = "newest"
+    LARGEST = "largest"
+
+
+LIBRARY_SORT_LABELS = {
+    LibrarySort.TITLE: "Title",
+    LibrarySort.NEWEST: "Newest",
+    LibrarySort.LARGEST: "Largest",
+}
+LIBRARY_KINDS = ((None, "All"), (MediaType.MOVIE, "Movies"), (MediaType.SHOW, "Shows"))
+LIBRARY_PARTIAL_PATH = "/partials/library"
+LIBRARY_POSTER_PATH = LIBRARY_PATH + "/{item_id}/poster"
+LIBRARY_DETAIL_PATH = LIBRARY_PARTIAL_PATH + "/{item_id}"
+LIBRARY_PLAN_PATH = LIBRARY_PATH + "/plan"
+LIBRARY_DELETE_PATH = LIBRARY_PATH + "/delete"
+LIBRARY_POSTER_CACHE = "private, max-age=86400"
+LIBRARY_ROW_ID_PREFIX = "library-"
+DELETED_STILL_LISTED_TEXT = "Jellyfin may list it for another minute."
+SORT_IGNORED_ARTICLES = ("the ", "a ", "an ")

@@ -69,6 +69,12 @@ from medialab_web.constants import (
     JOBS_POLL_ELEMENT_ID,
     JOBS_REFRESH_SECONDS,
     JOBS_SELECTED_TEXT,
+    LIBRARY_DELETE_PATH,
+    LIBRARY_KINDS,
+    LIBRARY_PARTIAL_PATH,
+    LIBRARY_PATH,
+    LIBRARY_PLAN_PATH,
+    LIBRARY_SORT_LABELS,
     MANIFEST_PATH,
     MEDIA_KIND_LABELS,
     MEDIA_TYPE_LABELS,
@@ -288,6 +294,14 @@ templates.env.filters["image_url"] = image_url
 templates.env.filters["long_date"] = fmt.long_date
 templates.env.filters["title_url"] = fmt.title_url
 templates.env.filters["person_url"] = fmt.person_url
+templates.env.filters["file_code"] = fmt.file_code
+templates.env.globals["library_row_id"] = fmt.library_row_id
+templates.env.globals["library_path"] = LIBRARY_PATH
+templates.env.globals["library_partial_path"] = LIBRARY_PARTIAL_PATH
+templates.env.globals["library_plan_path"] = LIBRARY_PLAN_PATH
+templates.env.globals["library_delete_path"] = LIBRARY_DELETE_PATH
+templates.env.globals["library_kinds"] = LIBRARY_KINDS
+templates.env.globals["library_sort_labels"] = LIBRARY_SORT_LABELS
 templates.env.filters["runtime"] = fmt.runtime_text
 templates.env.globals["image_size"] = ImageSize
 templates.env.globals["cast_partial_path"] = CAST_PARTIAL_PATH
@@ -343,15 +357,20 @@ def render(
     )
 
 
+_DIALOG_TEMPLATE = "partials/dialog.html"
+
+
 def outcome_dialog(
-    request: Request, title: str, status_code: int = status.HTTP_200_OK, **context: Any
+    request: Request,
+    title: str,
+    status_code: int = status.HTTP_200_OK,
+    template: str = _DIALOG_TEMPLATE,
+    **context: Any,
 ) -> HTMLResponse:
     """A dialog over the page, whatever element the request was aimed at, so
     the outcome never overwrites a row or a set of buttons."""
     headers = {"HX-Retarget": f"#{DIALOG_SLOT_ID}", "HX-Reswap": "innerHTML"}
-    return render(
-        request, "partials/dialog.html", {"title": title, **context}, status_code, headers
-    )
+    return render(request, template, {"title": title, **context}, status_code, headers)
 
 
 def failure_dialog(

@@ -1,0 +1,36 @@
+{%- macro delete_button(label, name, season=none, episode=none) -%}
+{%- set scope = {"item_id": title.item_id} -%}
+{%- if season is not none %}{% set scope = dict(scope, season=season) %}{% endif -%}
+{%- if episode is not none %}{% set scope = dict(scope, episode=episode) %}{% endif -%}
+<button class="danger-outline" hx-post="{{ library_plan_path }}" hx-vals='{{ scope | tojson }}' hx-target="#{{ dialog_slot_id }}" aria-label="Delete {{ name }}">{{ label }}</button>
+{%- endmacro -%}
+{% if title is none %}
+<p class="error">Could not load this title. Jellyfin or the gateway is not reachable.</p>
+{% else %}
+<div class="library-actions">
+  {% if title.tmdb_id %}
+  <a class="button" href="{{ title | title_url }}">Open page</a>
+  {% if title.media_type == media_type_show %}<a class="button" href="{{ title | browse_url }}">{{ browse_label }}</a>{% endif %}
+  {% endif %}
+  {{ delete_button("Delete movie" if title.media_type != media_type_show else "Delete show", title.title) }}
+</div>
+{% if not title.tmdb_id %}<p class="muted">Jellyfin has not matched this title. Use Identify in Jellyfin to fix it.</p>{% endif %}
+{% for season, files in seasons %}
+{% set season_name = "Season " ~ season if season else "Specials" %}
+<details class="season" id="{{ library_row_id(title.item_id, season) }}">
+  <summary>
+    <span class="season-name">{{ season_name }}</span>
+    <span class="muted">{{ files | length }} file{{ "" if files | length == 1 else "s" }}, {{ files | sum(attribute="size_bytes") | format_size }}</span>
+  </summary>
+  <ul class="plain library-episodes">
+    <li>{{ delete_button("Delete " ~ season_name | lower, season_name) }}</li>
+    {% for file in files %}
+    <li id="{{ library_row_id(title.item_id, season, file.episode) }}">
+      <span>{{ file | file_code }} <span class="muted">{{ file.size_bytes | format_size }}</span></span>
+      {{ delete_button("Delete", file | file_code, season, file.episode) }}
+    </li>
+    {% endfor %}
+  </ul>
+</details>
+{% endfor %}
+{% endif %}
