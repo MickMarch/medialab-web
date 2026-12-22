@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Five themes, each light and dark: Slate, Catppuccin, Rose Pine, Gruvbox and Flexoki. Chosen under Settings, Appearance, and kept per browser; light or dark follows the device by default (MickMarch/medialab#199).
+
 ### Changed
 
 - Torrent results for the picked title come first; releases of anything else are folded under "Other results", which opens by itself when nothing matches. Results keep the downloader's order, so exact season and episode matches stay on top (MickMarch/medialab#197).

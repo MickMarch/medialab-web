@@ -209,3 +209,42 @@ class SearchMode(StrEnum):
 
 
 SEARCH_MODE_LABELS = {SearchMode.TITLES: "Titles", SearchMode.PEOPLE: "People"}
+
+APPEARANCE_PATH = "/settings/appearance"
+THEME_COOKIE = "theme"
+THEME_MODE_COOKIE = "theme_mode"
+APPEARANCE_COOKIE_SECONDS = 365 * 24 * 60 * 60
+
+
+class Theme(StrEnum):
+    """A palette in ``static/themes.css``; remembered in ``THEME_COOKIE``."""
+
+    SLATE = "slate"
+    CATPPUCCIN = "catppuccin"
+    ROSE_PINE = "rose-pine"
+    GRUVBOX = "gruvbox"
+    FLEXOKI = "flexoki"
+
+
+class ThemeMode(StrEnum):
+    """Which side of a palette shows; remembered in ``THEME_MODE_COOKIE``."""
+
+    SYSTEM = "system"
+    LIGHT = "light"
+    DARK = "dark"
+
+
+DEFAULT_THEME = Theme.SLATE
+DEFAULT_THEME_MODE = ThemeMode.SYSTEM
+THEME_LABELS = {
+    Theme.SLATE: "Slate",
+    Theme.CATPPUCCIN: "Catppuccin",
+    Theme.ROSE_PINE: "Rose Pine",
+    Theme.GRUVBOX: "Gruvbox",
+    Theme.FLEXOKI: "Flexoki",
+}
+THEME_MODE_LABELS = {
+    ThemeMode.SYSTEM: "Same as device",
+    ThemeMode.LIGHT: "Light",
+    ThemeMode.DARK: "Dark",
+}

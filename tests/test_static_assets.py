@@ -20,6 +20,7 @@ def test_url_changes_with_content(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
 
 async def test_page_links_the_versioned_stylesheet(client: httpx.AsyncClient) -> None:
     page = await client.get("/login")
-    url = rendering.static_url(rendering.STYLESHEET_NAME)
-    assert f'href="{url}"' in page.text
-    assert (await client.get(url)).status_code == httpx.codes.OK
+    for name in (rendering.THEMES_STYLESHEET_NAME, rendering.STYLESHEET_NAME):
+        url = rendering.static_url(name)
+        assert f'href="{url}"' in page.text
+        assert (await client.get(url)).status_code == httpx.codes.OK

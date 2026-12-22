@@ -1,6 +1,7 @@
 """Jinja2 environment and the one render helper every route uses."""
 
 import hashlib
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,7 @@ from medialab_contracts import (
 
 from medialab_web import format as fmt
 from medialab_web.constants import (
+    APPEARANCE_PATH,
     BROWSE_LABEL,
     BULK_BAR_ID,
     BULK_PLAN_ID,
@@ -30,6 +32,8 @@ from medialab_web.constants import (
     CHECK_NOW_LABEL,
     CREDENTIAL_BANNER_REFRESH_SECONDS,
     DEFAULT_RESOLUTION,
+    DEFAULT_THEME,
+    DEFAULT_THEME_MODE,
     DELETE_SELECTED_ID,
     DELETE_SELECTED_LABEL,
     DISCOVER_PATH,
@@ -92,6 +96,10 @@ from medialab_web.constants import (
     STATUS_DISMISSED,
     STATUS_DONE,
     SUBMITTED_LABEL,
+    THEME_COOKIE,
+    THEME_LABELS,
+    THEME_MODE_COOKIE,
+    THEME_MODE_LABELS,
     TITLES_PATH,
     TMDB_ATTRIBUTION,
     TRAILER_CLOSE_LABEL,
@@ -116,6 +124,7 @@ TEMPLATES_DIR = Path(__file__).parent / "templates"
 STATIC_DIR = Path(__file__).parent / "static"
 STATIC_PATH = "/static"
 STYLESHEET_NAME = "app.css"
+THEMES_STYLESHEET_NAME = "themes.css"
 STATIC_VERSION_LENGTH = 12
 
 
@@ -127,7 +136,10 @@ def static_url(name: str) -> str:
 
 
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
-templates.env.globals["stylesheet_url"] = static_url(STYLESHEET_NAME)
+templates.env.globals["stylesheet_urls"] = [
+    static_url(THEMES_STYLESHEET_NAME),
+    static_url(STYLESHEET_NAME),
+]
 templates.env.filters["job_title"] = fmt.job_title
 templates.env.filters["short_date"] = fmt.short_date
 templates.env.filters["format_size"] = fmt.format_size
@@ -251,7 +263,18 @@ templates.env.globals["open_page_label"] = OPEN_PAGE_LABEL
 templates.env.globals["other_results_label"] = OTHER_RESULTS_LABEL
 templates.env.globals["full_cast_label"] = FULL_CAST_LABEL
 templates.env.globals["full_crew_label"] = FULL_CREW_LABEL
+templates.env.globals["appearance_path"] = APPEARANCE_PATH
+templates.env.globals["theme_labels"] = THEME_LABELS
+templates.env.globals["theme_mode_labels"] = THEME_MODE_LABELS
 templates.env.globals["minutes_per_hour"] = MINUTES_PER_HOUR
+
+
+def _remembered[Choice: StrEnum](request: Request, cookie: str, default: Choice) -> Choice:
+    """The cookie's value, or ``default`` when it is missing or unknown."""
+    try:
+        return type(default)(request.cookies.get(cookie, default))
+    except ValueError:
+        return default
 
 
 def render(
@@ -260,4 +283,10 @@ def render(
     context: dict[str, Any],
     status_code: int = status.HTTP_200_OK,
 ) -> HTMLResponse:
-    return templates.TemplateResponse(request, name, context, status_code=status_code)
+    appearance = {
+        "theme": _remembered(request, THEME_COOKIE, DEFAULT_THEME),
+        "theme_mode": _remembered(request, THEME_MODE_COOKIE, DEFAULT_THEME_MODE),
+    }
+    return templates.TemplateResponse(
+        request, name, {**appearance, **context}, status_code=status_code
+    )

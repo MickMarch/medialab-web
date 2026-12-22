@@ -61,7 +61,7 @@ src/medialab_web/
 │                   watchlist_actions is wrapped in a .watchlist-actions element that its
 │                   buttons re-render; episode_list is shared by the show page and the
 │                   Following card; follow_picker, follow_card)
-└── static/         stylesheet
+└── static/         app.css (layout; colours only through variables), themes.css (the palettes)
 ```
 
 ## Testing patterns
