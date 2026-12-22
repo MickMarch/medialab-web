@@ -10,6 +10,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Settings lists every media-ready Discord message as waiting, sent or failed with the reason, with Send again and Send test message. The warning banner shows when one was refused, is overdue, or the bot has gone quiet (MickMarch/medialab#206).
 - A banner says when the gateway is not answering.
+- A start page choice in Settings, kept per browser (MickMarch/medialab#211).
+
+### Changed
+
+- The web UI opens on Search instead of Jobs, and Jobs sits near the end of the menu at `/jobs` (MickMarch/medialab#211).
 
 ### Fixed
 

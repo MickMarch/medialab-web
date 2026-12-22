@@ -215,7 +215,7 @@ async def test_show_page_episode_badges(logged_in, show_client):
     assert text.count(IN_LIBRARY_LABEL) == 1
     assert text.count(QUEUED_LABEL) == 1
     assert text.count(UNAIRED_LABEL) == 1
-    assert 'href="/#job-job-7"' in text
+    assert 'href="/jobs#job-job-7"' in text
 
 
 async def test_show_page_episode_stills_are_lazy(logged_in, show_client):

@@ -64,7 +64,7 @@ async def test_dismissed_rows_show_by_default(logged_in, mock_client):
 
 
 async def test_status_filter_offers_dismissed(logged_in):
-    text = (await logged_in.get("/")).text
+    text = (await logged_in.get("/jobs")).text
     assert f'<option value="{STATUS_DISMISSED}"' in text
 
 
@@ -102,7 +102,7 @@ async def test_attention_redo_button_marks_the_download_as_failed(logged_in, moc
 
 
 async def test_bulk_bar_has_dismiss_selected(logged_in):
-    text = (await logged_in.get("/")).text
+    text = (await logged_in.get("/jobs")).text
     assert DISMISS_SELECTED_LABEL in text
     assert 'hx-post="/jobs/dismiss"' in text
     assert DISMISS_LABEL in text

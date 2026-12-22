@@ -38,6 +38,7 @@ from medialab_web.constants import (
     CONFIRM_VALUE,
     CREDENTIAL_BANNER_REFRESH_SECONDS,
     DEFAULT_RESOLUTION,
+    DEFAULT_START_PAGE,
     DEFAULT_THEME,
     DEFAULT_THEME_MODE,
     DELETE_SELECTED_ID,
@@ -115,6 +116,8 @@ from medialab_web.constants import (
     SELECT_LABEL,
     SELECT_MODE_CLASS,
     SETTINGS_PATH,
+    START_PAGE_COOKIE,
+    START_PAGE_LABELS,
     STATUS_DISMISSED,
     STATUS_DONE,
     SUBMITTED_LABEL,
@@ -311,10 +314,11 @@ templates.env.globals["notice_state_labels"] = NOTICE_STATE_LABELS
 templates.env.globals["notice_state_classes"] = NOTICE_STATE_CLASSES
 templates.env.globals["notice_detail_text"] = NOTICE_DETAIL_TEXT
 templates.env.globals["notice_warning_text"] = NOTICE_WARNING_TEXT
+templates.env.globals["start_page_labels"] = START_PAGE_LABELS
 templates.env.globals["minutes_per_hour"] = MINUTES_PER_HOUR
 
 
-def _remembered[Choice: StrEnum](request: Request, cookie: str, default: Choice) -> Choice:
+def remembered[Choice: StrEnum](request: Request, cookie: str, default: Choice) -> Choice:
     """The cookie's value, or ``default`` when it is missing or unknown."""
     try:
         return type(default)(request.cookies.get(cookie, default))
@@ -330,8 +334,9 @@ def render(
     headers: dict[str, str] | None = None,
 ) -> HTMLResponse:
     appearance = {
-        "theme": _remembered(request, THEME_COOKIE, DEFAULT_THEME),
-        "theme_mode": _remembered(request, THEME_MODE_COOKIE, DEFAULT_THEME_MODE),
+        "theme": remembered(request, THEME_COOKIE, DEFAULT_THEME),
+        "theme_mode": remembered(request, THEME_MODE_COOKIE, DEFAULT_THEME_MODE),
+        "start_page": remembered(request, START_PAGE_COOKIE, DEFAULT_START_PAGE),
     }
     return templates.TemplateResponse(
         request, name, {**appearance, **context}, status_code=status_code, headers=headers

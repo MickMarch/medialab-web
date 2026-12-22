@@ -5,10 +5,18 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from medialab_web.auth import issue_session, password_matches, require_session
 from medialab_web.client import OrchestratorClient
-from medialab_web.constants import HOME_PATH, LOGIN_PATH, SESSION_COOKIE_NAME
+from medialab_web.constants import (
+    DEFAULT_START_PAGE,
+    HOME_PATH,
+    JOBS_PATH,
+    LOGIN_PATH,
+    SESSION_COOKIE_NAME,
+    START_PAGE_COOKIE,
+    START_PAGE_PATHS,
+)
 from medialab_web.deps import get_client
 from medialab_web.limiter import LOGIN_RATE_LIMIT, limiter
-from medialab_web.rendering import render
+from medialab_web.rendering import remembered, render
 from medialab_web.routes.search import search_timeout_seconds
 
 router = APIRouter()
@@ -53,8 +61,14 @@ async def logout() -> RedirectResponse:
     return response
 
 
-@router.get(HOME_PATH, response_class=HTMLResponse, dependencies=[Depends(require_session)])
-async def index(
+@router.get(HOME_PATH, dependencies=[Depends(require_session)])
+async def home(request: Request) -> RedirectResponse:
+    start = remembered(request, START_PAGE_COOKIE, DEFAULT_START_PAGE)
+    return RedirectResponse(START_PAGE_PATHS[start], status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.get(JOBS_PATH, response_class=HTMLResponse, dependencies=[Depends(require_session)])
+async def jobs_page(
     request: Request, status_filter: str | None = None, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
     # The shell only; the table and storage panel load themselves via HTMX so

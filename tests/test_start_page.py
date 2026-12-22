@@ -1,0 +1,45 @@
+"""Where the web UI opens, and the order of the menu."""
+
+import re
+
+import pytest
+
+from medialab_web.constants import START_PAGE_COOKIE, START_PAGE_PATHS, StartPage
+
+
+async def test_opens_on_search_by_default(logged_in):
+    response = await logged_in.get("/")
+    assert (response.status_code, response.headers["location"]) == (303, "/search")
+
+
+@pytest.mark.parametrize("page", list(StartPage))
+async def test_opens_on_the_chosen_page(logged_in, page):
+    form = {"theme": "slate", "mode": "system", "start": page.value}
+    saved = await logged_in.post("/settings/appearance", data=form)
+    assert saved.status_code == 303
+    response = await logged_in.get("/")
+    assert response.headers["location"] == START_PAGE_PATHS[page]
+    settings = (await logged_in.get("/settings")).text
+    assert f'<option value="{page.value}" selected>' in settings
+
+
+async def test_a_form_without_the_choice_keeps_it(logged_in):
+    form = {"theme": "slate", "mode": "system"}
+    await logged_in.post("/settings/appearance", data={**form, "start": "jobs"})
+    await logged_in.post("/settings/appearance", data=form)
+    assert (await logged_in.get("/")).headers["location"] == "/jobs"
+
+
+async def test_an_unknown_choice_opens_search(logged_in):
+    logged_in.cookies.set(START_PAGE_COOKIE, "https://elsewhere.example")
+    assert (await logged_in.get("/")).headers["location"] == "/search"
+
+
+async def test_signed_out_goes_to_login(client):
+    assert (await client.get("/")).headers["location"].startswith("/login")
+
+
+async def test_jobs_is_near_the_end_of_the_menu(logged_in):
+    nav = re.search(r"<nav>.*?</nav>", (await logged_in.get("/jobs")).text, re.S).group()
+    labels = re.findall(r">([A-Z]\w+)</a>", nav)
+    assert labels == ["Search", "Discover", "Watchlist", "Jobs", "Settings"]

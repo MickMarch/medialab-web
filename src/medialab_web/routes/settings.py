@@ -9,8 +9,10 @@ from medialab_web.constants import (
     APPEARANCE_COOKIE_SECONDS,
     APPEARANCE_PATH,
     SETTINGS_PATH,
+    START_PAGE_COOKIE,
     THEME_COOKIE,
     THEME_MODE_COOKIE,
+    StartPage,
     Theme,
     ThemeMode,
 )
@@ -23,6 +25,7 @@ _CLIENT = Depends(get_client)
 _VALUE_FORM = Form(...)
 _THEME_FORM = Form(...)
 _MODE_FORM = Form(...)
+_START_FORM = Form(None)
 _ROW_FRAGMENT = "partials/setting_row.html"
 
 
@@ -34,11 +37,16 @@ async def settings_page(request: Request, client: OrchestratorClient = _CLIENT) 
 
 @router.post(APPEARANCE_PATH)
 async def save_appearance(
-    theme: Theme = _THEME_FORM, mode: ThemeMode = _MODE_FORM
+    theme: Theme = _THEME_FORM,
+    mode: ThemeMode = _MODE_FORM,
+    start: StartPage | None = _START_FORM,
 ) -> RedirectResponse:
     """Kept in this browser's cookies, so each person has their own look."""
     response = RedirectResponse(SETTINGS_PATH, status_code=status.HTTP_303_SEE_OTHER)
-    for name, value in ((THEME_COOKIE, theme.value), (THEME_MODE_COOKIE, mode.value)):
+    choices = {THEME_COOKIE: theme.value, THEME_MODE_COOKIE: mode.value}
+    if start is not None:  # absent from a page opened before the choice existed
+        choices[START_PAGE_COOKIE] = start.value
+    for name, value in choices.items():
         response.set_cookie(
             name, value, max_age=APPEARANCE_COOKIE_SECONDS, httponly=True, samesite="lax"
         )

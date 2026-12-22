@@ -21,6 +21,8 @@ SESSION_COOKIE_NAME = "medialab_session"
 SESSION_VALUE = "ok"
 LOGIN_PATH = "/login"
 HOME_PATH = "/"
+"""Opens the chosen start page."""
+JOBS_PATH = "/jobs"
 DEFAULT_SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60
 JOBS_REFRESH_SECONDS = 30
 JOBS_ACTIVE_REFRESH_SECONDS = 5
@@ -143,10 +145,10 @@ FOLLOW_NOTICE_CLASS = "follow-notice"
 SHOWS_PATH = "/shows"
 SHOW_PATH = SHOWS_PATH + "/{tmdb_id}"
 NAV_LINKS = (
-    (HOME_PATH, "Jobs"),
     (SEARCH_PATH, "Search"),
     (DISCOVER_PATH, "Discover"),
     (WATCHLIST_PATH, "Watchlist"),
+    (JOBS_PATH, "Jobs"),
     (SETTINGS_PATH, "Settings"),
 )
 TRAILERS_PARTIAL_PATH = "/partials/trailers"
@@ -315,3 +317,21 @@ NOTICE_WARNING_TEXT = {
 GATEWAY_DOWN_TEXT = "The gateway is not answering, so problems cannot be checked right now."
 HX_REQUEST_HEADER = "HX-Request"
 HX_REDIRECT_HEADER = "HX-Redirect"
+
+
+class StartPage(StrEnum):
+    SEARCH = "search"
+    DISCOVER = "discover"
+    WATCHLIST = "watchlist"
+    JOBS = "jobs"
+
+
+START_PAGE_COOKIE = "medialab_start_page"
+DEFAULT_START_PAGE = StartPage.SEARCH
+START_PAGE_PATHS = {
+    StartPage.SEARCH: SEARCH_PATH,
+    StartPage.DISCOVER: DISCOVER_PATH,
+    StartPage.WATCHLIST: WATCHLIST_PATH,
+    StartPage.JOBS: JOBS_PATH,
+}
+START_PAGE_LABELS = {page: dict(NAV_LINKS)[path] for page, path in START_PAGE_PATHS.items()}

@@ -105,13 +105,13 @@ async def test_gateway_failure_keeps_the_fallback_text(logged_in, mock_client):
 
 
 async def test_searching_bar_polls_only_while_shown(logged_in):
-    page = (await logged_in.get("/")).text
+    page = (await logged_in.get("/jobs")).text
     assert f'hx-get="{SEARCH_PROGRESS_PARTIAL_PATH}"' in page
     assert "every 1s [" in page and "htmx-request" in page
     assert SEARCH_PROGRESS_ATTR in page
 
 
 async def test_base_page_carries_the_search_parameter_listener(logged_in):
-    page = (await logged_in.get("/")).text
+    page = (await logged_in.get("/jobs")).text
     assert "htmx:configRequest" in page
     assert SEARCH_PROGRESS_ATTR in page
