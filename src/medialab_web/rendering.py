@@ -1,5 +1,6 @@
 """Jinja2 environment and the one render helper every route uses."""
 
+import hashlib
 from pathlib import Path
 from typing import Any
 
@@ -112,8 +113,18 @@ from medialab_web.schemas.watchlist import FollowView
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 STATIC_DIR = Path(__file__).parent / "static"
+STATIC_VERSION_LENGTH = 12
+
+
+def static_url(name: str) -> str:
+    """A static file's URL, carrying a hash of its content so an update is never
+    masked by a browser's cached copy."""
+    digest = hashlib.sha256((STATIC_DIR / name).read_bytes()).hexdigest()
+    return f"/static/{name}?v={digest[:STATIC_VERSION_LENGTH]}"
+
 
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+templates.env.globals["stylesheet_url"] = static_url("app.css")
 templates.env.filters["job_title"] = fmt.job_title
 templates.env.filters["short_date"] = fmt.short_date
 templates.env.filters["format_size"] = fmt.format_size
