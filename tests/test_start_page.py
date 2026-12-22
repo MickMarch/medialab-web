@@ -23,6 +23,13 @@ async def test_opens_on_the_chosen_page(logged_in, page):
     assert f'<option value="{page.value}" selected>' in settings
 
 
+async def test_a_form_without_the_choice_keeps_it(logged_in):
+    form = {"theme": "slate", "mode": "system"}
+    await logged_in.post("/settings/appearance", data={**form, "start": "jobs"})
+    await logged_in.post("/settings/appearance", data=form)
+    assert (await logged_in.get("/")).headers["location"] == "/jobs"
+
+
 async def test_an_unknown_choice_opens_search(logged_in):
     logged_in.cookies.set(START_PAGE_COOKIE, "https://elsewhere.example")
     assert (await logged_in.get("/")).headers["location"] == "/search"
