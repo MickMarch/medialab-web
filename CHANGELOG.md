@@ -6,6 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Search has Movies and Shows beside Titles and People; picking one searches again right away (MickMarch/medialab#204).
+
+### Changed
+
+- On a phone, Discover's Movies / Shows toggle has its own row above the genre list (MickMarch/medialab#204).
+
 ## [0.28.0] - 2026-12-22
 
 ### Changed

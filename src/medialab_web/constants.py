@@ -219,10 +219,22 @@ class SearchMode(StrEnum):
     """What the search bar looks for; remembered in ``SEARCH_MODE_COOKIE``."""
 
     TITLES = "titles"
+    MOVIES = "movies"
+    SHOWS = "shows"
     PEOPLE = "people"
 
 
-SEARCH_MODE_LABELS = {SearchMode.TITLES: "Titles", SearchMode.PEOPLE: "People"}
+SEARCH_MODE_LABELS = {
+    SearchMode.TITLES: "Titles",
+    SearchMode.MOVIES: MEDIA_TYPE_LABELS[MediaType.MOVIE],
+    SearchMode.SHOWS: MEDIA_TYPE_LABELS[MediaType.SHOW],
+    SearchMode.PEOPLE: "People",
+}
+SEARCH_MODE_MEDIA_TYPES = {
+    SearchMode.MOVIES: MediaType.MOVIE,
+    SearchMode.SHOWS: MediaType.SHOW,
+}
+"""The one kind of title a mode keeps; ``TITLES`` keeps both."""
 
 APPEARANCE_PATH = "/settings/appearance"
 THEME_COOKIE = "theme"
