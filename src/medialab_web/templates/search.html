@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Search - medialab{% endblock %}
+{% block title %}Search - {% endblock %}
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
 <form class="searchbar" hx-get="{{ search_partial_path }}" hx-target="#stage" hx-swap="innerHTML" hx-trigger="submit, change from:find .chips" hx-indicator="#busy">

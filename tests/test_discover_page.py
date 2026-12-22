@@ -92,10 +92,9 @@ def discover_client(mock_client):
 async def test_discover_renders_rows_with_their_kind(logged_in, discover_client):
     text = (await logged_in.get("/discover")).text
     assert f'src="{poster_url(DUNE_POSTER, PosterSize.GRID)}"' in text
-    assert 'loading="lazy"' in text
     assert text.count(f'class="media-kind">{MEDIA_KIND_LABELS[MediaType.MOVIE]}<') == 2
     assert "Posterless" in text
-    assert text.count("<img") == 1
+    assert text.count('loading="lazy"') == 1
     assert text.count('hx-target="closest .title-row" hx-swap="afterend"') == 2
     discover_client.discover.assert_awaited_once_with(MediaType.MOVIE, genre=None, page=1)
 

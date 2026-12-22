@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ person.name if person else "Person" }} - medialab{% endblock %}
+{% block title %}{{ person.name if person else "Person" }} - {% endblock %}
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
 {% if person is none %}

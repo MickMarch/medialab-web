@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/person_chip.html" import person_chip %}
-{% block title %}{{ title.title if title else "Title" }} - medialab{% endblock %}
+{% block title %}{{ title.title if title else "Title" }} - {% endblock %}
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
 {% if title is none %}

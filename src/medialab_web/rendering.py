@@ -23,6 +23,7 @@ from medialab_contracts import (
 from medialab_web import format as fmt
 from medialab_web.constants import (
     ACTION_FAILED_TITLE,
+    APP_ICON,
     APPEARANCE_PATH,
     BIOGRAPHY_PREVIEW_CHARS,
     BROWSE_LABEL,
@@ -65,6 +66,7 @@ from medialab_web.constants import (
     JOBS_POLL_ELEMENT_ID,
     JOBS_REFRESH_SECONDS,
     JOBS_SELECTED_TEXT,
+    MANIFEST_PATH,
     MEDIA_KIND_LABELS,
     MEDIA_TYPE_LABELS,
     MINUTES_PER_HOUR,
@@ -111,6 +113,7 @@ from medialab_web.constants import (
     THEME_MODE_LABELS,
     TITLES_PATH,
     TMDB_ATTRIBUTION,
+    TOUCH_ICON,
     TRAILER_CLOSE_LABEL,
     TRAILER_PLAY_PATH,
     TRAILER_SLOT_CLASS,
@@ -170,6 +173,9 @@ templates.env.filters["follow_start"] = fmt.follow_start_text
 templates.env.filters["when"] = fmt.when
 templates.env.filters["watchlist_card"] = CardItem.from_watchlist
 templates.env.globals["jobs_refresh_seconds"] = JOBS_REFRESH_SECONDS
+templates.env.globals["icon_url"] = static_url(APP_ICON)
+templates.env.globals["touch_icon_url"] = static_url(TOUCH_ICON)
+templates.env.globals["manifest_path"] = MANIFEST_PATH
 templates.env.globals["jobs_poll_id"] = JOBS_POLL_ELEMENT_ID
 templates.env.globals["job_row_id_prefix"] = JOB_ROW_ID_PREFIX
 templates.env.globals["select_mode_class"] = SELECT_MODE_CLASS
