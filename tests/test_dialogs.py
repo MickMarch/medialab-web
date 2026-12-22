@@ -6,10 +6,12 @@ import pytest
 
 from medialab_web.constants import (
     ACTION_FAILED_TITLE,
+    CHANGE_SAVED_NOT_SHOWN_MESSAGE,
     CONFIRM_DIALOG_ID,
     DIALOG_SLOT_ID,
     GO_TO_JOBS_LABEL,
     REDO_STARTED_TITLE,
+    WATCHLIST_PARTIAL_PATH,
 )
 from medialab_web.schemas.downloads import DownloadResponse
 from medialab_web.schemas.jobs import JobsResponse
@@ -73,3 +75,10 @@ async def test_a_failed_redo_keeps_the_torrent_list(logged_in, mock_client):
 async def test_every_page_asks_its_questions_in_the_page(logged_in):
     text = (await logged_in.get("/search")).text
     assert f'<dialog id="{CONFIRM_DIALOG_ID}"' in text and "htmx:confirm" in text
+
+
+async def test_a_saved_change_that_cannot_be_shown_keeps_the_list(logged_in, mock_client):
+    mock_client.retry_episode = AsyncMock(return_value=True)
+    mock_client.watchlist_episodes = AsyncMock(return_value=None)
+    response = await logged_in.delete(f"{WATCHLIST_PARTIAL_PATH}/7/episodes/1/2/submission")
+    assert _opens_dialog(response) and CHANGE_SAVED_NOT_SHOWN_MESSAGE in response.text

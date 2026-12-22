@@ -150,6 +150,9 @@ DIALOG_DISMISS_LABEL = "Okay"
 CONFIRM_DIALOG_ID = "confirm-dialog"
 CONFIRM_VALUE = "confirmed"
 ACTION_FAILED_TITLE = "That did not work"
+CHANGE_SAVED_NOT_SHOWN_MESSAGE = (
+    "Your change was saved, but the episodes could not be loaded again. Reload the page."
+)
 DOWNLOAD_STARTED_TITLE = "Download started"
 DOWNLOAD_FAILED_TITLE = "Download failed"
 REDO_STARTED_TITLE = "Replacement started"

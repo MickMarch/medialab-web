@@ -8,14 +8,20 @@
   </form>
 </dialog>
 <script>
+  // The pressed button is disabled while its request runs, which loses focus.
+  var pressedButton = null;
+  function refocusPressed() {
+    if (pressedButton && pressedButton.isConnected) { pressedButton.focus(); }
+    pressedButton = null;
+  }
   document.addEventListener("htmx:confirm", function (event) {
     if (!event.detail.question) { return; }
     event.preventDefault();
     var dialog = document.getElementById("{{ confirm_dialog_id }}");
     var source = event.detail.elt;
-    var pressed = source.matches("button") ? source : source.querySelector("button");
+    pressedButton = source.matches("button") ? source : source.querySelector("button");
     dialog.querySelector("#confirm-question").textContent = event.detail.question;
-    dialog.querySelector("button.primary").textContent = pressed.textContent.trim();
+    dialog.querySelector("button.primary").textContent = pressedButton.textContent.trim();
     dialog.returnValue = "";
     dialog.onclose = function () {
       if (dialog.returnValue === "{{ confirm_value }}") { event.detail.issueRequest(true); }

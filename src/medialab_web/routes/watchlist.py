@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from medialab_web.auth import require_session
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
+    CHANGE_SAVED_NOT_SHOWN_MESSAGE,
     FOLLOW_BUTTON_PARTIAL_PATH,
     FOLLOW_PARTIAL_PATH,
     LEGACY_WISHLIST_PATH,
@@ -224,8 +225,13 @@ async def check(
 # --- episodes ---
 
 
-async def _episode_list(request: Request, client: OrchestratorClient, tmdb_id: int) -> HTMLResponse:
+async def _episode_list(
+    request: Request, client: OrchestratorClient, tmdb_id: int, *, changed: bool = False
+) -> HTMLResponse:
+    """The list again; after a change that cannot be re-read, the old list stays."""
     show = await client.watchlist_episodes(tmdb_id)
+    if show is None and changed:
+        return failure_dialog(request, CHANGE_SAVED_NOT_SHOWN_MESSAGE)
     if show is None:
         return _error(request, "Could not load the episodes. TMDB or the gateway is not reachable.")
     return render(request, _EPISODE_LIST_FRAGMENT, episode_list_context(show))
@@ -250,7 +256,7 @@ async def decide_season(
     re-rendered so the season shows its new state."""
     if await client.decide_season(tmdb_id, season, mode) is None:
         return failure_dialog(request, "Could not record the choice for that season.")
-    return await _episode_list(request, client, tmdb_id)
+    return await _episode_list(request, client, tmdb_id, changed=True)
 
 
 @router.delete(_SUBMISSION_ROUTE, response_class=HTMLResponse)
@@ -263,4 +269,4 @@ async def retry(
 ) -> HTMLResponse:
     if not await client.retry_episode(tmdb_id, season, episode):
         return failure_dialog(request, "Could not clear the submission.")
-    return await _episode_list(request, client, tmdb_id)
+    return await _episode_list(request, client, tmdb_id, changed=True)
