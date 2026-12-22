@@ -1,5 +1,6 @@
 """Presentation helpers used by the templates."""
 
+import re
 from datetime import date, datetime
 from typing import Protocol
 
@@ -248,6 +249,11 @@ def file_code(file: LibraryFile) -> str:
     return f"{code}-E{file.episode_end:02d}"
 
 
+def file_name(host_path: str) -> str:
+    """The last part of a path as Windows or Linux writes it."""
+    return re.split(r"[\\/]", host_path)[-1]
+
+
 def library_row_id(item_id: str, season: int | None = None, episode: int | None = None) -> str:
     """The element of a title, one of its seasons, or one episode."""
     scope = "" if season is None else f"-{scope_code(season, episode)}"
@@ -256,5 +262,5 @@ def library_row_id(item_id: str, season: int | None = None, episode: int | None 
 
 def selection_name(title: str, selection: LibrarySelection) -> str:
     if selection.season is None:
-        return title
+        return title if selection.path is None else file_name(selection.path)
     return f"{title} {scope_code(selection.season, selection.episode)}"

@@ -295,6 +295,7 @@ templates.env.filters["long_date"] = fmt.long_date
 templates.env.filters["title_url"] = fmt.title_url
 templates.env.filters["person_url"] = fmt.person_url
 templates.env.filters["file_code"] = fmt.file_code
+templates.env.filters["file_name"] = fmt.file_name
 templates.env.globals["library_row_id"] = fmt.library_row_id
 templates.env.globals["library_path"] = LIBRARY_PATH
 templates.env.globals["library_partial_path"] = LIBRARY_PARTIAL_PATH

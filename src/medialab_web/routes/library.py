@@ -62,7 +62,9 @@ def _seasons(files: list[LibraryFile]) -> list[tuple[int, list[LibraryFile]]]:
 def _detail_context(found: LibraryFilesResponse | None) -> dict[str, object]:
     if found is None:
         return {"title": None}
-    return {"title": found.title, "seasons": _seasons(found.files)}
+    # A show's files are listed by season; a movie's are its versions.
+    versions = found.files if found.title.media_type is MediaType.MOVIE else []
+    return {"title": found.title, "seasons": _seasons(found.files), "versions": versions}
 
 
 @router.get(LIBRARY_PATH, response_class=HTMLResponse)
@@ -123,7 +125,7 @@ async def plan(
 async def _what_is_left(client: OrchestratorClient, deleted: LibrarySelection) -> dict[str, Any]:
     """The row without what went, or its removal once nothing is left."""
     gone = {"removed_id": fmt.library_row_id(deleted.item_id)}
-    if deleted.season is None:
+    if deleted.season is None and deleted.path is None:
         return gone
     left = await client.library_files(deleted.item_id)
     if left is None:

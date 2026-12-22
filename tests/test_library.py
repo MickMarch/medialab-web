@@ -105,6 +105,35 @@ async def test_a_show_lists_its_seasons_and_episodes(logged_in):
     assert "Delete show" in text and '"season": 1' in text
 
 
+async def test_a_movie_with_two_versions_deletes_one_of_them(logged_in, gateway):
+    small = LibraryFile(
+        path="F:\\Movies\\Abyss\\Abyss - 1080p.mkv", size_bytes=GB, resolution="1080p"
+    )
+    large = small.model_copy(update={"path": "Abyss - 2160p.mkv", "resolution": "4K"})
+    both = MOVIE.model_copy(update={"paths": [small.path, large.path]})
+    gateway.list_library.return_value = LibraryTitlesResponse(titles=[both])
+    gateway.library_files.return_value = LibraryFilesResponse(title=both, files=[large, small])
+    assert "2 versions" in (await logged_in.get("/library")).text
+    text = (await logged_in.get(f"/partials/library/{MOVIE_ID}")).text
+    assert "Delete all versions" in text and text.count(">Delete<") == 2
+    assert 'aria-label="Delete Abyss - 1080p.mkv"' in text
+
+    gateway.library_deletion_plan.return_value = LibraryDeletionPlan(
+        item_id=MOVIE_ID, title="The Abyss", media_type=MediaType.MOVIE, path=small.path
+    )
+    plan = await logged_in.post("/library/plan", data={"item_id": MOVIE_ID, "path": small.path})
+    assert (
+        "Delete Abyss - 1080p.mkv?" in plan.text
+        and f'name="path" value="{small.path}"' in plan.text
+    )
+
+    gateway.library_files.return_value = LibraryFilesResponse(title=MOVIE, files=[large])
+    form = {"item_id": MOVIE_ID, "path": small.path, "fingerprint": "f"}
+    left = (await logged_in.post("/library/delete", data=form)).text
+    assert gateway.delete_from_library.await_args.args[0].path == small.path
+    assert 'open hx-swap-oob="true"' in left and "Delete movie" in left
+
+
 async def test_a_title_jellyfin_has_not_matched_can_only_be_deleted(logged_in, gateway):
     gateway.library_files.return_value = LibraryFilesResponse(title=LOST, files=[_file(None, None)])
     text = (await logged_in.get(f"/partials/library/{LOST_ID}")).text
