@@ -3,6 +3,31 @@
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
 <h1>Settings</h1>
+<section class="card settings">
+  <h2>Appearance</h2>
+  <p class="muted">Kept in this browser only.</p>
+  <form class="appearance" method="post" action="{{ appearance_path }}" onchange="applyAppearance(this)">
+    <label>Theme
+      <select name="theme">
+        {% for value, label in theme_labels.items() %}<option value="{{ value.value }}"{% if value == theme %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Light or dark
+      <select name="mode">
+        {% for value, label in theme_mode_labels.items() %}<option value="{{ value.value }}"{% if value == theme_mode %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <noscript><button>Apply</button></noscript>
+  </form>
+  <script>
+    // Applied and saved without a reload, so the menu keeps its focus.
+    function applyAppearance(form) {
+      document.documentElement.dataset.theme = form.elements.theme.value;
+      document.documentElement.dataset.mode = form.elements.mode.value;
+      fetch(form.action, {method: "POST", body: new URLSearchParams(new FormData(form)), redirect: "manual"});
+    }
+  </script>
+</section>
 <p class="muted">Each row applies on its own, without a restart, at the moment named under it. Reset returns a row to its <code>.env</code> value.</p>
 {% if services is none %}
 <p class="error">Could not load settings from the gateway.</p>
@@ -20,4 +45,5 @@
 </section>
 {% endfor %}
 {% endif %}
+<form method="post" action="/logout"><button>Sign out</button></form>
 {% endblock %}

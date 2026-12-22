@@ -1,6 +1,5 @@
 {#- One page of a person's credits with kind, sort and page-size controls.
     Every control re-renders #credits and pushes the URL, so Back works. -#}
-{% from "partials/poster_card.html" import poster_card %}
 {%- set base = people_path ~ "/" ~ person_id -%}
 {%- set state = {"kind": person.kind.value, "sort": person.sort.value, "page_size": person.page_size} -%}
 <form class="credit-controls" hx-get="{{ base }}" hx-target="#credits" hx-push-url="true" hx-trigger="change">
@@ -9,23 +8,38 @@
     <label class="chip"><input type="radio" name="kind" value="{{ kind.value }}"{% if kind == person.kind %} checked{% endif %}> {{ label }}</label>
     {% endfor %}
   </span>
-  <label>Sort <select name="sort">
+  <select name="sort" aria-label="Sort">
     {% for sort, label in sort_labels.items() %}<option value="{{ sort.value }}"{% if sort == person.sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
-  </select></label>
-  <label>Per page <select name="page_size">
-    {% for size in page_sizes %}<option value="{{ size }}"{% if size == person.page_size %} selected{% endif %}>{{ size }}</option>{% endfor %}
-  </select></label>
+  </select>
+  <select name="page_size" aria-label="Per page">
+    {% for size in page_sizes %}<option value="{{ size }}"{% if size == person.page_size %} selected{% endif %}>{{ size }} per page</option>{% endfor %}
+  </select>
   <span class="muted">{{ person.total }} titles</span>
 </form>
 {% if not cards %}
 <p class="muted">Nothing here.</p>
 {% else %}
-<div class="posters">
+<div class="credits">
   {% for card, roles in cards %}
-  {% call poster_card(card, open_vals=card | card_vals, browse_href=card | browse_url) %}
-  <a class="credit-title" href="{{ card | title_url }}">{{ card.title }}{% if card.year %} <span class="muted">({{ card.year }})</span>{% endif %}</a>
-  {% if roles %}<span class="person-role">{{ roles }}</span>{% endif %}
-  {% endcall %}
+  {% set src = card.poster_path | poster_url %}
+  {% set kind = card.watchlist_kind if card.on_watchlist else none %}
+  <article class="credit-row">
+    {# A plain click opens the detail card in place; the link itself is the title's
+       page, so a modified click is kept from htmx and opens a tab as usual. #}
+    <a href="{{ card | title_url }}" hx-get="/partials/discover/detail" hx-vals='{{ card | card_vals | tojson }}'
+       hx-target="closest .credit-row" hx-swap="afterend"
+       onclick="if (event.ctrlKey || event.metaKey || event.shiftKey) event.stopImmediatePropagation()">
+      <span class="credit-poster">{% if src %}<img src="{{ src }}" alt="" loading="lazy">{% endif %}</span>
+      <span class="person-text">
+        <span class="person-name">{{ card.title }}</span>
+        <span class="person-role">{{ [card.year, roles] | select | join(" \u00b7 ") }}</span>
+      </span>
+      {% if card.in_library or kind %}<span class="credit-badges">
+        {%- if card.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
+        {%- if kind %}<span class="badge {{ kind.value }}">{{ watchlist_kind_labels[kind] }}</span>{% endif -%}
+      </span>{% endif %}
+    </a>
+  </article>
   {% endfor %}
 </div>
 {% endif %}

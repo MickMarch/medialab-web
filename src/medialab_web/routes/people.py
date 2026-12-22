@@ -27,7 +27,6 @@ from medialab_web.constants import (
     FIRST_PAGE,
     HX_HISTORY_RESTORE_HEADER,
     HX_REQUEST_HEADER,
-    KEY_CAST_SHOWN,
     MOVIE_KIND_LABEL,
     NEWEST_SORT_LABEL,
     PERSON_PATH,
@@ -87,6 +86,14 @@ def crew_by_department(crew: list[CrewMember]) -> list[tuple[str, list[CrewMembe
     return sorted(grouped.items())
 
 
+def crew_by_job(crew: list[CrewMember]) -> list[tuple[str, list[CrewMember]]]:
+    """Members sharing a job together, in the order the jobs first appear."""
+    grouped: dict[str, list[CrewMember]] = defaultdict(list)
+    for member in crew:
+        grouped[member.job].append(member)
+    return list(grouped.items())
+
+
 @router.get(TITLE_PATH, response_class=HTMLResponse)
 async def title_page(
     request: Request, media_type: MediaType, tmdb_id: int, client: OrchestratorClient = _CLIENT
@@ -97,7 +104,8 @@ async def title_page(
         context |= {
             "item": title_card(title),
             "query": title.title,
-            "key_cast": title.cast[:KEY_CAST_SHOWN],
+            "cast_strip": title.cast[:CAST_ROW_MAX],
+            "key_crew": crew_by_job(title.key_crew),
             "departments": crew_by_department(title.crew),
             "search_timeout": await search_timeout_seconds(client),
         }

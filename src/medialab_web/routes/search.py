@@ -13,6 +13,8 @@ from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
     DEFAULT_SEARCH_TIMEOUT_SECONDS,
     DOWNLOAD_FAILED_MESSAGE,
+    DOWNLOAD_FAILED_TITLE,
+    DOWNLOAD_STARTED_TITLE,
     DOWNLOADER_SERVICE_NAME,
     FIRST_PAGE,
     HTTP_PREFIX,
@@ -34,7 +36,7 @@ from medialab_web.constants import (
 )
 from medialab_web.deps import get_client
 from medialab_web.media import from_tmdb_media_type
-from medialab_web.rendering import render
+from medialab_web.rendering import failure_dialog, outcome_dialog, render
 from medialab_web.schemas.discover import CardItem
 from medialab_web.schemas.downloads import DownloadResponse
 from medialab_web.schemas.errors import GatewayError
@@ -178,13 +180,24 @@ async def show_scope(
 
 
 def _top_per_resolution(
-    groups: dict[str, list[TorrentResult]], per_resolution: int
+    groups: dict[str, list[TorrentResult]], per_resolution: int, *, matching: bool
 ) -> list[tuple[str, list[TorrentResult]]]:
-    return [
-        (resolution, sorted(results, key=lambda r: r.seeders, reverse=True)[:per_resolution])
+    """The first results per resolution, in the downloader's order: those for
+    the picked title, or with ``matching`` off, those for another one. The
+    best-seeded one always shows, as a pack can rank below every episode."""
+    picked = [
+        (resolution, [r for r in results if (r.title_match is not False) is matching])
         for resolution, results in groups.items()
-        if results
     ]
+    return [
+        (resolution, _cap(results, per_resolution)) for resolution, results in picked if results
+    ]
+
+
+def _cap(results: list[TorrentResult], limit: int) -> list[TorrentResult]:
+    shown = results[:limit]
+    best = max(results, key=lambda result: result.seeders)
+    return shown if best in shown else [*shown[:-1], best]
 
 
 @router.get("/partials/search/torrents", response_class=HTMLResponse)
@@ -275,16 +288,21 @@ async def render_torrents(
         season=season_number,
         episode=episode_number,
         alt_query=alt_query,
+        title=title,
+        year=int(year) if year.isdecimal() else None,
     )
     if response is None:
         return _error(request, "Torrent search failed at the gateway.")
     cfg = request.app.state.config
-    groups = _top_per_resolution(response.data, cfg.torrent_results_per_resolution)
+    limit = cfg.torrent_results_per_resolution
+    other_groups = _top_per_resolution(response.data, limit, matching=False)
     return render(
         request,
         "partials/torrents.html",
         {
-            "groups": groups,
+            "groups": _top_per_resolution(response.data, limit, matching=True),
+            "other_groups": other_groups,
+            "other_count": sum(len(results) for _, results in other_groups),
             "title": title,
             "year": year,
             "tmdb_id": tmdb_id,
@@ -334,12 +352,7 @@ def is_torrent_link(source_url: str) -> bool:
 
 
 def invalid_link(request: Request) -> HTMLResponse:
-    return render(
-        request,
-        _ERROR_FRAGMENT,
-        {"message": "Invalid torrent link."},
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-    )
+    return failure_dialog(request, "Invalid torrent link.", status.HTTP_422_UNPROCESSABLE_CONTENT)
 
 
 @router.post("/downloads", response_class=HTMLResponse)
@@ -353,6 +366,8 @@ async def start_download(
     episode: str | None = _EPISODE,
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
+    """Answers with a dialog either way, so the outcome is seen wherever on the
+    page the torrent was picked."""
     if not is_torrent_link(source_url):
         return invalid_link(request)
     season_number, episode_number = scope_numbers(season, episode)
@@ -360,17 +375,19 @@ async def start_download(
         source_url, media_type, tmdb_id, file_name, season=season_number, episode=episode_number
     )
     if not isinstance(response, DownloadResponse):
-        return _error(request, failure_message(response, DOWNLOAD_FAILED_MESSAGE))
-    return render(
-        request, "partials/download_started.html", {"job": response.job, "file_name": file_name}
-    )
+        return failure_dialog(
+            request,
+            failure_message(response, DOWNLOAD_FAILED_MESSAGE),
+            title=DOWNLOAD_FAILED_TITLE,
+        )
+    return outcome_dialog(request, DOWNLOAD_STARTED_TITLE, job=response.job, release_name=file_name)
 
 
 @router.delete("/search/cache", response_class=HTMLResponse)
 async def clear_cache(request: Request, client: OrchestratorClient = _CLIENT) -> HTMLResponse:
     result = await client.clear_search_cache()
     if result is None or not result.cleared:
-        return _error(request, "Could not clear the search cache.")
+        return failure_dialog(request, "Could not clear the search cache.")
     return render(
         request,
         "partials/notice.html",

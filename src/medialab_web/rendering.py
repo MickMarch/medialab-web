@@ -1,6 +1,7 @@
 """Jinja2 environment and the one render helper every route uses."""
 
 import hashlib
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,9 @@ from medialab_contracts import (
 
 from medialab_web import format as fmt
 from medialab_web.constants import (
+    ACTION_FAILED_TITLE,
+    APPEARANCE_PATH,
+    BIOGRAPHY_PREVIEW_CHARS,
     BROWSE_LABEL,
     BULK_BAR_ID,
     BULK_PLAN_ID,
@@ -28,15 +32,20 @@ from medialab_web.constants import (
     CAST_PARTIAL_PATH,
     CAUSE_TORRENT_GONE,
     CHECK_NOW_LABEL,
+    CONFIRM_DIALOG_ID,
+    CONFIRM_VALUE,
     CREDENTIAL_BANNER_REFRESH_SECONDS,
     DEFAULT_RESOLUTION,
+    DEFAULT_THEME,
+    DEFAULT_THEME_MODE,
     DELETE_SELECTED_ID,
     DELETE_SELECTED_LABEL,
+    DIALOG_DISMISS_LABEL,
+    DIALOG_SLOT_ID,
     DISCOVER_PATH,
     DISMISS_LABEL,
     DISMISS_SELECTED_ID,
     DISMISS_SELECTED_LABEL,
-    DOWNLOAD_NOTICE_CLASS,
     DOWNLOAD_SLOT_CLASS,
     EPISODE_BY_EPISODE_LABEL,
     EPISODES_LABEL,
@@ -49,8 +58,7 @@ from medialab_web.constants import (
     FOLLOW_RESOLUTIONS,
     FOLLOW_START_LABELS,
     FOLLOWING_LABEL,
-    FULL_CAST_LABEL,
-    FULL_CREW_LABEL,
+    GO_TO_JOBS_LABEL,
     IGNORED_LABEL,
     IN_LIBRARY_LABEL,
     JOB_ROW_ID_PREFIX,
@@ -66,11 +74,14 @@ from medialab_web.constants import (
     NUMBERING_GROUP_PREFIX,
     OFFICIAL_LABEL,
     OPEN_PAGE_LABEL,
+    OTHER_RESULTS_LABEL,
     PACK_NOT_FOUND_TEXT,
     PAUSE_LABEL,
     PAUSED_LABEL,
     PEOPLE_PATH,
     QUEUED_LABEL,
+    READ_LESS_LABEL,
+    READ_MORE_LABEL,
     REDO_LABEL,
     REDO_NOTICE,
     RESUME_LABEL,
@@ -86,11 +97,17 @@ from medialab_web.constants import (
     SEARCHING_CLASS,
     SEARCHING_FALLBACK_TEXT,
     SEASON_PACK_LABEL,
+    SEE_ALL_CAST_LABEL,
+    SEE_ALL_CREW_LABEL,
     SELECT_LABEL,
     SELECT_MODE_CLASS,
     STATUS_DISMISSED,
     STATUS_DONE,
     SUBMITTED_LABEL,
+    THEME_COOKIE,
+    THEME_LABELS,
+    THEME_MODE_COOKIE,
+    THEME_MODE_LABELS,
     TITLES_PATH,
     TMDB_ATTRIBUTION,
     TRAILER_CLOSE_LABEL,
@@ -115,6 +132,7 @@ TEMPLATES_DIR = Path(__file__).parent / "templates"
 STATIC_DIR = Path(__file__).parent / "static"
 STATIC_PATH = "/static"
 STYLESHEET_NAME = "app.css"
+THEMES_STYLESHEET_NAME = "themes.css"
 STATIC_VERSION_LENGTH = 12
 
 
@@ -126,7 +144,10 @@ def static_url(name: str) -> str:
 
 
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
-templates.env.globals["stylesheet_url"] = static_url(STYLESHEET_NAME)
+templates.env.globals["stylesheet_urls"] = [
+    static_url(THEMES_STYLESHEET_NAME),
+    static_url(STYLESHEET_NAME),
+]
 templates.env.filters["job_title"] = fmt.job_title
 templates.env.filters["short_date"] = fmt.short_date
 templates.env.filters["format_size"] = fmt.format_size
@@ -227,7 +248,11 @@ templates.env.globals["trailers_path"] = TRAILERS_PARTIAL_PATH
 templates.env.globals["trailer_play_path"] = TRAILER_PLAY_PATH
 templates.env.globals["trailer_slot_class"] = TRAILER_SLOT_CLASS
 templates.env.globals["download_slot_class"] = DOWNLOAD_SLOT_CLASS
-templates.env.globals["download_notice_class"] = DOWNLOAD_NOTICE_CLASS
+templates.env.globals["dialog_slot_id"] = DIALOG_SLOT_ID
+templates.env.globals["confirm_dialog_id"] = CONFIRM_DIALOG_ID
+templates.env.globals["confirm_value"] = CONFIRM_VALUE
+templates.env.globals["dialog_dismiss_label"] = DIALOG_DISMISS_LABEL
+templates.env.globals["go_to_jobs_label"] = GO_TO_JOBS_LABEL
 templates.env.globals["searching_class"] = SEARCHING_CLASS
 templates.env.globals["search_progress_path"] = SEARCH_PROGRESS_PARTIAL_PATH
 templates.env.globals["search_progress_attr"] = SEARCH_PROGRESS_ATTR
@@ -238,7 +263,7 @@ templates.env.globals["watch_trailer_label"] = WATCH_TRAILER_LABEL
 templates.env.globals["trailer_close_label"] = TRAILER_CLOSE_LABEL
 templates.env.globals["official_label"] = OFFICIAL_LABEL
 templates.env.filters["image_url"] = image_url
-templates.env.filters["css_image_url"] = fmt.css_image_url
+templates.env.filters["long_date"] = fmt.long_date
 templates.env.filters["title_url"] = fmt.title_url
 templates.env.filters["person_url"] = fmt.person_url
 templates.env.filters["runtime"] = fmt.runtime_text
@@ -247,9 +272,24 @@ templates.env.globals["cast_partial_path"] = CAST_PARTIAL_PATH
 templates.env.globals["titles_path"] = TITLES_PATH
 templates.env.globals["people_path"] = PEOPLE_PATH
 templates.env.globals["open_page_label"] = OPEN_PAGE_LABEL
-templates.env.globals["full_cast_label"] = FULL_CAST_LABEL
-templates.env.globals["full_crew_label"] = FULL_CREW_LABEL
+templates.env.globals["other_results_label"] = OTHER_RESULTS_LABEL
+templates.env.globals["see_all_cast_label"] = SEE_ALL_CAST_LABEL
+templates.env.globals["read_more_label"] = READ_MORE_LABEL
+templates.env.globals["read_less_label"] = READ_LESS_LABEL
+templates.env.globals["biography_preview_chars"] = BIOGRAPHY_PREVIEW_CHARS
+templates.env.globals["see_all_crew_label"] = SEE_ALL_CREW_LABEL
+templates.env.globals["appearance_path"] = APPEARANCE_PATH
+templates.env.globals["theme_labels"] = THEME_LABELS
+templates.env.globals["theme_mode_labels"] = THEME_MODE_LABELS
 templates.env.globals["minutes_per_hour"] = MINUTES_PER_HOUR
+
+
+def _remembered[Choice: StrEnum](request: Request, cookie: str, default: Choice) -> Choice:
+    """The cookie's value, or ``default`` when it is missing or unknown."""
+    try:
+        return type(default)(request.cookies.get(cookie, default))
+    except ValueError:
+        return default
 
 
 def render(
@@ -257,5 +297,32 @@ def render(
     name: str,
     context: dict[str, Any],
     status_code: int = status.HTTP_200_OK,
+    headers: dict[str, str] | None = None,
 ) -> HTMLResponse:
-    return templates.TemplateResponse(request, name, context, status_code=status_code)
+    appearance = {
+        "theme": _remembered(request, THEME_COOKIE, DEFAULT_THEME),
+        "theme_mode": _remembered(request, THEME_MODE_COOKIE, DEFAULT_THEME_MODE),
+    }
+    return templates.TemplateResponse(
+        request, name, {**appearance, **context}, status_code=status_code, headers=headers
+    )
+
+
+def outcome_dialog(
+    request: Request, title: str, status_code: int = status.HTTP_200_OK, **context: Any
+) -> HTMLResponse:
+    """A dialog over the page, whatever element the request was aimed at, so
+    the outcome never overwrites a row or a set of buttons."""
+    headers = {"HX-Retarget": f"#{DIALOG_SLOT_ID}", "HX-Reswap": "innerHTML"}
+    return render(
+        request, "partials/dialog.html", {"title": title, **context}, status_code, headers
+    )
+
+
+def failure_dialog(
+    request: Request,
+    message: str,
+    status_code: int = status.HTTP_502_BAD_GATEWAY,
+    title: str = ACTION_FAILED_TITLE,
+) -> HTMLResponse:
+    return outcome_dialog(request, title, status_code, message=message)

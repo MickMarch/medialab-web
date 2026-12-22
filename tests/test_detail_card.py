@@ -3,7 +3,7 @@ the grid and hosts the download flow in its own slot, like the trailer."""
 
 from unittest.mock import AsyncMock
 
-from medialab_web.constants import DOWNLOAD_NOTICE_CLASS, DOWNLOAD_SLOT_CLASS, SEARCHING_CLASS
+from medialab_web.constants import DIALOG_SLOT_ID, DOWNLOAD_SLOT_CLASS, SEARCHING_CLASS
 from medialab_web.schemas.tmdb import TmdbMediaDetailResponse
 from medialab_web.schemas.torrents import TorrentSearchResponse
 from tests.test_discover_page import _detail_params, _vals
@@ -141,17 +141,16 @@ async def test_torrents_partial_targets_the_slot(logged_in, mock_client):
         )
     )
     text = (await logged_in.get("/partials/search/torrents", params=SHOW_SCOPE)).text
-    assert "#stage" not in text and "#download-notice" not in text
+    assert "#stage" not in text
     assert "Change scope" in text and SLOT_TARGET in text and PREVIOUS_SEARCHING in text
-    assert f'class="{DOWNLOAD_NOTICE_CLASS}"' in text
-    assert f'hx-target="previous .{DOWNLOAD_NOTICE_CLASS}" hx-swap="innerHTML"' in text
+    assert f'hx-target="#{DIALOG_SLOT_ID}" hx-swap="innerHTML"' in text
     assert "show:" not in text
     assert '<ol class="steps">' not in text
     movie = (await logged_in.get("/partials/search/torrents", params=MOVIE_SCOPE)).text
     assert "Back to titles" not in movie and "Change scope" not in movie
 
 
-async def test_redo_torrents_replace_within_the_slot(logged_in, mock_client):
+async def test_redo_torrents_answer_in_the_dialog(logged_in, mock_client):
     mock_client.search_torrents = AsyncMock(
         return_value=TorrentSearchResponse(
             status="success", message="", data={"1080p": [_torrent()]}
@@ -159,7 +158,7 @@ async def test_redo_torrents_replace_within_the_slot(logged_in, mock_client):
     )
     text = (await logged_in.get("/partials/jobs/a/redo", params=MOVIE_SCOPE)).text
     assert "#stage" not in text and "getElementById('stage')" not in text
-    assert f'hx-post="/partials/jobs/a/redo" {SLOT_TARGET}' in text
+    assert f'hx-post="/partials/jobs/a/redo" hx-target="#{DIALOG_SLOT_ID}"' in text
     assert f"this.closest('.{DOWNLOAD_SLOT_CLASS}').replaceChildren()" in text
 
 

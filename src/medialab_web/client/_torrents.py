@@ -16,10 +16,18 @@ class _TorrentsMixin(_BaseClient):
         season: int | None = None,
         episode: int | None = None,
         alt_query: str | None = None,
+        title: str | None = None,
+        year: int | None = None,
     ) -> TorrentSearchResponse | None:
+        # title and year only mark which results are for that title.
+        params = _search_params(query, media_type, season, episode, alt_query)
+        if title:
+            params["title"] = title
+        if year is not None:
+            params["year"] = year
         data = await self._get(
             f"{API_PREFIX}/search/torrents",
-            params=_search_params(query, media_type, season, episode, alt_query),
+            params=params,
             timeout=self._torrent_search_timeout,
         )
         return self._parse(TorrentSearchResponse, data)

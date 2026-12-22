@@ -1,0 +1,107 @@
+/* Colour themes. data-theme picks the palette and data-mode the side of each
+   light-dark() pair; "system" follows the device. Sources and licenses:
+   THIRD_PARTY_NOTICES.md. Every text pair is tested to reach 4.5:1. */
+:root { color-scheme: light dark; }
+:root[data-mode="light"] { color-scheme: light; }
+:root[data-mode="dark"] { color-scheme: dark; }
+
+/* Browsers without light-dark() get the default theme, dark. */
+:root {
+  --bg: #111113;
+  --card: #18191b;
+  --line: #363a3f;
+  --fg: #edeef0;
+  --muted: #b0b4ba;
+  --accent: #70b8ff;
+  --fill: #0090ff;
+  --on-fill: #000000;
+  --ok: #3dd68c;
+  --warn: #ffca16;
+  --bad: #ff9592;
+  --on-ok: #000000;
+  --on-warn: #000000;
+  --on-bad: #000000;
+}
+
+@supports (color: light-dark(#000000, #ffffff)) {
+  :root[data-theme="slate"] {
+    --bg: light-dark(#fcfcfd, #111113);
+    --card: light-dark(#f9f9fb, #18191b);
+    --line: light-dark(#d9d9e0, #363a3f);
+    --fg: light-dark(#1c2024, #edeef0);
+    --muted: light-dark(#60646c, #b0b4ba);
+    --accent: light-dark(#0d74ce, #70b8ff);
+    --fill: light-dark(#0d74ce, #0090ff);
+    --on-fill: light-dark(#ffffff, #000000);
+    --ok: light-dark(#218358, #3dd68c);
+    --warn: light-dark(#ffc53d, #ffca16);
+    --bad: light-dark(#ce2c31, #ff9592);
+    --on-ok: light-dark(#ffffff, #000000);
+    --on-warn: light-dark(#000000, #000000);
+    --on-bad: light-dark(#ffffff, #000000);
+  }
+  :root[data-theme="catppuccin"] {
+    --bg: light-dark(#eff1f5, #1e1e2e);
+    --card: light-dark(#e6e9ef, #313244);
+    --line: light-dark(#ccd0da, #45475a);
+    --fg: light-dark(#4c4f69, #cdd6f4);
+    --muted: light-dark(#5c5f77, #a6adc8);
+    --accent: light-dark(#7a2fe0, #cba6f7);
+    --fill: light-dark(#8839ef, #cba6f7);
+    --on-fill: light-dark(#ffffff, #000000);
+    --ok: light-dark(#40a02b, #a6e3a1);
+    --warn: light-dark(#df8e1d, #f9e2af);
+    --bad: light-dark(#d20f39, #f38ba8);
+    --on-ok: light-dark(#000000, #000000);
+    --on-warn: light-dark(#000000, #000000);
+    --on-bad: light-dark(#ffffff, #000000);
+  }
+  :root[data-theme="rose-pine"] {
+    --bg: light-dark(#faf4ed, #191724);
+    --card: light-dark(#fffaf3, #1f1d2e);
+    --line: light-dark(#dfdad9, #403d52);
+    --fg: light-dark(#464261, #e0def4);
+    --muted: light-dark(#6e6a86, #908caa);
+    --accent: light-dark(#286983, #9ccfd8);
+    --fill: light-dark(#286983, #ebbcba);
+    --on-fill: light-dark(#ffffff, #000000);
+    --ok: light-dark(#56949f, #9ccfd8);
+    --warn: light-dark(#ea9d34, #f6c177);
+    --bad: light-dark(#b4637a, #eb6f92);
+    --on-ok: light-dark(#000000, #000000);
+    --on-warn: light-dark(#000000, #000000);
+    --on-bad: light-dark(#000000, #000000);
+  }
+  :root[data-theme="gruvbox"] {
+    --bg: light-dark(#fbf1c7, #1d2021);
+    --card: light-dark(#f9f5d7, #282828);
+    --line: light-dark(#d5c4a1, #504945);
+    --fg: light-dark(#3c3836, #ebdbb2);
+    --muted: light-dark(#665c54, #a89984);
+    --accent: light-dark(#af3a03, #fe8019);
+    --fill: light-dark(#af3a03, #fe8019);
+    --on-fill: light-dark(#ffffff, #000000);
+    --ok: light-dark(#79740e, #b8bb26);
+    --warn: light-dark(#b57614, #fabd2f);
+    --bad: light-dark(#9d0006, #fb4934);
+    --on-ok: light-dark(#ffffff, #000000);
+    --on-warn: light-dark(#000000, #000000);
+    --on-bad: light-dark(#ffffff, #000000);
+  }
+  :root[data-theme="flexoki"] {
+    --bg: light-dark(#fffcf0, #100f0f);
+    --card: light-dark(#f2f0e5, #1c1b1a);
+    --line: light-dark(#dad8ce, #343331);
+    --fg: light-dark(#100f0f, #cecdc3);
+    --muted: light-dark(#575653, #878580);
+    --accent: light-dark(#1c6c66, #3aa99f);
+    --fill: light-dark(#1c6c66, #3aa99f);
+    --on-fill: light-dark(#ffffff, #000000);
+    --ok: light-dark(#536907, #879a39);
+    --warn: light-dark(#d0a215, #d0a215);
+    --bad: light-dark(#af3029, #e8705f);
+    --on-ok: light-dark(#ffffff, #000000);
+    --on-warn: light-dark(#000000, #000000);
+    --on-bad: light-dark(#ffffff, #000000);
+  }
+}

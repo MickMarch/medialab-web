@@ -1,0 +1,36 @@
+{#- The torrent table for `rows`: (resolution, results) pairs. Included by
+    torrents.html, whose context it uses. -#}
+<table class="torrents">
+  <thead><tr><th>Res</th><th>Name</th><th>Seeders</th><th>Size</th><th>Audio</th><th></th></tr></thead>
+  <tbody>
+  {% for resolution, results in rows %}
+    {% for t in results %}
+    <tr>
+      <td><span class="badge">{{ resolution }}</span></td>
+      <td class="release"><code>{{ t.file_name | breakable }}</code></td>
+      <td>{{ t.seeders }}</td>
+      <td>{{ t.file_size | format_size }}</td>
+      <td>{% for l in t.languages %}<span class="badge">{{ l | upper }}</span> {% endfor %}{% if t.multi_audio %}<span class="badge">MULTi</span>{% endif %}</td>
+      <td>
+        {% if redo_job_id %}
+        <form hx-post="/partials/jobs/{{ redo_job_id }}/redo" hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="find button"
+              hx-include="[name='status_filter']" hx-indicator="#busy"
+              hx-confirm="Replace the original download with {{ t.file_name }}?">
+        {% else %}
+        <form hx-post="/downloads" hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="find button"
+              hx-confirm="Download {{ t.file_name }}?">
+        {% endif %}
+          <input type="hidden" name="source_url" value="{{ t.file_url }}">
+          <input type="hidden" name="media_type" value="{{ media_type.value }}">
+          <input type="hidden" name="tmdb_id" value="{{ tmdb_id }}">
+          <input type="hidden" name="file_name" value="{{ t.file_name }}">
+          {% if season is not none %}<input type="hidden" name="season" value="{{ season }}">{% endif %}
+          {% if episode is not none %}<input type="hidden" name="episode" value="{{ episode }}">{% endif %}
+          <button class="primary">{{ "Replace" if redo_job_id else "Download" }}</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  {% endfor %}
+  </tbody>
+</table>

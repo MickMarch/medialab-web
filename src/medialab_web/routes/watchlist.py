@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from medialab_web.auth import require_session
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
+    CHANGE_SAVED_NOT_SHOWN_MESSAGE,
     FOLLOW_BUTTON_PARTIAL_PATH,
     FOLLOW_PARTIAL_PATH,
     LEGACY_WISHLIST_PATH,
@@ -23,7 +24,7 @@ from medialab_web.constants import (
     WATCHLIST_SHOW_PARTIAL_PATH,
 )
 from medialab_web.deps import get_client
-from medialab_web.rendering import render
+from medialab_web.rendering import failure_dialog, render
 from medialab_web.routes.search import search_timeout_seconds
 from medialab_web.routes.shows import episode_list_context, picker_seasons
 from medialab_web.schemas.discover import CardItem
@@ -50,10 +51,10 @@ FollowCardQuery = Annotated[FollowCard, Query()]
 FollowFormBody = Annotated[FollowForm, Form()]
 
 
-def _error(
-    request: Request, message: str, status_code: int = status.HTTP_502_BAD_GATEWAY
-) -> HTMLResponse:
-    return render(request, _ERROR_FRAGMENT, {"message": message}, status_code=status_code)
+def _error(request: Request, message: str) -> HTMLResponse:
+    return render(
+        request, _ERROR_FRAGMENT, {"message": message}, status_code=status.HTTP_502_BAD_GATEWAY
+    )
 
 
 def _actions(
@@ -106,7 +107,7 @@ async def save(
 ) -> HTMLResponse:
     saved = await client.add_to_watchlist(item.media_type, item.tmdb_id, item.watchlist_request())
     if saved is None:
-        return _error(request, "Could not save to the watchlist.")
+        return failure_dialog(request, "Could not save to the watchlist.")
     return _actions(request, item.with_kind(saved.kind))
 
 
@@ -115,7 +116,7 @@ async def unsave(
     request: Request, item: CardQuery, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
     if not await client.remove_from_watchlist(item.media_type, item.tmdb_id):
-        return _error(request, "Could not remove from the watchlist.")
+        return failure_dialog(request, "Could not remove from the watchlist.")
     return _actions(request, item.with_kind(None))
 
 
@@ -128,7 +129,9 @@ async def follow_picker(
 ) -> HTMLResponse:
     show = await client.browse_show(item.tmdb_id)
     if show is None:
-        return _error(request, "Could not load the seasons. TMDB or the gateway is not reachable.")
+        return failure_dialog(
+            request, "Could not load the seasons. TMDB or the gateway is not reachable."
+        )
     groups = await client.episode_groups(item.tmdb_id)
     return render(
         request,
@@ -155,7 +158,7 @@ async def follow(
     try:
         body = form.follow_request()
     except ValidationError:
-        return _error(
+        return failure_dialog(
             request, "Pick a season and an episode.", status.HTTP_422_UNPROCESSABLE_CONTENT
         )
     item = form.card
@@ -164,10 +167,10 @@ async def follow(
             item.media_type, item.tmdb_id, item.watchlist_request()
         )
         if saved is None:
-            return _error(request, "Could not save to the watchlist.")
+            return failure_dialog(request, "Could not save to the watchlist.")
     followed = await client.follow_show(item.tmdb_id, body)
     if followed is None:
-        return _error(request, "Could not follow this show.")
+        return failure_dialog(request, "Could not follow this show.")
     if form.view is FollowView.PAGE:
         return Response(
             status_code=status.HTTP_200_OK, headers={_HX_REDIRECT_HEADER: following_tab_url()}
@@ -180,7 +183,7 @@ async def unfollow(
     request: Request, item: CardQuery, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
     if not await client.unfollow_show(item.tmdb_id):
-        return _error(request, "Could not unfollow this show.")
+        return failure_dialog(request, "Could not unfollow this show.")
     return _actions(request, item.with_kind(WatchlistKind.SAVED))
 
 
@@ -190,7 +193,7 @@ async def pause(
 ) -> HTMLResponse:
     item = await client.pause_follow(tmdb_id)
     if item is None:
-        return _error(request, "Could not pause this follow.")
+        return failure_dialog(request, "Could not pause this follow.")
     return _follow_card(request, item)
 
 
@@ -200,7 +203,7 @@ async def resume(
 ) -> HTMLResponse:
     item = await client.resume_follow(tmdb_id)
     if item is None:
-        return _error(request, "Could not resume this follow.")
+        return failure_dialog(request, "Could not resume this follow.")
     return _follow_card(request, item)
 
 
@@ -210,7 +213,7 @@ async def check(
 ) -> HTMLResponse:
     result = await client.check_follow(tmdb_id)
     if result is None:
-        return _error(request, "The check failed at the gateway.")
+        return failure_dialog(request, "The check failed at the gateway.")
     message = (
         f"Submitted {', '.join(result.submitted)}."
         if result.submitted
@@ -222,8 +225,13 @@ async def check(
 # --- episodes ---
 
 
-async def _episode_list(request: Request, client: OrchestratorClient, tmdb_id: int) -> HTMLResponse:
+async def _episode_list(
+    request: Request, client: OrchestratorClient, tmdb_id: int, *, changed: bool = False
+) -> HTMLResponse:
+    """The list again; after a change that cannot be re-read, the old list stays."""
     show = await client.watchlist_episodes(tmdb_id)
+    if show is None and changed:
+        return failure_dialog(request, CHANGE_SAVED_NOT_SHOWN_MESSAGE)
     if show is None:
         return _error(request, "Could not load the episodes. TMDB or the gateway is not reachable.")
     return render(request, _EPISODE_LIST_FRAGMENT, episode_list_context(show))
@@ -247,8 +255,8 @@ async def decide_season(
     """How a season whose pack was not found continues; the episode list is
     re-rendered so the season shows its new state."""
     if await client.decide_season(tmdb_id, season, mode) is None:
-        return _error(request, "Could not record the choice for that season.")
-    return await _episode_list(request, client, tmdb_id)
+        return failure_dialog(request, "Could not record the choice for that season.")
+    return await _episode_list(request, client, tmdb_id, changed=True)
 
 
 @router.delete(_SUBMISSION_ROUTE, response_class=HTMLResponse)
@@ -260,5 +268,5 @@ async def retry(
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
     if not await client.retry_episode(tmdb_id, season, episode):
-        return _error(request, "Could not clear the submission.")
-    return await _episode_list(request, client, tmdb_id)
+        return failure_dialog(request, "Could not clear the submission.")
+    return await _episode_list(request, client, tmdb_id, changed=True)

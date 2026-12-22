@@ -2,14 +2,20 @@ from unittest.mock import AsyncMock
 
 from medialab_contracts import MediaType, PosterSize, poster_url
 
+from medialab_web.config import AppConfig
 from medialab_web.constants import (
+    DIALOG_DISMISS_LABEL,
+    DIALOG_SLOT_ID,
     FOLLOW_LABEL,
     FOLLOWING_LABEL,
+    GO_TO_JOBS_LABEL,
     IN_LIBRARY_LABEL,
+    OTHER_RESULTS_LABEL,
     REDO_NOTICE,
     SAVE_LABEL,
     SAVED_LABEL,
 )
+from medialab_web.format import job_url
 from medialab_web.schemas.downloads import DownloadResponse
 from medialab_web.schemas.errors import GatewayError
 from medialab_web.schemas.tmdb import TmdbMediaDetailResponse, TmdbSearchResponse, TmdbSearchResult
@@ -133,12 +139,12 @@ async def test_scope_lists_seasons_without_specials(logged_in, mock_client):
     mock_client.search_tmdb_show.assert_awaited_once_with(2)
 
 
-async def test_movie_torrents_query_carries_year_and_sorts_by_seeders(logged_in, mock_client):
+async def test_movie_torrents_query_carries_year_and_keeps_order(logged_in, mock_client):
     mock_client.search_torrents = AsyncMock(
         return_value=TorrentSearchResponse(
             status="success",
             message="",
-            data={"1080p": [_torrent("low", 2), _torrent("high", 50, ["en"], True)], "720p": []},
+            data={"1080p": [_torrent("exact", 2), _torrent("pack", 50, ["en"], True)], "720p": []},
         )
     )
     text = (
@@ -153,9 +159,15 @@ async def test_movie_torrents_query_carries_year_and_sorts_by_seeders(logged_in,
         )
     ).text
     mock_client.search_torrents.assert_awaited_once_with(
-        "Dune 2021", MediaType.MOVIE, season=None, episode=None, alt_query=None
+        "Dune 2021",
+        MediaType.MOVIE,
+        season=None,
+        episode=None,
+        alt_query=None,
+        title="Dune",
+        year=2021,
     )
-    assert text.index("high") < text.index("low")
+    assert text.index("exact") < text.index("pack")
     assert "EN" in text and "MULTi" in text
     assert text.count('hx-post="/downloads"') == 2
 
@@ -193,7 +205,7 @@ async def test_show_torrents_scope_is_forwarded(logged_in, mock_client):
         )
     ).text
     mock_client.search_torrents.assert_awaited_once_with(
-        "Lost", MediaType.SHOW, season=2, episode=5, alt_query=None
+        "Lost", MediaType.SHOW, season=2, episode=5, alt_query=None, title="Lost", year=2004
     )
     assert "S02E05" in text
     assert "No torrents found" in text
@@ -215,7 +227,7 @@ async def test_whole_series_drops_season_and_episode(logged_in, mock_client):
         },
     )
     mock_client.search_torrents.assert_awaited_once_with(
-        "Lost", MediaType.SHOW, season=None, episode=None, alt_query=None
+        "Lost", MediaType.SHOW, season=None, episode=None, alt_query=None, title="Lost", year=2004
     )
 
 
@@ -234,6 +246,8 @@ async def test_download_posts_the_three_fields(logged_in, mock_client):
     )
     assert response.status_code == 200
     assert "j9" in response.text and "Dune.2021-GRP" in response.text
+    assert "<dialog" in response.text and DIALOG_DISMISS_LABEL in response.text
+    assert f'href="{job_url("j9")}"' in response.text and GO_TO_JOBS_LABEL in response.text
     mock_client.download.assert_awaited_once_with(
         "magnet:?xt=urn:btih:abc", MediaType.MOVIE, 1, "Dune.2021-GRP", season=None, episode=None
     )
@@ -267,6 +281,7 @@ async def test_download_failure_is_reported(logged_in, mock_client):
     )
     assert response.status_code == 502
     assert "nothing was submitted" in response.text
+    assert "<dialog" in response.text and GO_TO_JOBS_LABEL not in response.text
 
 
 async def test_download_shows_the_detail_for_a_retryable_code(logged_in, mock_client):
@@ -377,6 +392,8 @@ async def test_typed_query_becomes_alt_query(logged_in, mock_client):
         season=None,
         episode=None,
         alt_query="the mummy 2026",
+        title="Lee Cronin's The Mummy",
+        year=2026,
     )
 
 
@@ -469,3 +486,53 @@ def test_torrent_query_never_wraps_the_year_in_parentheses():
     assert _torrent_query("Dune", "2021", MediaType.MOVIE) == "Dune 2021"
     assert _torrent_query("Lost", "2004", MediaType.SHOW) == "Lost"
     assert "(" not in _torrent_query("Dune", "2021", MediaType.MOVIE)
+
+
+async def _boiling_point(logged_in, mock_client, *results):
+    mock_client.search_torrents = AsyncMock(
+        return_value=TorrentSearchResponse(
+            status="success", message="", data={"1080p": list(results)}
+        )
+    )
+    params = {"tmdb_id": 3, "title": "Boiling Point", "year": "2023", "media_type": "show"}
+    return (await logged_in.get("/partials/search/torrents", params=params)).text
+
+
+def _flagged(name, match):
+    return _torrent(name).model_copy(update={"title_match": match})
+
+
+async def test_other_titles_are_folded_below_the_matches(logged_in, mock_client):
+    text = await _boiling_point(
+        logged_in, mock_client, _flagged("WrongShow", False), _flagged("RightShow", True)
+    )
+    fold = text.index('<details class="other-results">')
+    assert text.index("RightShow") < fold < text.index("WrongShow")
+    assert f"{OTHER_RESULTS_LABEL} (1)" in text
+
+
+async def test_fold_opens_when_nothing_matches(logged_in, mock_client):
+    text = await _boiling_point(logged_in, mock_client, _flagged("WrongShow", False))
+    assert '<details class="other-results" open>' in text
+    assert "Nothing found is named like" in text
+
+
+async def test_unmarked_results_are_not_folded(logged_in, mock_client):
+    text = await _boiling_point(logged_in, mock_client, _torrent("Plain"))
+    assert "Plain" in text and "other-results" not in text
+
+
+async def test_every_page_has_the_dialog_slot(logged_in, mock_client):
+    assert f'id="{DIALOG_SLOT_ID}"' in (await logged_in.get("/search")).text
+
+
+async def test_the_cap_keeps_the_best_seeded_pack(logged_in, mock_client):
+    limit = AppConfig(_env_file=None).torrent_results_per_resolution
+    episodes = [
+        _torrent(f"Episode{number:02}").model_copy(update={"seeders": 9})
+        for number in range(limit + 1)
+    ]
+    pack = _torrent("SeasonsPack").model_copy(update={"seeders": 500})
+    text = await _boiling_point(logged_in, mock_client, *episodes, pack)
+    assert "SeasonsPack" in text and "Episode00" in text
+    assert text.count('hx-post="/downloads"') == limit

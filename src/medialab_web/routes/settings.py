@@ -1,19 +1,28 @@
 """Settings page: one row per setting, save and reset per row."""
 
 from fastapi import APIRouter, Depends, Form, Request, status
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 from medialab_web.auth import require_session
 from medialab_web.client import OrchestratorClient
-from medialab_web.constants import SETTINGS_PATH
+from medialab_web.constants import (
+    APPEARANCE_COOKIE_SECONDS,
+    APPEARANCE_PATH,
+    SETTINGS_PATH,
+    THEME_COOKIE,
+    THEME_MODE_COOKIE,
+    Theme,
+    ThemeMode,
+)
 from medialab_web.deps import get_client
-from medialab_web.rendering import render
+from medialab_web.rendering import failure_dialog, render
 
 router = APIRouter(dependencies=[Depends(require_session)])
 
 _CLIENT = Depends(get_client)
 _VALUE_FORM = Form(...)
-_ERROR_FRAGMENT = "partials/error.html"
+_THEME_FORM = Form(...)
+_MODE_FORM = Form(...)
 _ROW_FRAGMENT = "partials/setting_row.html"
 
 
@@ -21,6 +30,19 @@ _ROW_FRAGMENT = "partials/setting_row.html"
 async def settings_page(request: Request, client: OrchestratorClient = _CLIENT) -> HTMLResponse:
     suite = await client.get_settings()
     return render(request, "settings.html", {"services": suite.services if suite else None})
+
+
+@router.post(APPEARANCE_PATH)
+async def save_appearance(
+    theme: Theme = _THEME_FORM, mode: ThemeMode = _MODE_FORM
+) -> RedirectResponse:
+    """Kept in this browser's cookies, so each person has their own look."""
+    response = RedirectResponse(SETTINGS_PATH, status_code=status.HTTP_303_SEE_OTHER)
+    for name, value in ((THEME_COOKIE, theme.value), (THEME_MODE_COOKIE, mode.value)):
+        response.set_cookie(
+            name, value, max_age=APPEARANCE_COOKIE_SECONDS, httponly=True, samesite="lax"
+        )
+    return response
 
 
 @router.put("/settings/{service}/{key}", response_class=HTMLResponse)
@@ -33,11 +55,10 @@ async def save_setting(
 ) -> HTMLResponse:
     view = await client.set_setting(service, key, value)
     if view is None:
-        return render(
+        return failure_dialog(
             request,
-            _ERROR_FRAGMENT,
-            {"message": f"{key}: value refused (out of bounds, wrong type, or gateway down)."},
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"{key}: value refused (out of bounds, wrong type, or gateway down).",
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
         )
     return render(request, _ROW_FRAGMENT, {"service": service, "s": view, "notice": "Saved."})
 
@@ -48,10 +69,5 @@ async def reset_setting(
 ) -> HTMLResponse:
     view = await client.reset_setting(service, key)
     if view is None:
-        return render(
-            request,
-            _ERROR_FRAGMENT,
-            {"message": f"{key}: reset failed."},
-            status_code=status.HTTP_502_BAD_GATEWAY,
-        )
+        return failure_dialog(request, f"{key}: reset failed.", status.HTTP_502_BAD_GATEWAY)
     return render(request, _ROW_FRAGMENT, {"service": service, "s": view, "notice": "Reset."})

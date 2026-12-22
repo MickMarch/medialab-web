@@ -1,0 +1,20 @@
+{#- The outcome of an action, opened over the page so it is seen wherever the
+    action was taken. ``title`` always; ``message``, ``release_name``,
+    ``failures`` (bulk results with their reasons) and ``job`` when they apply.
+    ``clear_stage`` empties the torrent step and ``table`` re-renders the jobs
+    table, both out of band. -#}
+<dialog class="card" aria-labelledby="dialog-title" hx-on::load="this.showModal()" onclose="refocusPressed()">
+  <h2 id="dialog-title">{{ title }}</h2>
+  {% if message %}<p>{{ message }}</p>{% endif %}
+  {% if release_name %}<p class="release-name">{{ release_name }}</p>{% endif %}
+  {% if failures %}
+  <p>{{ failures_label }}</p>
+  <ul>{% for entry in failures %}<li>{{ entry.job | job_title if entry.job else entry.job_id }}: {{ entry.error }}</li>{% endfor %}</ul>
+  {% endif %}
+  <form class="dialog-actions" method="dialog">
+    {% if job %}<a class="button" href="{{ job.id | job_url }}" onclick="this.closest('dialog').close()">{{ go_to_jobs_label }}</a>{% endif %}
+    <button class="primary" autofocus>{{ dialog_dismiss_label }}</button>
+  </form>
+</dialog>
+{% if clear_stage %}<div id="stage" hx-swap-oob="innerHTML"></div>{% endif %}
+{% if table %}{% with jobs = table.jobs, status_filter = table.status_filter, retryable = table.retryable, refresh_seconds = table.refresh_seconds, oob = true %}{% include "partials/jobs_table.html" %}{% endwith %}{% endif %}

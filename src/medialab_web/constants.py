@@ -77,6 +77,7 @@ QUEUED_LABEL = "Queued"
 UNAIRED_LABEL = "Unaired"
 BROWSE_LABEL = "Browse"
 FIND_TORRENTS_LABEL = "Find torrents"
+OTHER_RESULTS_LABEL = "Other results"
 JOB_ROW_ID_PREFIX = "job-"
 LOGIN_RATE_LIMIT = "10/minute"
 RETRYABLE_STATUSES = frozenset({"FAILED", "NEEDS_ATTENTION"})
@@ -143,7 +144,19 @@ TRAILERS_PARTIAL_PATH = "/partials/trailers"
 TRAILER_PLAY_PATH = TRAILERS_PARTIAL_PATH + "/play"
 TRAILER_SLOT_CLASS = "trailer-slot"
 DOWNLOAD_SLOT_CLASS = "download-slot"
-DOWNLOAD_NOTICE_CLASS = "download-notice"
+DIALOG_SLOT_ID = "dialog-slot"
+GO_TO_JOBS_LABEL = "Go to Jobs"
+DIALOG_DISMISS_LABEL = "Okay"
+CONFIRM_DIALOG_ID = "confirm-dialog"
+CONFIRM_VALUE = "confirmed"
+ACTION_FAILED_TITLE = "That did not work"
+CHANGE_SAVED_NOT_SHOWN_MESSAGE = (
+    "Your change was saved, but the episodes could not be loaded again. Reload the page."
+)
+DOWNLOAD_STARTED_TITLE = "Download started"
+DOWNLOAD_FAILED_TITLE = "Download failed"
+REDO_STARTED_TITLE = "Replacement started"
+STOP_SEEDING_TITLE = "Stop seeding"
 SEARCHING_CLASS = "searching"
 SEARCH_PROGRESS_PARTIAL_PATH = "/partials/search/progress"
 # Marks the element that polls progress; the base page's listener copies the
@@ -183,15 +196,15 @@ PERSON_PATH = PEOPLE_PATH + "/{person_id}"
 CAST_PARTIAL_PATH = "/partials" + TITLE_PATH + "/cast"
 SEARCH_PARTIAL_PATH = "/partials/search"
 CAST_ROW_MAX = 15
-KEY_CAST_SHOWN = 5
 OPEN_PAGE_LABEL = "Open page"
-FULL_CAST_LABEL = "Full cast"
-FULL_CREW_LABEL = "Full crew"
+SEE_ALL_CAST_LABEL = "See all cast"
+READ_MORE_LABEL = "Read more"
+READ_LESS_LABEL = "Read less"
+BIOGRAPHY_PREVIEW_CHARS = 180
+SEE_ALL_CREW_LABEL = "See all crew"
 SEARCH_MODE_COOKIE = "search_mode"
 HX_REQUEST_HEADER = "HX-Request"
 HX_HISTORY_RESTORE_HEADER = "HX-History-Restore-Request"
-# TMDB image paths are "/<name>.<ext>"; anything else is not put into CSS.
-TMDB_IMAGE_PATH_PATTERN = r"^/[A-Za-z0-9_.-]+$"
 MINUTES_PER_HOUR = 60
 MOVIE_KIND_LABEL = "Movies"
 SHOW_KIND_LABEL = "Shows"
@@ -208,3 +221,42 @@ class SearchMode(StrEnum):
 
 
 SEARCH_MODE_LABELS = {SearchMode.TITLES: "Titles", SearchMode.PEOPLE: "People"}
+
+APPEARANCE_PATH = "/settings/appearance"
+THEME_COOKIE = "theme"
+THEME_MODE_COOKIE = "theme_mode"
+APPEARANCE_COOKIE_SECONDS = 365 * 24 * 60 * 60
+
+
+class Theme(StrEnum):
+    """A palette in ``static/themes.css``; remembered in ``THEME_COOKIE``."""
+
+    SLATE = "slate"
+    CATPPUCCIN = "catppuccin"
+    ROSE_PINE = "rose-pine"
+    GRUVBOX = "gruvbox"
+    FLEXOKI = "flexoki"
+
+
+class ThemeMode(StrEnum):
+    """Which side of a palette shows; remembered in ``THEME_MODE_COOKIE``."""
+
+    SYSTEM = "system"
+    LIGHT = "light"
+    DARK = "dark"
+
+
+DEFAULT_THEME = Theme.SLATE
+DEFAULT_THEME_MODE = ThemeMode.SYSTEM
+THEME_LABELS = {
+    Theme.SLATE: "Slate",
+    Theme.CATPPUCCIN: "Catppuccin",
+    Theme.ROSE_PINE: "Rose Pine",
+    Theme.GRUVBOX: "Gruvbox",
+    Theme.FLEXOKI: "Flexoki",
+}
+THEME_MODE_LABELS = {
+    ThemeMode.SYSTEM: "Same as device",
+    ThemeMode.LIGHT: "Light",
+    ThemeMode.DARK: "Dark",
+}

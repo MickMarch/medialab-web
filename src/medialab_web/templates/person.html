@@ -9,21 +9,31 @@
 </section>
 {% else %}
 {%- set photo = person.profile_path | image_url(image_size.PROFILE_LARGE) -%}
-<section class="card show-header person-header">
-  {% if photo %}<img class="show-poster" src="{{ photo }}" alt="{{ person.name }}">{% endif %}
-  <div class="show-summary">
-    <h2 class="title-name">{{ person.name }}</h2>
-    <p class="muted">
-      {% if person.known_for_department %}<span class="badge">{{ person.known_for_department }}</span>{% endif %}
-      {% if person.birthday %}Born {{ person.birthday }}{% if person.place_of_birth %} in {{ person.place_of_birth }}{% endif %}{% endif %}
-      {% if person.deathday %}, died {{ person.deathday }}{% endif %}
-    </p>
-    {% if person.biography %}
-    <p class="bio">{{ person.biography }}</p>
-    <button class="link" type="button" onclick="this.previousElementSibling.classList.toggle('open'); this.textContent = this.textContent === 'More' ? 'Less' : 'More'">More</button>
-    {% endif %}
+<section class="person-head">
+  {% if photo %}<img class="person-photo" src="{{ photo }}" alt="{{ person.name }}">{% endif %}
+  <div>
+    <h1>{{ person.name }}</h1>
+    {% if person.known_for_department %}<p class="muted">{{ person.known_for_department }}</p>{% endif %}
+    {% if person.birthday %}<p class="muted">Born {{ person.birthday | long_date }}</p>{% endif %}
+    {% if person.deathday %}<p class="muted">Died {{ person.deathday | long_date }}</p>{% endif %}
+    {% if person.place_of_birth %}<p class="muted">{{ person.place_of_birth }}</p>{% endif %}
   </div>
 </section>
+{% if person.biography %}
+{% set long = person.biography | length > biography_preview_chars %}
+<div class="bio">
+  <p id="biography"{% if long %} class="clamped"{% endif %}>{{ person.biography }}</p>
+  {% if long %}<button type="button" class="link" aria-expanded="false" aria-controls="biography" onclick="toggleBiography(this)">{{ read_more_label }}</button>
+  <script>
+    function toggleBiography(button) {
+      var clamped = document.getElementById("biography").classList.toggle("clamped");
+      button.setAttribute("aria-expanded", !clamped);
+      button.textContent = clamped ? "{{ read_more_label }}" : "{{ read_less_label }}";
+    }
+  </script>{% endif %}
+</div>
+{% endif %}
+<h2 class="section-title">Movies and shows</h2>
 <section id="credits">{% include "partials/person_credits.html" %}</section>
 {% endif %}
 {% endblock %}

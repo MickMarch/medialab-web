@@ -1,11 +1,14 @@
-{#- person_chip(person_id, name, profile_path, role): a round photo (initial
-    when there is none), the name, and the role or character in a smaller
-    italic muted line; links to the person page. -#}
-{% macro person_chip(person_id, name, profile_path, role="") -%}
+{#- person_chip(person_id, name, profile_path, role, full=false): one badge
+    linking to the person page: a small photo (initial when there is none),
+    the name, and the role or character on one line, cut with an ellipsis.
+    full=true lets both wrap, for the "See all" lists. -#}
+{% macro person_chip(person_id, name, profile_path, role="", full=false) -%}
 {% set src = profile_path | image_url(image_size.PROFILE) %}
-<a class="person-chip" href="{{ person_id | person_url }}">
+<a class="person-chip{% if full %} full{% endif %}" href="{{ person_id | person_url }}">
   <span class="face">{% if src %}<img src="{{ src }}" alt="" loading="lazy">{% else %}{{ name[:1] }}{% endif %}</span>
-  <span class="person-name">{{ name }}</span>
-  {% if role %}<span class="person-role">{{ role }}</span>{% endif %}
+  <span class="person-text">
+    <span class="person-name">{{ name }}</span>
+    {% if role %}<span class="person-role">{{ role }}</span>{% endif %}
+  </span>
 </a>
 {%- endmacro %}
