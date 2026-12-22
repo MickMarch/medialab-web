@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-22
+
 ### Added
 
 - An app icon, in the browser tab, on a phone's home screen and beside the name (MickMarch/medialab#209).
