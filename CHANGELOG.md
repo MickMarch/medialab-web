@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The stylesheet link carries a hash of its content, so a browser no longer shows new pages with an old stylesheet after an update (MickMarch/medialab#198).
+
 ## [0.26.0] - 2026-12-21
 
 ### Added
