@@ -329,8 +329,8 @@ async def test_person_credits_show_watchlist_badge(logged_in, people_client):
 
 async def test_person_credits_are_rows_with_the_role(logged_in, people_client):
     text = (await logged_in.get(f"/people/{PERSON_ID}")).text
-    assert text.count('class="credit-row"') == 2
-    assert 'hx-target="closest .credit-row"' in text
+    assert text.count('class="title-row"') == 2
+    assert 'hx-target="closest .title-row"' in text
 
 
 async def test_sign_out_is_on_the_settings_page_only(logged_in, people_client):

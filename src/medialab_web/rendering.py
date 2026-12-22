@@ -65,6 +65,7 @@ from medialab_web.constants import (
     JOBS_POLL_ELEMENT_ID,
     JOBS_REFRESH_SECONDS,
     JOBS_SELECTED_TEXT,
+    MEDIA_KIND_LABELS,
     MEDIA_TYPE_LABELS,
     MINUTES_PER_HOUR,
     NAV_LINKS,
@@ -242,6 +243,7 @@ templates.env.globals["discover_path"] = DISCOVER_PATH
 templates.env.globals["whole_series"] = WHOLE_SERIES
 templates.env.globals["nav_links"] = NAV_LINKS
 templates.env.globals["media_type_labels"] = MEDIA_TYPE_LABELS
+templates.env.globals["media_kind_labels"] = MEDIA_KIND_LABELS
 templates.env.globals["tmdb_attribution"] = TMDB_ATTRIBUTION
 templates.env.globals["youtube_embed_url"] = youtube_embed_url
 templates.env.globals["trailers_path"] = TRAILERS_PARTIAL_PATH

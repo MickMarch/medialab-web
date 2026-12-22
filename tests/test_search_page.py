@@ -10,6 +10,7 @@ from medialab_web.constants import (
     FOLLOWING_LABEL,
     GO_TO_JOBS_LABEL,
     IN_LIBRARY_LABEL,
+    MEDIA_KIND_LABELS,
     OTHER_RESULTS_LABEL,
     REDO_NOTICE,
     SAVE_LABEL,
@@ -98,13 +99,13 @@ async def test_tmdb_results_badge_from_watchlist_kind_and_library(logged_in, moc
     assert text.count(IN_LIBRARY_LABEL) == 1
 
 
-async def test_tmdb_results_carry_the_card_fields_and_a_browse_link(logged_in, mock_client):
+async def test_tmdb_results_carry_the_card_fields_and_link_to_the_title(logged_in, mock_client):
     mock_client.search_tmdb = AsyncMock(
         return_value=_tmdb(_result(), _result(tmdb_id=2, title="Lost", media_type="tv"))
     )
     text = (await logged_in.get("/partials/search/tmdb", params={"query": "x"})).text
     assert '"media_type": "show"' in text and '"media_type": "movie"' in text
-    assert text.count('class="browse"') == 1 and 'href="/shows/2"' in text
+    assert 'href="/titles/show/2"' in text
     assert SAVE_LABEL not in text and FOLLOW_LABEL not in text
 
 
@@ -447,7 +448,7 @@ async def test_torrent_searches_use_the_searching_indicator(logged_in, mock_clie
     assert 'hx-indicator="previous .searching"' in scope
 
 
-async def test_tmdb_results_render_poster_and_text_card(logged_in, mock_client):
+async def test_tmdb_results_say_movie_or_show(logged_in, mock_client):
     mock_client.search_tmdb = AsyncMock(
         return_value=_tmdb(
             _result(poster_path="/dune.jpg"),
@@ -458,8 +459,8 @@ async def test_tmdb_results_render_poster_and_text_card(logged_in, mock_client):
     assert f'src="{poster_url("/dune.jpg", PosterSize.GRID)}"' in text
     assert 'loading="lazy"' in text
     assert text.count("<img") == 1
-    assert text.count('poster-card no-poster"') == 1
-    assert text.count('class="poster"') == 2
+    for label in MEDIA_KIND_LABELS.values():
+        assert text.count(f'class="media-kind">{label}<') == 1
 
 
 async def test_search_torrents_are_not_in_redo_mode(logged_in, mock_client):

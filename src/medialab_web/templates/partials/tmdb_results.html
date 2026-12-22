@@ -1,10 +1,10 @@
-{% from "partials/poster_card.html" import poster_card %}
+{% from "partials/title_row.html" import title_row %}
 {% if not results %}
 <p class="muted">No results for "{{ query }}". Try another spelling.</p>
 {% else %}
-<div class="posters">
+<div class="title-list">
   {% for item in results %}
-  {{ poster_card(item, open_vals=dict(item | card_vals, query=query), browse_href=item | browse_url) }}
+  {{ title_row(item, query=query) }}
   {% endfor %}
 </div>
 {% endif %}

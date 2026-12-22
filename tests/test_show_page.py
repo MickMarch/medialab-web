@@ -4,7 +4,6 @@ from unittest.mock import AsyncMock
 
 import pytest
 from medialab_contracts import (
-    DiscoverResponse,
     EpisodeState,
     MediaType,
     PosterSize,
@@ -17,10 +16,12 @@ from medialab_contracts import (
 )
 
 from medialab_web.constants import (
+    BROWSE_LABEL,
     FOLLOW_LABEL,
     FOLLOWING_LABEL,
     IGNORED_LABEL,
     IN_LIBRARY_LABEL,
+    OPEN_PAGE_LABEL,
     QUEUED_LABEL,
     RETRY_LABEL,
     SAVED_LABEL,
@@ -31,7 +32,7 @@ from medialab_web.constants import (
 )
 from medialab_web.schemas.downloads import DownloadResponse
 from tests.conftest import make_job
-from tests.test_discover_page import NOW, _item, _saved
+from tests.test_discover_page import _saved
 
 SHOW_ID = 1396
 SHOW_PATH = f"/shows/{SHOW_ID}"
@@ -238,20 +239,14 @@ async def test_show_page_requires_login(client):
 # --- entry points ---
 
 
-async def test_browse_link_on_show_cards_only(logged_in, mock_client):
-    mock_client.discover = AsyncMock(
-        return_value=DiscoverResponse(
-            items=[_item(), _item(tmdb_id=SHOW_ID, media_type=MediaType.SHOW, title="BB")],
-            page=1,
-            total_pages=1,
-            cached_at=NOW,
-        )
-    )
-    mock_client.discover_genres = AsyncMock(return_value=None)
-    text = (await logged_in.get("/discover")).text
-    assert text.count("Browse") == 1
-    assert f'href="{SHOW_PATH}"' in text
-    assert 'href="/shows/438631"' not in text
+@pytest.mark.parametrize(("media_type", "links"), [(MediaType.SHOW, 1), (MediaType.MOVIE, 0)])
+async def test_the_card_browses_episodes_of_shows_only(logged_in, mock_client, media_type, links):
+    params = {"media_type": media_type.value, "tmdb_id": SHOW_ID, "title": "BB"}
+    params |= {"vote_average": 8.0, "overview": ""}
+    text = (await logged_in.get("/partials/discover/detail", params=params)).text
+    assert text.count(BROWSE_LABEL) == links
+    assert text.count(f'class="button" href="{SHOW_PATH}"') == links
+    assert f">{OPEN_PAGE_LABEL}</a>" in text
 
 
 async def test_browse_link_on_watchlist_show_cards(logged_in, mock_client):
@@ -261,18 +256,7 @@ async def test_browse_link_on_watchlist_show_cards(logged_in, mock_client):
         )
     )
     text = (await logged_in.get("/watchlist")).text
-    assert text.count("Browse") == 1
-    assert f'href="{SHOW_PATH}"' in text
-
-
-async def test_browse_link_on_search_result_show_cards(logged_in, mock_client):
-    from tests.test_search_page import _result, _tmdb
-
-    mock_client.search_tmdb = AsyncMock(
-        return_value=_tmdb(_result(), _result(tmdb_id=SHOW_ID, title="BB", media_type="tv"))
-    )
-    text = (await logged_in.get("/partials/search/tmdb", params={"query": "x"})).text
-    assert text.count("Browse") == 1
+    assert text.count(BROWSE_LABEL) == 1
     assert f'href="{SHOW_PATH}"' in text
 
 

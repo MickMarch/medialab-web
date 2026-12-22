@@ -75,7 +75,7 @@ CHECK_TIMEOUT_SECONDS = 120.0
 DATETIME_FORMAT = "%Y-%m-%d %H:%M"
 QUEUED_LABEL = "Queued"
 UNAIRED_LABEL = "Unaired"
-BROWSE_LABEL = "Browse"
+BROWSE_LABEL = "Browse episodes"
 FIND_TORRENTS_LABEL = "Find torrents"
 OTHER_RESULTS_LABEL = "Other results"
 JOB_ROW_ID_PREFIX = "job-"
@@ -176,6 +176,8 @@ TRAILERS_UNAVAILABLE_MESSAGE = "Could not load trailers. TMDB or the gateway is 
 FIRST_PAGE = 1
 TMDB_ATTRIBUTION = "This product uses the TMDB API but is not endorsed or certified by TMDB."
 MEDIA_TYPE_LABELS = {MediaType.MOVIE: "Movies", MediaType.SHOW: "Shows"}
+MEDIA_KIND_LABELS = {MediaType.MOVIE: "Movie", MediaType.SHOW: "Show"}
+"""One title's kind, as shown on it in every list."""
 
 # Credential health as the operator reads it. Titles mirror the setup tool's guides.
 CREDENTIAL_TITLES = {

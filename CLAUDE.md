@@ -54,8 +54,8 @@ src/medialab_web/
 │                   dispatches Titles or People and remembers the mode in a cookie
 ├── media.py        TMDB media type -> contracts MediaType
 ├── templates/      base, login, index, search, discover, watchlist, show, settings, partials/
-│                   (poster_card macro shared by discover, watchlist and search results, opening
-│                   discover_detail in place; the card hosts the download flow in a .download-slot
+│                   (title_row macro shared by search, discover and person credits, opening
+│                   discover_detail in place; poster_card is the watchlist's; the card hosts the download flow in a .download-slot
 │                   and the trailer in a .trailer-slot; scope and torrents target
 │                   "closest .download-slot", which the show, jobs and watchlist pages put on #stage;
 │                   watchlist_actions is wrapped in a .watchlist-actions element that its
