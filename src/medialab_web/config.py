@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from medialab_web.constants import DEFAULT_APP_NAME, DEFAULT_SESSION_MAX_AGE_SECONDS
@@ -20,6 +21,11 @@ class AppConfig(BaseSettings):
     gateway_timeout_seconds: float = 30.0
     torrent_results_per_resolution: int = 10
     log_level: str = "INFO"
+
+    @field_validator("app_name")
+    @classmethod
+    def _blank_name_is_the_default(cls, value: str) -> str:
+        return value.strip() or DEFAULT_APP_NAME
 
 
 config = AppConfig()

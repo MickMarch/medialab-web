@@ -24,6 +24,17 @@ def test_the_name_has_a_neutral_default():
     assert AppConfig(_env_file=None).app_name == DEFAULT_APP_NAME
 
 
+@pytest.mark.parametrize("blank", ["", "   "])
+def test_a_blank_name_is_the_default(blank):
+    assert AppConfig(_env_file=None, app_name=blank).app_name == DEFAULT_APP_NAME
+
+
+def test_a_double_quoted_name_keeps_its_apostrophe(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text(f'APP_NAME="{CHOSEN_NAME}"\n', encoding="utf-8")
+    assert AppConfig(_env_file=env_file).app_name == CHOSEN_NAME
+
+
 async def test_the_chosen_name_is_the_title_and_the_brand(visitor):
     text = (await visitor.get("/login")).text
     assert f"<title>Sign in - {ESCAPED_NAME}</title>" in text
