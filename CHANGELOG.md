@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- An app icon, in the browser tab, on a phone's home screen and beside the name (MickMarch/medialab#209).
+- `APP_NAME` sets the name people see; Medialab by default (MickMarch/medialab#209).
+
 ## [0.29.0] - 2026-12-22
 
 ### Added

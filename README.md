@@ -49,6 +49,7 @@ TMDB API but is not endorsed or certified by TMDB.
 
 ## Config
 
-`.env.example` is the authoritative variable list. `WEB_PASSWORD` and
+`.env.example` is the authoritative variable list. `APP_NAME` is the name
+people see (Medialab by default). `WEB_PASSWORD` and
 `WEB_SECRET_KEY` are secrets; where they come from is in the workspace
 [secrets map](https://github.com/MickMarch/medialab/blob/main/docs/secrets.md).

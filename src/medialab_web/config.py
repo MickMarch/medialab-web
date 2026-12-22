@@ -1,6 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from medialab_web.constants import DEFAULT_SESSION_MAX_AGE_SECONDS
+from medialab_web.constants import DEFAULT_APP_NAME, DEFAULT_SESSION_MAX_AGE_SECONDS
 
 
 class AppConfig(BaseSettings):
@@ -9,6 +9,7 @@ class AppConfig(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
+    app_name: str = DEFAULT_APP_NAME
     orchestrator_url: str = "http://medialab-orchestrator:8000"
     orchestrator_api_key: str = ""
     web_password: str | None = None
