@@ -60,6 +60,7 @@ from medialab_web.constants import (
     FOLLOW_RESOLUTIONS,
     FOLLOW_START_LABELS,
     FOLLOWING_LABEL,
+    GATEWAY_DOWN_TEXT,
     GO_TO_JOBS_LABEL,
     IGNORED_LABEL,
     IN_LIBRARY_LABEL,
@@ -304,6 +305,7 @@ templates.env.globals["messages_path"] = MESSAGES_PARTIAL_PATH
 templates.env.globals["messages_section_id"] = MESSAGES_SECTION_ID
 templates.env.globals["messages_refresh_seconds"] = MESSAGES_REFRESH_SECONDS
 templates.env.globals["recipient_tail_length"] = RECIPIENT_TAIL_LENGTH
+templates.env.globals["gateway_down_text"] = GATEWAY_DOWN_TEXT
 templates.env.globals["notice_state"] = NoticeState
 templates.env.globals["notice_state_labels"] = NOTICE_STATE_LABELS
 templates.env.globals["notice_state_classes"] = NOTICE_STATE_CLASSES

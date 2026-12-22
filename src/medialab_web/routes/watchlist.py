@@ -16,6 +16,7 @@ from medialab_web.constants import (
     CHANGE_SAVED_NOT_SHOWN_MESSAGE,
     FOLLOW_BUTTON_PARTIAL_PATH,
     FOLLOW_PARTIAL_PATH,
+    HX_REDIRECT_HEADER,
     LEGACY_WISHLIST_PATH,
     NOTHING_SUBMITTED_NOTICE,
     SEASON_DECISION_PARTIAL_PATH,
@@ -39,7 +40,6 @@ _ACTIONS_FRAGMENT = "partials/watchlist_actions.html"
 _PICKER_FRAGMENT = "partials/follow_picker.html"
 _FOLLOW_CARD_FRAGMENT = "partials/follow_card.html"
 _EPISODE_LIST_FRAGMENT = "partials/episode_list.html"
-_HX_REDIRECT_HEADER = "HX-Redirect"
 _FOLLOW_ROUTE = WATCHLIST_SHOW_PARTIAL_PATH + "/follow"
 _EPISODES_ROUTE = WATCHLIST_SHOW_PARTIAL_PATH + "/episodes"
 _SUBMISSION_ROUTE = _EPISODES_ROUTE + "/{season}/{episode}/submission"
@@ -173,7 +173,7 @@ async def follow(
         return failure_dialog(request, "Could not follow this show.")
     if form.view is FollowView.PAGE:
         return Response(
-            status_code=status.HTTP_200_OK, headers={_HX_REDIRECT_HEADER: following_tab_url()}
+            status_code=status.HTTP_200_OK, headers={HX_REDIRECT_HEADER: following_tab_url()}
         )
     return _actions(request, item.with_kind(followed.kind))
 

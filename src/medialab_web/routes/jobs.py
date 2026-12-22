@@ -119,7 +119,11 @@ async def credentials_banner(
     return render(
         request,
         "partials/credentials_banner.html",
-        {"invalid": invalid, "notice_warnings": health.notice_warnings if health else []},
+        {
+            "invalid": invalid,
+            "notice_warnings": health.notice_warnings if health else [],
+            "gateway_down": health is None,
+        },
     )
 
 

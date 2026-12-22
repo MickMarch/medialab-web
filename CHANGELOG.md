@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Settings lists every media-ready Discord message as waiting, sent or failed with the reason, with Send again and Send test message. The warning banner shows when one was refused, is overdue, or the bot has gone quiet (MickMarch/medialab#206).
+- A banner says when the gateway is not answering.
+
+### Fixed
+
+- When the session ends while a page is open, the login page opens instead of appearing inside a part of the page.
 
 ## [0.30.0] - 2026-12-22
 

@@ -14,8 +14,8 @@ from medialab_contracts import (
 )
 
 from medialab_web.client import OrchestratorClient
+from medialab_web.constants import GATEWAY_DOWN_TEXT, NOTICE_WARNING_TEXT
 from medialab_web.constants import MESSAGES_PARTIAL_PATH as MESSAGES
-from medialab_web.constants import NOTICE_WARNING_TEXT
 
 RECIPIENT = "100000000000004321"
 POLLING = 'hx-trigger="every'
@@ -86,7 +86,8 @@ async def test_failed_offers_send_again_and_stop(logged_in, mock_client):
 
 async def test_gateway_down(logged_in, mock_client):
     mock_client.get_notices = AsyncMock(return_value=None)
-    assert "Could not load messages" in (await logged_in.get(MESSAGES)).text
+    text = (await logged_in.get(MESSAGES)).text
+    assert "Could not load messages" in text and POLLING in text
 
 
 @pytest.mark.parametrize(
@@ -119,6 +120,17 @@ async def test_banner(logged_in, mock_client, warning):
     text = (await logged_in.get("/partials/credentials")).text
     assert NOTICE_WARNING_TEXT[warning] in text
     assert 'href="/settings#messages"' in text
+
+
+async def test_banner_says_when_nothing_can_be_checked(logged_in, mock_client):
+    mock_client.health = AsyncMock(return_value=None)
+    assert GATEWAY_DOWN_TEXT in (await logged_in.get("/partials/credentials")).text
+
+
+async def test_a_session_that_ends_while_reloading_opens_the_login_page(client):
+    response = await client.get(MESSAGES, headers={"HX-Request": "true"})
+    assert (response.status_code, response.headers["HX-Redirect"]) == (200, "/login")
+    assert response.text == ""
 
 
 async def test_signed_out_sees_nothing(client):

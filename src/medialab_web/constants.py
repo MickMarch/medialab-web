@@ -312,3 +312,6 @@ NOTICE_WARNING_TEXT = {
     NoticeWarning.OVERDUE: "A Discord message has not arrived for a long time.",
     NoticeWarning.BOT_SILENT: "The Discord bot is not collecting messages; it may be stopped.",
 }
+GATEWAY_DOWN_TEXT = "The gateway is not answering, so problems cannot be checked right now."
+HX_REQUEST_HEADER = "HX-Request"
+HX_REDIRECT_HEADER = "HX-Redirect"
