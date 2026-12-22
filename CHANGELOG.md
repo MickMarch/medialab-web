@@ -6,6 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A start page choice in Settings, kept per browser (MickMarch/medialab#211).
+
+### Changed
+
+- The web UI opens on Search instead of Jobs, and Jobs sits near the end of the menu at `/jobs` (MickMarch/medialab#211).
+
 ## [0.30.0] - 2026-12-22
 
 ### Added

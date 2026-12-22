@@ -162,7 +162,7 @@ async def test_discover_footer_has_tmdb_attribution(logged_in, discover_client):
 
 async def test_nav_has_discover_and_watchlist_on_every_page(logged_in, discover_client):
     discover_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[]))
-    for path in ("/", "/search", "/settings", "/discover", "/watchlist"):
+    for path in ("/jobs", "/search", "/settings", "/discover", "/watchlist"):
         text = (await logged_in.get(path)).text
         assert 'href="/discover"' in text, path
         assert 'href="/watchlist"' in text and ">Watchlist</a>" in text, path

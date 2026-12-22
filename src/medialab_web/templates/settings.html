@@ -4,7 +4,7 @@
 {% block content %}
 <h1>Settings</h1>
 <section class="card settings">
-  <h2>Appearance</h2>
+  <h2>Appearance and start page</h2>
   <p class="muted">Kept in this browser only.</p>
   <form class="appearance" method="post" action="{{ appearance_path }}" onchange="applyAppearance(this)">
     <label>Theme
@@ -15,6 +15,11 @@
     <label>Light or dark
       <select name="mode">
         {% for value, label in theme_mode_labels.items() %}<option value="{{ value.value }}"{% if value == theme_mode %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Start page
+      <select name="start">
+        {% for value, label in start_page_labels.items() %}<option value="{{ value.value }}"{% if value == start_page %} selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
     </label>
     <noscript><button>Apply</button></noscript>

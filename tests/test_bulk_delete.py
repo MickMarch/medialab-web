@@ -32,7 +32,7 @@ def _bulk_result(*entries: JobDeleteResult) -> AsyncMock:
 
 
 async def test_index_has_the_select_toggle_bar_and_plan_slot(logged_in):
-    text = (await logged_in.get("/")).text
+    text = (await logged_in.get("/jobs")).text
     assert f">{SELECT_LABEL}<" in text
     assert f'id="{BULK_BAR_ID}"' in text and f'id="{BULK_PLAN_ID}"' in text
     assert JOBS_SELECTED_TEXT in text and DELETE_SELECTED_LABEL in text

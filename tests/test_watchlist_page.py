@@ -474,7 +474,7 @@ async def test_pack_states_render_as_badges(logged_in, watchlist_client):
         )
     )
     text = (await logged_in.get(f"/partials/watchlist/{SHOW_ID}/episodes")).text
-    assert f'href="/#job-job-9">{SEASON_PACK_LABEL}<' in text
+    assert f'href="/jobs#job-job-9">{SEASON_PACK_LABEL}<' in text
     assert f">{RETRYING_PACK_LABEL}<" in text
     assert PACK_NOT_FOUND_TEXT not in text
     watchlist_client.watchlist_episodes = AsyncMock(

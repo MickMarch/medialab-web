@@ -20,8 +20,8 @@ from medialab_web.constants import (
     ETA_UNDER_A_MINUTE_TEXT,
     ETA_UNKNOWN_TEXT,
     FROM_BEGINNING_TEXT,
-    HOME_PATH,
     JOB_ROW_ID_PREFIX,
+    JOBS_PATH,
     MINUTES_PER_HOUR,
     NEVER_TEXT,
     NEW_EPISODES_TEXT,
@@ -126,7 +126,7 @@ def browse_url(item: _Titled) -> str | None:
 
 def job_url(job_id: str) -> str:
     """The jobs page, anchored at the row the jobs table renders for ``job_id``."""
-    return f"{HOME_PATH}#{JOB_ROW_ID_PREFIX}{job_id}"
+    return f"{JOBS_PATH}#{JOB_ROW_ID_PREFIX}{job_id}"
 
 
 def short_id(job_id: str) -> str:
