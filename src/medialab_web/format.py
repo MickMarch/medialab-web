@@ -1,5 +1,6 @@
 """Presentation helpers used by the templates."""
 
+import re
 from datetime import date, datetime
 from typing import Protocol
 
@@ -9,6 +10,8 @@ from medialab_contracts import (
     Episode,
     FollowStart,
     FollowStartMode,
+    LibraryFile,
+    LibrarySelection,
     MediaType,
     PosterSize,
     poster_url,
@@ -22,6 +25,7 @@ from medialab_web.constants import (
     FROM_BEGINNING_TEXT,
     JOB_ROW_ID_PREFIX,
     JOBS_PATH,
+    LIBRARY_ROW_ID_PREFIX,
     MINUTES_PER_HOUR,
     NEVER_TEXT,
     NEW_EPISODES_TEXT,
@@ -33,6 +37,7 @@ from medialab_web.constants import (
     SECONDS_PER_MINUTE,
     SHORT_ID_LENGTH,
     SHOWS_PATH,
+    SORT_IGNORED_ARTICLES,
     STATUS_DONE,
     TITLES_PATH,
     YOUTUBE_THUMBNAIL_URL_TEMPLATE,
@@ -166,8 +171,9 @@ def episode_code(episode: Episode) -> str:
     return f"{code}{RELEASE_CODE_SEPARATOR}{scope_code(release_season, release_episode)}"
 
 
-def scope_code(season: int, episode: int) -> str:
-    return f"S{season:02d}E{episode:02d}"
+def scope_code(season: int, episode: int | None) -> str:
+    """``S01E02``, or ``S01`` for a whole season."""
+    return f"S{season:02d}" + ("" if episode is None else f"E{episode:02d}")
 
 
 def follow_start_text(start: FollowStart) -> str:
@@ -226,3 +232,35 @@ def long_date(iso: str) -> str:
     except ValueError:
         return iso
     return f"{day:%B} {day.day}, {day.year}"
+
+
+def sort_title(title: str) -> str:
+    """As a shelf orders it: case and a leading article do not count."""
+    lowered = title.casefold()
+    article = next((a for a in SORT_IGNORED_ARTICLES if lowered.startswith(a)), "")
+    return lowered[len(article) :]
+
+
+def file_code(file: LibraryFile) -> str:
+    """``S01E02``, or ``S01E02-E03`` for a file that holds both."""
+    code = scope_code(file.season or 0, file.episode)
+    if file.episode is None or (file.episode_end or 0) <= file.episode:
+        return code
+    return f"{code}-E{file.episode_end:02d}"
+
+
+def file_name(host_path: str) -> str:
+    """The last part of a path as Windows or Linux writes it."""
+    return re.split(r"[\\/]", host_path)[-1]
+
+
+def library_row_id(item_id: str, season: int | None = None, episode: int | None = None) -> str:
+    """The element of a title, one of its seasons, or one episode."""
+    scope = "" if season is None else f"-{scope_code(season, episode)}"
+    return f"{LIBRARY_ROW_ID_PREFIX}{item_id}{scope}"
+
+
+def selection_name(title: str, selection: LibrarySelection) -> str:
+    if selection.season is None:
+        return title if selection.path is None else file_name(selection.path)
+    return f"{title} {scope_code(selection.season, selection.episode)}"

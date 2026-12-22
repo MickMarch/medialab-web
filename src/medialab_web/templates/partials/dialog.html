@@ -1,6 +1,8 @@
 {#- The outcome of an action, opened over the page so it is seen wherever the
     action was taken. ``title`` always; ``message``, ``release_name``,
     ``failures`` (bulk results with their reasons) and ``job`` when they apply.
+    ``removed_id`` takes an element off the page.
+    ``library_row`` re-renders a library title, open at what was changed.
     ``clear_stage`` empties the torrent step and ``table`` re-renders the jobs
     table, both out of band. -#}
 <dialog class="card" aria-labelledby="dialog-title" hx-on::load="this.showModal()" onclose="refocusPressed()">
@@ -16,5 +18,7 @@
     <button class="primary" autofocus>{{ dialog_dismiss_label }}</button>
   </form>
 </dialog>
+{% if removed_id %}<div id="{{ removed_id }}" hx-swap-oob="delete"></div>{% endif %}
+{% if library_row %}{% with title = library_row.title, seasons = library_row.seasons, versions = library_row.versions, open_season = library_row.open_season %}{% include "partials/library_row.html" %}{% endwith %}{% endif %}
 {% if clear_stage %}<div id="stage" hx-swap-oob="innerHTML"></div>{% endif %}
 {% if table %}{% with jobs = table.jobs, status_filter = table.status_filter, retryable = table.retryable, refresh_seconds = table.refresh_seconds, oob = true %}{% include "partials/jobs_table.html" %}{% endwith %}{% endif %}

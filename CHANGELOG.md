@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A Library page lists every movie and show in Jellyfin with its quality, size and date added, and deletes a title, a season or an episode after showing every file (MickMarch/medialab#187).
+
 ## [0.31.0] - 2026-12-22
 
 ### Added

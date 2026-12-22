@@ -1,0 +1,21 @@
+{#- Every file that would go, and the button that deletes them. -#}
+<dialog class="card" aria-labelledby="dialog-title" hx-on::load="this.showModal()" onclose="refocusPressed()">
+  <h2 id="dialog-title" class="release-name">{{ title }}</h2>
+  <p>{{ plan.files | length }} file{{ "" if plan.files | length == 1 else "s" }}, {{ plan.size_bytes | format_size }}{% if plan.torrent %}, and its torrent{% endif %}. <strong>This cannot be undone.</strong></p>
+  <ul class="library-files" tabindex="0" aria-label="Files">{% for file in plan.files %}<li>{{ file | breakable }}</li>{% endfor %}</ul>
+  <form hx-post="{{ library_delete_path }}" hx-target="#{{ dialog_slot_id }}" hx-disabled-elt="find .danger">
+    <input type="hidden" name="item_id" value="{{ plan.item_id }}">
+    <input type="hidden" name="fingerprint" value="{{ plan.fingerprint }}">
+    {% if plan.season is not none %}<input type="hidden" name="season" value="{{ plan.season }}">{% endif %}
+    {% if plan.episode is not none %}<input type="hidden" name="episode" value="{{ plan.episode }}">{% endif %}
+    {% if plan.path is not none %}<input type="hidden" name="path" value="{{ plan.path }}">{% endif %}
+    {% if plan.following %}
+    {% if plan.season is none %}<label class="check"><input type="checkbox" name="stop_following" value="true"> Also stop following this show</label>{% endif %}
+    <p class="muted">Following will not download what you delete again.</p>
+    {% endif %}
+    <div class="dialog-actions">
+      <button type="button" autofocus onclick="this.closest('dialog').close()">{{ cancel_label }}</button>
+      <button class="danger">Delete</button>
+    </div>
+  </form>
+</dialog>

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Library - {% endblock %}
+{% block nav %}{% include "partials/nav.html" %}{% endblock %}
+{% block content %}
+{%- macro link(kind, order) -%}{{ library_path }}?sort={{ order.value }}{% if kind %}&media_type={{ kind.value }}{% endif %}{%- endmacro -%}
+<section class="toolbar">
+  <div class="toggle" role="group" aria-label="Media type">
+    {% for kind, label in library_kinds %}
+    <a href="{{ link(kind, sort) }}" class="{{ 'active' if kind == media_type else '' }}"{% if kind == media_type %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </div>
+  <form action="{{ library_path }}" onchange="this.submit()">
+    {% if media_type %}<input type="hidden" name="media_type" value="{{ media_type.value }}">{% endif %}
+    <label>Sort
+      <select name="sort">
+        {% for order, label in library_sort_labels.items() %}<option value="{{ order.value }}"{% if order == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+  </form>
+  <input type="search" class="library-filter" placeholder="Filter by name" aria-label="Filter by name"
+         oninput="filterLibrary(this.value)" autocomplete="off">
+</section>
+{% if titles is none %}
+<p class="error">Could not load the library. Jellyfin or the gateway is not reachable.</p>
+{% elif not titles %}
+<p class="muted">Jellyfin has nothing here yet.</p>
+{% else %}
+<p class="muted">{{ titles | length }} title{{ "" if titles | length == 1 else "s" }}, {{ titles | sum(attribute="size_bytes") | format_size }}</p>
+<div class="title-list" id="library-list">
+  {% for title in titles %}{% include "partials/library_row.html" %}{% endfor %}
+</div>
+<p class="muted" id="library-none" hidden>No title has that name.</p>
+<script>
+  function filterLibrary(text) {
+    var wanted = text.trim().toLowerCase(), shown = 0;
+    document.querySelectorAll("#library-list > details").forEach(function (row) {
+      row.hidden = !row.dataset.name.includes(wanted);
+      if (!row.hidden) { shown += 1; }
+    });
+    document.getElementById("library-none").hidden = shown > 0;
+  }
+  // The browser may refill the box when coming back to the page.
+  addEventListener("pageshow", function () { filterLibrary(document.querySelector(".library-filter").value); });
+</script>
+{% endif %}
+{% endblock %}
