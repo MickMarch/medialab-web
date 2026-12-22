@@ -12,6 +12,7 @@ from medialab_contracts import (
     FollowStartMode,
     ImageSize,
     MediaType,
+    NoticeState,
     SeasonFollowMode,
     SubmissionState,
     WatchlistKind,
@@ -69,9 +70,16 @@ from medialab_web.constants import (
     MANIFEST_PATH,
     MEDIA_KIND_LABELS,
     MEDIA_TYPE_LABELS,
+    MESSAGES_PARTIAL_PATH,
+    MESSAGES_REFRESH_SECONDS,
+    MESSAGES_SECTION_ID,
     MINUTES_PER_HOUR,
     NAV_LINKS,
     NEVER_TEXT,
+    NOTICE_DETAIL_TEXT,
+    NOTICE_STATE_CLASSES,
+    NOTICE_STATE_LABELS,
+    NOTICE_WARNING_TEXT,
     NUMBERING_CHOICE_AUTO,
     NUMBERING_CHOICE_TMDB,
     NUMBERING_GROUP_PREFIX,
@@ -85,6 +93,7 @@ from medialab_web.constants import (
     QUEUED_LABEL,
     READ_LESS_LABEL,
     READ_MORE_LABEL,
+    RECIPIENT_TAIL_LENGTH,
     REDO_LABEL,
     REDO_NOTICE,
     RESUME_LABEL,
@@ -104,6 +113,7 @@ from medialab_web.constants import (
     SEE_ALL_CREW_LABEL,
     SELECT_LABEL,
     SELECT_MODE_CLASS,
+    SETTINGS_PATH,
     STATUS_DISMISSED,
     STATUS_DONE,
     SUBMITTED_LABEL,
@@ -289,6 +299,16 @@ templates.env.globals["see_all_crew_label"] = SEE_ALL_CREW_LABEL
 templates.env.globals["appearance_path"] = APPEARANCE_PATH
 templates.env.globals["theme_labels"] = THEME_LABELS
 templates.env.globals["theme_mode_labels"] = THEME_MODE_LABELS
+templates.env.globals["settings_path"] = SETTINGS_PATH
+templates.env.globals["messages_path"] = MESSAGES_PARTIAL_PATH
+templates.env.globals["messages_section_id"] = MESSAGES_SECTION_ID
+templates.env.globals["messages_refresh_seconds"] = MESSAGES_REFRESH_SECONDS
+templates.env.globals["recipient_tail_length"] = RECIPIENT_TAIL_LENGTH
+templates.env.globals["notice_state"] = NoticeState
+templates.env.globals["notice_state_labels"] = NOTICE_STATE_LABELS
+templates.env.globals["notice_state_classes"] = NOTICE_STATE_CLASSES
+templates.env.globals["notice_detail_text"] = NOTICE_DETAIL_TEXT
+templates.env.globals["notice_warning_text"] = NOTICE_WARNING_TEXT
 templates.env.globals["minutes_per_hour"] = MINUTES_PER_HOUR
 
 

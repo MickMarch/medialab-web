@@ -41,7 +41,8 @@ src/medialab_web/
 │                   and bulk dismiss),
 │                   search (/search, tmdb/scope/torrents partials, /downloads, the progress
 │                   partial the searching bar polls while a search runs),
-│                   settings (/settings page, save and reset rows), system (/health),
+│                   settings (/settings page, save and reset rows), messages (the Discord
+│                   messages section of Settings: states, send again, send test), system (/health),
 │                   discover (/discover grid and detail partial),
 │                   watchlist (/watchlist tabs, /wishlist redirect, save and unsave, the
 │                   follow picker and follow, pause/resume/check/unfollow, episodes and retry,

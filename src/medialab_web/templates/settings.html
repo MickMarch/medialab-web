@@ -28,6 +28,10 @@
     }
   </script>
 </section>
+<section class="card settings" id="{{ messages_section_id }}">
+  <h2>Discord messages</h2>
+  <div id="{{ messages_section_id }}-list" hx-get="{{ messages_path }}" hx-trigger="load" hx-swap="innerHTML"><p class="muted">Loading messages.</p></div>
+</section>
 <p class="muted">Each row applies on its own, without a restart, at the moment named under it. Reset returns a row to its <code>.env</code> value.</p>
 {% if services is none %}
 <p class="error">Could not load settings from the gateway.</p>

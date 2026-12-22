@@ -1,4 +1,4 @@
-from medialab_contracts import CredentialState
+from medialab_contracts import CredentialState, NoticeWarning
 from pydantic import BaseModel
 
 
@@ -20,6 +20,8 @@ class HealthResponse(BaseModel):
     vpn_interface_bound: bool = False
     credentials: dict[str, CredentialState] = {}
     """Per-credential health across the stack; only ``invalid`` needs a human."""
+    notice_warnings: list[NoticeWarning] = []
+    """Why media-ready Discord messages need a look."""
 
 
 class DiskUsageResponse(BaseModel):

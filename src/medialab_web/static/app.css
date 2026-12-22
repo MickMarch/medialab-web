@@ -30,7 +30,8 @@ td.release code { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere
 .badge.bad { background: var(--bad); color: var(--on-bad); }
 .banner { margin: 0 1rem; padding: .6rem 1rem; border-radius: .5rem; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; }
 .banner.bad { background: var(--bad); color: var(--on-bad); }
-.banner.bad .muted, .banner.bad code { color: inherit; }
+.banner.bad .muted, .banner.bad code, .banner.bad a { color: inherit; }
+.banner + .banner { margin-top: .5rem; }
 tr.status-done .badge { background: var(--ok); color: var(--on-ok); }
 tr.status-failed .badge, tr.status-needs_attention .badge { background: var(--bad); color: var(--on-bad); }
 tr.status-deleted, tr.status-dismissed { opacity: .55; }
@@ -59,6 +60,11 @@ nav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
 .notice.card { margin-bottom: .75rem; }
 .tools { margin: -.5rem 0 1rem; font-size: .85rem; }
 section.settings { margin-bottom: 1rem; }
+.messages li { display: flex; gap: .75rem; align-items: baseline; padding: .6rem 0; border-top: 1px solid var(--line); }
+.messages li p { margin: 0 0 .25rem; overflow-wrap: anywhere; }
+ul.messages { margin-top: 1rem; max-height: 28rem; overflow-y: auto; }
+.messages .badge { min-width: 4.2rem; text-align: center; }
+.message-text { white-space: pre-line; }
 table.settings { width: 100%; border-collapse: collapse; }
 table.settings td { padding: .6rem .4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 .setting-name p { margin: .25rem 0 0; font-size: .85rem; }

@@ -17,6 +17,7 @@ from medialab_web.rendering import STATIC_DIR, STATIC_PATH, render
 from medialab_web.routes import (
     discover,
     jobs,
+    messages,
     pages,
     people,
     search,
@@ -68,6 +69,7 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
     app.include_router(jobs.router)
     app.include_router(search.router)
     app.include_router(settings.router)
+    app.include_router(messages.router)
     app.include_router(discover.router)
     app.include_router(shows.router)
     app.include_router(people.router)

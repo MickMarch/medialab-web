@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Settings lists every media-ready Discord message as waiting, sent or failed with the reason, with Send again and Send test message. The warning banner shows when one was refused, is overdue, or the bot has gone quiet (MickMarch/medialab#206).
+
 ## [0.30.0] - 2026-12-22
 
 ### Added
