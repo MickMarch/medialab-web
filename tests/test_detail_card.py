@@ -14,7 +14,7 @@ SLOT_TARGET = f'hx-target="closest .{DOWNLOAD_SLOT_CLASS}"'
 NEXT_SLOT_TARGET = f'hx-target="next .{DOWNLOAD_SLOT_CLASS}"'
 PREVIOUS_SEARCHING = f'hx-indicator="previous .{SEARCHING_CLASS}"'
 NEXT_SEARCHING = f'hx-indicator="next .{SEARCHING_CLASS}"'
-IN_PLACE = 'hx-target="closest .poster-card" hx-swap="afterend"'
+IN_PLACE = 'hx-target="closest .title-row" hx-swap="afterend"'
 MOVIE_SCOPE = {"tmdb_id": 1, "title": "Dune", "year": "2021", "media_type": "movie"}
 SHOW_SCOPE = {"tmdb_id": 2, "title": "Lost", "year": "2004", "media_type": "show", "season": 1}
 
@@ -23,10 +23,10 @@ def _empty_torrents() -> AsyncMock:
     return AsyncMock(return_value=TorrentSearchResponse(status="success", message="", data={}))
 
 
-# --- search results are posters that open the shared card ---
+# --- search results are rows that open the shared card ---
 
 
-async def test_search_results_are_posters_opening_the_detail_card(logged_in, mock_client):
+async def test_search_results_are_rows_opening_the_detail_card(logged_in, mock_client):
     mock_client.search_tmdb = AsyncMock(
         return_value=_tmdb(_result(), _result(tmdb_id=2, title="Lost", media_type="tv"))
     )

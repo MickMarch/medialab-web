@@ -1,0 +1,25 @@
+{#- title_row(item, note="", query=""): one title in a .title-list, the same
+    row on Search, Discover and a person's page. A plain click opens the detail
+    card in place under the row; the link itself is the title's page, so a
+    modified click is kept from htmx and opens a tab as usual. ``query`` is the
+    text typed on Search, carried on to the torrent search. -#}
+{% macro title_row(item, note="", query="") -%}
+{% set src = item.poster_path | poster_url %}
+{% set kind = item.watchlist_kind if item.on_watchlist else none %}
+{% set vals = dict(item | card_vals, query=query) if query else item | card_vals %}
+<article class="title-row">
+  <a href="{{ item | title_url }}" hx-get="/partials/discover/detail" hx-vals='{{ vals | tojson }}'
+     hx-target="closest .title-row" hx-swap="afterend"
+     onclick="if (event.ctrlKey || event.metaKey || event.shiftKey) event.stopImmediatePropagation()">
+    <span class="row-poster">{% if src %}<img src="{{ src }}" alt="" loading="lazy">{% endif %}</span>
+    <span class="person-text">
+      <span class="person-name">{{ item.title }}</span>
+      <span class="person-role"><span class="media-kind">{{ media_kind_labels[item.media_type] }}</span>{% for part in [item.year, note] | select %} · {{ part }}{% endfor %}</span>
+    </span>
+    {% if item.in_library or kind %}<span class="row-badges">
+      {%- if item.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
+      {%- if kind %}<span class="badge {{ kind.value }}">{{ watchlist_kind_labels[kind] }}</span>{% endif -%}
+    </span>{% endif %}
+  </a>
+</article>
+{%- endmacro %}

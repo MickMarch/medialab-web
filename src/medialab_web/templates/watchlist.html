@@ -30,7 +30,7 @@
 {% else %}
 <div class="posters">
   {% for item in cards %}
-  {% call poster_card(item, show_kind=false, browse_href=item | browse_url) %}
+  {% call poster_card(item, browse_href=item | browse_url) %}
   {% include "partials/download_button.html" %}
   {% if item.media_type == media_type_show %}
   <button hx-get="{{ follow_partial_path }}" hx-vals='{{ dict(item | card_vals, view=view_page) | tojson }}'

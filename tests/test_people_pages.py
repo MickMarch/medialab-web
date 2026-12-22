@@ -202,6 +202,12 @@ async def test_cast_row_shows_top_billed_with_characters(logged_in, people_clien
     assert image_url("/p1.jpg", ImageSize.PROFILE) in text
 
 
+async def test_cast_row_glides_to_a_column_without_css_snapping(logged_in, people_client):
+    page = (await logged_in.get("/search")).text
+    assert 'addEventListener("scrollend"' in page and 'matches(".cast-row")' in page
+    assert "scroll-snap" not in (await logged_in.get("/static/app.css")).text
+
+
 async def test_cast_row_is_empty_when_the_title_fails(logged_in, people_client):
     people_client.title_detail.return_value = None
     response = await logged_in.get(f"/partials/titles/movie/{MOVIE_ID}/cast")
@@ -329,8 +335,8 @@ async def test_person_credits_show_watchlist_badge(logged_in, people_client):
 
 async def test_person_credits_are_rows_with_the_role(logged_in, people_client):
     text = (await logged_in.get(f"/people/{PERSON_ID}")).text
-    assert text.count('class="credit-row"') == 2
-    assert 'hx-target="closest .credit-row"' in text
+    assert text.count('class="title-row"') == 2
+    assert 'hx-target="closest .title-row"' in text
 
 
 async def test_sign_out_is_on_the_settings_page_only(logged_in, people_client):
