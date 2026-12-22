@@ -2,6 +2,7 @@ from unittest.mock import AsyncMock
 
 from medialab_contracts import MediaType, PosterSize, poster_url
 
+from medialab_web.config import AppConfig
 from medialab_web.constants import (
     DIALOG_DISMISS_LABEL,
     DIALOG_SLOT_ID,
@@ -523,3 +524,15 @@ async def test_unmarked_results_are_not_folded(logged_in, mock_client):
 
 async def test_every_page_has_the_dialog_slot(logged_in, mock_client):
     assert f'id="{DIALOG_SLOT_ID}"' in (await logged_in.get("/search")).text
+
+
+async def test_the_cap_keeps_the_best_seeded_pack(logged_in, mock_client):
+    limit = AppConfig(_env_file=None).torrent_results_per_resolution
+    episodes = [
+        _torrent(f"Episode{number:02}").model_copy(update={"seeders": 9})
+        for number in range(limit + 1)
+    ]
+    pack = _torrent("SeasonsPack").model_copy(update={"seeders": 500})
+    text = await _boiling_point(logged_in, mock_client, *episodes, pack)
+    assert "SeasonsPack" in text and "Episode00" in text
+    assert text.count('hx-post="/downloads"') == limit

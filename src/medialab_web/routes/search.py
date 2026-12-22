@@ -183,12 +183,21 @@ def _top_per_resolution(
     groups: dict[str, list[TorrentResult]], per_resolution: int, *, matching: bool
 ) -> list[tuple[str, list[TorrentResult]]]:
     """The first results per resolution, in the downloader's order: those for
-    the picked title, or with ``matching`` off, those for another one."""
+    the picked title, or with ``matching`` off, those for another one. The
+    best-seeded one always shows, as a pack can rank below every episode."""
     picked = [
         (resolution, [r for r in results if (r.title_match is not False) is matching])
         for resolution, results in groups.items()
     ]
-    return [(resolution, results[:per_resolution]) for resolution, results in picked if results]
+    return [
+        (resolution, _cap(results, per_resolution)) for resolution, results in picked if results
+    ]
+
+
+def _cap(results: list[TorrentResult], limit: int) -> list[TorrentResult]:
+    shown = results[:limit]
+    best = max(results, key=lambda result: result.seeders)
+    return shown if best in shown else [*shown[:-1], best]
 
 
 @router.get("/partials/search/torrents", response_class=HTMLResponse)
