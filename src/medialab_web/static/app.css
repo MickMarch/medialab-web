@@ -247,8 +247,10 @@ summary.button:hover { border-color: var(--accent); }
 
 /* Title and person pages, cast row, people search */
 /* People: one badge everywhere. The name and role stay on one line each. */
-:root { --face: 38px; --badge-width: 200px; --control-height: 44px; --emboss: inset 0 1px 0 color-mix(in srgb, var(--fg) 12%, transparent), 0 1px 2px color-mix(in srgb, black 25%, transparent); }
+:root { --face: 38px; --badge-width: 216px; --control-height: 44px; --emboss: inset 0 1px 0 color-mix(in srgb, var(--fg) 12%, transparent), 0 1px 2px color-mix(in srgb, black 25%, transparent); }
 .cast-row { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; grid-auto-columns: var(--badge-width); gap: .5rem; overflow-x: auto; padding: .15rem .1rem .6rem; scroll-snap-type: x proximity; }
+/* On a page the strip runs to the screen edge, so a cut-off badge hints at more. */
+.page-section .cast-row { margin: 0 -1rem; padding-inline: 1rem; scroll-padding: 1rem; }
 .person-chip { display: flex; align-items: center; gap: .55rem; min-width: 0; min-height: 54px; padding: .4rem .6rem .4rem .45rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: var(--emboss); color: var(--fg); text-decoration: none; scroll-snap-align: start; }
 .detail .person-chip { background: var(--bg); }
 .person-chip:hover { border-color: var(--accent); }
@@ -275,8 +277,12 @@ h1 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 .25rem; text-wrap: balance
 .title-text p { margin: .15rem 0 0; font-size: .9rem; }
 .title-actions, .title-about { grid-column: 1 / -1; }
 .title-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
-.title-actions > button, .title-actions .watchlist-actions, .title-actions .watchlist-actions > button { flex: 1; min-height: var(--control-height); }
-.title-actions > button.primary, .title-actions .watchlist-actions:has(.follow-picker) { flex: 1 0 100%; }
+/* The watchlist buttons join the same row as the others. */
+.title-actions .watchlist-actions { display: contents; }
+.title-actions button { flex: 1 1 40%; min-height: var(--control-height); }
+.title-actions > button.primary, .title-actions .follow-picker { flex: 1 0 100%; }
+.title-actions .follow-picker button { flex: 0 0 auto; }
+.title-actions button { border-radius: 10px; }
 .title-actions > button.primary { font-weight: 600; }
 .title-actions .browse { color: var(--accent); padding: .6rem .25rem; }
 .title-about { max-width: 66ch; font-size: 1rem; }
@@ -325,13 +331,16 @@ h3.department { font-size: .85rem; color: var(--muted); margin: 1rem 0 0; }
   .on-backdrop .title-poster { margin-top: -130px; }
   .title-actions, .title-about { grid-column: 2; }
   .no-poster .title-actions, .no-poster .title-about { grid-column: 1; }
-  .title-actions > button, .title-actions > button.primary, .title-actions .watchlist-actions { flex: 0 0 auto; }
+  .title-actions button, .title-actions > button.primary { flex: 0 0 auto; }
   .title-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.5rem; }
   .person-photo { width: 150px; }
   .credit-controls .chips, .credit-controls select { flex: 0 0 auto; }
 }
 /* One row of navigation on a phone; it scrolls if it must. */
 @media (max-width: 700px) {
+  .searchbar { flex-wrap: wrap; }
+  .searchbar .chips { flex: 1 0 100%; }
+  .searchbar input[type="search"], .searchbar input[type="text"] { min-width: 0; }
   header.top { padding: 0 .5rem; }
   header.top:has(nav) .brand { display: none; }
   header.top nav { flex-wrap: nowrap; gap: 0; overflow-x: auto; }
