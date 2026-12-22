@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-22
+
 ### Changed
 
 - Search and Discover list titles one per line, in the same rows as a person's movies and shows, and every title says whether it is a movie or a show (MickMarch/medialab#203).
