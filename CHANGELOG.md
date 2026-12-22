@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-22
+
 ### Added
 
 - Search has Movies and Shows beside Titles and People; picking one searches again right away (MickMarch/medialab#204).
