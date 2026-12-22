@@ -21,6 +21,7 @@ from medialab_web.constants import (
     FOLLOWING_LABEL,
     IGNORED_LABEL,
     IN_LIBRARY_LABEL,
+    MEDIA_KIND_LABELS,
     OPEN_PAGE_LABEL,
     QUEUED_LABEL,
     RETRY_LABEL,
@@ -256,6 +257,9 @@ async def test_browse_link_on_watchlist_show_cards(logged_in, mock_client):
         )
     )
     text = (await logged_in.get("/watchlist")).text
+    for label in MEDIA_KIND_LABELS.values():
+        assert text.count(f'class="media-kind">{label}<') == 1
+    assert text.count('hx-target="closest .poster-card" hx-swap="delete"') == 2
     assert text.count(BROWSE_LABEL) == 1
     assert f'href="{SHOW_PATH}"' in text
 

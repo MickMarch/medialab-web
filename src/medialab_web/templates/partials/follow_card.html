@@ -7,6 +7,7 @@
   <div class="follow-body">
     <h3>{{ item.title }}{% if item.year %} <span class="muted">({{ item.year }})</span>{% endif %}</h3>
     <p class="muted">
+      <span class="media-kind">{{ media_kind_labels[item.media_type] }}</span>
       <span class="badge following">{{ following_label }}</span>
       {% if item.follow and item.follow.paused %}<span class="badge paused">{{ paused_label }}</span>{% endif %}
       {% if item.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}

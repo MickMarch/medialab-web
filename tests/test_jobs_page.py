@@ -5,6 +5,7 @@ from medialab_contracts import JobProgress, MediaType
 from medialab_web.constants import (
     JOBS_ACTIVE_REFRESH_SECONDS,
     JOBS_REFRESH_SECONDS,
+    MEDIA_KIND_LABELS,
     REDO_NOTICE,
     SHORT_ID_LENGTH,
 )
@@ -63,6 +64,7 @@ async def test_jobs_table_hides_deleted_by_default(logged_in, mock_client):
 async def test_jobs_table_shows_title_year_release_and_status(logged_in):
     text = (await logged_in.get("/partials/jobs")).text
     assert "Dune (2021)" in text
+    assert f'kind-note">{MEDIA_KIND_LABELS[MediaType.MOVIE]}<' in text
     assert "Dune.<wbr>2021.<wbr>1080p.<wbr>PORTUGUESE.<wbr>DUAL-<wbr>GRP" in text
     assert "FAILED" in text
 
