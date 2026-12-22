@@ -1,0 +1,35 @@
+{#- Context: messages (NoticesResponse or None). Reloads itself while anything
+    is still waiting, so a test message is seen arriving. -#}
+{%- set reload -%}
+hx-get="{{ messages_path }}" hx-trigger="every {{ messages_refresh_seconds }}s" hx-target="#{{ messages_section_id }}-list" hx-swap="innerHTML"
+{%- endset -%}
+{% if messages is none %}
+<p class="error" {{ reload }}>Could not load messages from the gateway. Trying again.</p>
+{% else %}
+{%- set waiting = messages.notices | selectattr("state", "equalto", notice_state.WAITING) | list -%}
+<div{% if waiting %} {{ reload }}{% endif %}>
+  {% for warning in messages.warnings %}<p class="error">{{ notice_warning_text[warning] }}</p>{% endfor %}
+  {% if not messages.recipients %}
+  <p>Nobody gets messages yet. Run <code>/notifications on</code> in Discord to get one when new media is ready.</p>
+  {% else %}
+  <p>{{ messages.recipients }} {{ "person gets" if messages.recipients == 1 else "people get" }} messages. {{ notice_detail_text[messages.detail] }} Change this with <code>media_notice_detail</code> below.</p>
+  <button type="button" hx-post="{{ messages_path }}/test" hx-target="#{{ messages_section_id }}-list" hx-swap="innerHTML">Send test message</button>
+  {% endif %}
+  <ul class="plain messages">
+    {% for m in messages.notices %}
+    <li>
+      <span class="badge {{ notice_state_classes[m.state] }}">{{ notice_state_labels[m.state] }}</span>
+      <div>
+        <p class="message-text">{{ m.content }}</p>
+        <p class="muted">{{ (m.sent_at or m.created_at) | when }} UTC to user ending {{ m.recipient_id[-recipient_tail_length:] }}{% if m.last_error %}. {{ m.last_error }}{% endif %}{% if m.attempts > 1 %}{% if not m.last_error %}.{% endif %} Tried {{ m.attempts }} times.{% endif %}</p>
+        {% if m.state == notice_state.FAILED %}
+        <button type="button" hx-post="{{ messages_path }}/{{ m.id }}/retry" hx-target="#{{ messages_section_id }}-list" hx-swap="innerHTML">Send again</button>
+        <button type="button" class="link" hx-delete="{{ messages_path }}/recipients/{{ m.recipient_id }}" hx-target="#{{ messages_section_id }}-list" hx-swap="innerHTML"
+                hx-confirm="Stop messages for this person? Their undelivered messages are discarded.">Stop messages for this person</button>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}

@@ -12,11 +12,13 @@ from slowapi.middleware import SlowAPIMiddleware
 from medialab_web.auth import LoginRequired, check_startup_config
 from medialab_web.client import OrchestratorClient
 from medialab_web.config import AppConfig, config
+from medialab_web.constants import HX_REDIRECT_HEADER, HX_REQUEST_HEADER
 from medialab_web.limiter import limiter
 from medialab_web.rendering import STATIC_DIR, STATIC_PATH, render
 from medialab_web.routes import (
     discover,
     jobs,
+    messages,
     pages,
     people,
     search,
@@ -50,7 +52,10 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
     app.add_middleware(SlowAPIMiddleware)
 
     @app.exception_handler(LoginRequired)
-    async def _redirect_to_login(request: Request, exc: LoginRequired) -> RedirectResponse:
+    async def _redirect_to_login(request: Request, exc: LoginRequired) -> Response:
+        if HX_REQUEST_HEADER in request.headers:
+            # A plain redirect would put the login page inside a piece of this one.
+            return Response(headers={HX_REDIRECT_HEADER: exc.location})
         return RedirectResponse(exc.location, status_code=exc.status_code)
 
     @app.exception_handler(RateLimitExceeded)
@@ -68,6 +73,7 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
     app.include_router(jobs.router)
     app.include_router(search.router)
     app.include_router(settings.router)
+    app.include_router(messages.router)
     app.include_router(discover.router)
     app.include_router(shows.router)
     app.include_router(people.router)

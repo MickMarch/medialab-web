@@ -137,6 +137,21 @@ class _BaseClient:
             logger.error("DELETE %s returned non-JSON response", path)
             return None
 
+    async def _post_no_content(self, path: str) -> bool:
+        """POST without a body that expects 204; True on success."""
+        try:
+            response = await self._http.post(path)
+        except httpx.TimeoutException:
+            logger.warning("POST %s timed out", path)
+            return False
+        except (httpx.ConnectError, httpx.HTTPError):
+            logger.warning("POST %s failed with network error", path)
+            return False
+        if response.status_code != httpx.codes.NO_CONTENT:
+            logger.warning("POST %s returned %d", path, response.status_code)
+            return False
+        return True
+
     async def _delete_no_content(self, path: str) -> bool:
         """DELETE that answers 204; True on success."""
         try:

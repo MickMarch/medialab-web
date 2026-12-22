@@ -11,6 +11,9 @@ from medialab_contracts import (
     PICK_RESOLUTIONS,
     FollowStartMode,
     MediaType,
+    NoticeDetail,
+    NoticeState,
+    NoticeWarning,
     WatchlistKind,
 )
 
@@ -282,6 +285,38 @@ THEME_MODE_LABELS = {
     ThemeMode.LIGHT: "Light",
     ThemeMode.DARK: "Dark",
 }
+
+MESSAGES_PARTIAL_PATH = "/partials/messages"
+MESSAGES_TEST_PATH = MESSAGES_PARTIAL_PATH + "/test"
+MESSAGE_RETRY_PATH = MESSAGES_PARTIAL_PATH + "/{notice_id}/retry"
+MESSAGE_RECIPIENT_PATH = MESSAGES_PARTIAL_PATH + "/recipients/{recipient_id}"
+MESSAGES_SECTION_ID = "messages"
+MESSAGES_REFRESH_SECONDS = 5
+"""How often the list reloads while a message is still waiting."""
+RECIPIENT_TAIL_LENGTH = 4
+NOTICE_STATE_LABELS = {
+    NoticeState.WAITING: "Waiting",
+    NoticeState.SENT: "Sent",
+    NoticeState.FAILED: "Failed",
+}
+NOTICE_STATE_CLASSES = {
+    NoticeState.WAITING: "",
+    NoticeState.SENT: "ok",
+    NoticeState.FAILED: "bad",
+}
+NOTICE_DETAIL_TEXT = {
+    NoticeDetail.OFF: "Messages are off. Anything already waiting is kept until they are on again.",
+    NoticeDetail.DISCREET: "Messages say that new media is ready, without naming it.",
+    NoticeDetail.FULL: "Messages name the movie or episode.",
+}
+NOTICE_WARNING_TEXT = {
+    NoticeWarning.FAILED: "A Discord message was refused.",
+    NoticeWarning.OVERDUE: "A Discord message has not arrived for a long time.",
+    NoticeWarning.BOT_SILENT: "The Discord bot is not collecting messages; it may be stopped.",
+}
+GATEWAY_DOWN_TEXT = "The gateway is not answering, so problems cannot be checked right now."
+HX_REQUEST_HEADER = "HX-Request"
+HX_REDIRECT_HEADER = "HX-Redirect"
 
 
 class StartPage(StrEnum):

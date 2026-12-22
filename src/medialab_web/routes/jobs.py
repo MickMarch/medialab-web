@@ -103,7 +103,8 @@ async def jobs_table(
 async def credentials_banner(
     request: Request, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
-    """Every credential the gateway reports as invalid, with how to fix it; empty when none."""
+    """Every credential the gateway reports as invalid, with how to fix it, and
+    why Discord messages need a look; empty when all is well."""
     health = await client.health()
     invalid = [
         {
@@ -115,7 +116,15 @@ async def credentials_banner(
         for name, state in (health.credentials.items() if health else [])
         if state.status.value == CREDENTIAL_INVALID_STATUS
     ]
-    return render(request, "partials/credentials_banner.html", {"invalid": invalid})
+    return render(
+        request,
+        "partials/credentials_banner.html",
+        {
+            "invalid": invalid,
+            "notice_warnings": health.notice_warnings if health else [],
+            "gateway_down": health is None,
+        },
+    )
 
 
 @router.get("/partials/storage", response_class=HTMLResponse)
