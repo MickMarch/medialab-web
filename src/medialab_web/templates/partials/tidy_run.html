@@ -1,6 +1,5 @@
 {#- The last run: how far it is while it runs, and what can be done after. -#}
-  {% set verb = "Undone" if run.undoing else "Renamed" %}
-  <h2>{% if run.running %}{{ "Undoing" if run.undoing else "Renaming" }}{% elif run.stopped or can_continue %}The last run stopped{% else %}The last run is done{% endif %}</h2>
+  <h2>{% if run.running %}{{ "Undoing" if run.undoing else "Renaming" }}{% elif run.stopped or can_continue %}The last run stopped{% else %}The last run is {{ "undone" if run.undoing else "done" }}{% endif %}</h2>
   <p>{{ finished }} of {{ run.titles | length }} title{{ "" if run.titles | length == 1 else "s" }} handled.</p>
   {% if run.running %}
   <progress max="{{ run.titles | length }}" value="{{ finished }}" aria-label="Titles handled"></progress>
