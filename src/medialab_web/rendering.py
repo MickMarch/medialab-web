@@ -101,6 +101,7 @@ from medialab_web.constants import (
     NUMBERING_CHOICE_AUTO,
     NUMBERING_CHOICE_TMDB,
     NUMBERING_GROUP_PREFIX,
+    OFFER_REPLACES_TEXT,
     OFFICIAL_LABEL,
     OPEN_PAGE_LABEL,
     OPTIONS_LABEL,
@@ -233,6 +234,7 @@ templates.env.globals["start_all_path"] = START_ALL_PARTIAL_PATH
 templates.env.globals["movie_quality_labels"] = MOVIE_QUALITY_LABELS
 templates.env.globals["movie_quality_hints"] = MOVIE_QUALITY_HINTS
 templates.env.globals["stage_stopped"] = MovieStage.STOPPED
+templates.env.globals["offer_replaces_text"] = OFFER_REPLACES_TEXT
 templates.env.globals["existing_copy"] = ExistingCopy
 templates.env.globals["downloads_path"] = DOWNLOADS_PATH
 templates.env.globals["best_download_path"] = BEST_DOWNLOAD_PATH

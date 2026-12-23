@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from unittest.mock import AsyncMock
 
 import pytest
@@ -603,3 +603,40 @@ async def test_follow_defaults_to_auto_numbering_without_audio_preference(
     body = watchlist_client.follow_show.await_args.args[1]
     assert body.numbering.value == "auto" and body.episode_group_id is None
     assert body.prefer_multi_audio is False
+
+
+@pytest.mark.parametrize("is_movie", [True, False])
+async def test_a_failed_start_keeps_a_title_that_was_on_already(
+    logged_in, watchlist_client, is_movie
+):
+    listed = _movie() if is_movie else _following()
+    watchlist_client.add_to_watchlist = AsyncMock(return_value=listed)
+    watchlist_client.follow_movie = AsyncMock(return_value=None)
+    watchlist_client.follow_show = AsyncMock(return_value=None)
+    form = MOVIE_FORM if is_movie else {**SHOW_FORM, "mode": "new_only"}
+    assert (await logged_in.put(FOLLOW_PATH, data=form)).status_code == 502
+    watchlist_client.remove_from_watchlist.assert_not_awaited()
+
+
+@pytest.mark.parametrize("answer", [None, WatchlistResponse(items=[])])
+async def test_options_that_cannot_be_read_are_not_shown_as_defaults(
+    logged_in, watchlist_client, answer
+):
+    watchlist_client.list_watchlist = AsyncMock(return_value=answer)
+    params = MOVIE_FORM | {"on_watchlist": "true", "watchlist_kind": "following", "view": "card"}
+    assert (await logged_in.get(FOLLOW_PATH, params=params)).status_code == 502
+
+
+async def test_stopping_from_a_card_asks_first(logged_in, watchlist_client):
+    watchlist_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[_movie()]))
+    text = (await logged_in.get("/watchlist")).text
+    assert 'hx-confirm="Stop the automatic download of ' in text
+
+
+async def test_cam_until_then_names_the_cinema_date_before_it(logged_in, watchlist_client):
+    movie = _movie(quality=MovieQuality.CAM_FIRST)
+    movie.movie.stage = MovieStage.WAITING
+    movie.movie.last_checked_at = datetime(2026, 1, 1, tzinfo=UTC)
+    movie.movie.availability = MovieAvailability(cinema_date=date(2999, 5, 1))
+    watchlist_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[movie]))
+    assert "Waiting for cinemas on 2999-05-01" in (await logged_in.get("/watchlist")).text

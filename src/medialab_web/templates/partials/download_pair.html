@@ -1,9 +1,10 @@
 {#- Download picks by itself; Choose opens the list. Expects ``find`` (the
     fields of a torrent search), ``slot`` (where the list opens), ``slot_swap``
     and ``bar`` (the searching bar). -#}
-<span class="download-pair">
-  <button class="primary" hx-post="{{ best_download_path }}" hx-vals='{{ find | tojson }}' hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML"
-          hx-indicator="{{ bar }}" hx-disabled-elt="this" onclick="lastDownload = this">{{ download_label }}</button>
+{%- set pair = [find.media_type, find.tmdb_id, find.season, find.episode] | join("-") -%}
+<span class="download-pair" data-pair="{{ pair }}">
+  <button class="primary" hx-post="{{ best_download_path }}" hx-vals='{{ dict(find, pair=pair) | tojson }}' hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML"
+          hx-indicator="{{ bar }}" hx-disabled-elt="this">{{ download_label }}</button>
   <button data-choose hx-get="/partials/search/torrents" hx-vals='{{ find | tojson }}'
           hx-target="{{ slot }}" hx-swap="{{ slot_swap }}" hx-indicator="{{ bar }}">{{ choose_label }}</button>
 </span>

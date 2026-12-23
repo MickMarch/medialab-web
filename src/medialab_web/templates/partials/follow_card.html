@@ -45,7 +45,7 @@
               hx-target="next .{{ follow_notice_class }}" hx-swap="innerHTML">{{ options_label }}</button>
       {% endif %}
       <button class="danger-outline" hx-delete="{{ watchlist_partial_path }}" hx-vals='{{ card | card_vals | tojson }}'
-              hx-target="closest .follow-card" hx-swap="delete">{{ unfollow_label }}</button>
+              hx-target="closest .follow-card" hx-swap="delete" hx-confirm="Stop the automatic download of {{ item.title }}?">{{ unfollow_label }}</button>
       {% if item.follow %}<a class="browse" href="{{ item.tmdb_id | show_url }}">{{ browse_label }}</a>{% endif %}
     </div>
     <div class="{{ follow_notice_class }}"></div>

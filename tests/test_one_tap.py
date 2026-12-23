@@ -12,6 +12,8 @@ from medialab_web.constants import (
     CHOOSE_FROM_LIST_LABEL,
     COPY_IN_LIBRARY_CODE,
     KEEP_BOTH_LABEL,
+    NOT_OUT_YET_TITLE,
+    OFFER_REPLACES_TEXT,
     REPLACE_LABEL,
     WHOLE_SERIES_MESSAGE,
 )
@@ -73,6 +75,9 @@ async def test_an_answer_about_the_copy_is_kept_for_the_offer(logged_in, mock_cl
     _best(mock_client, BestDownloadResult(resolution="1080p", offer=OFFER))
     text = (await logged_in.post(BEST, data=MOVIE | {"existing": "replace"})).text
     assert _posts(text, "/downloads")[0]["existing"] == "replace"
+    assert OFFER_REPLACES_TEXT in text
+    text = (await logged_in.post(BEST, data=MOVIE)).text
+    assert OFFER_REPLACES_TEXT not in text
 
 
 async def test_nothing_found_offers_the_list(logged_in, mock_client):
@@ -132,3 +137,27 @@ async def test_a_known_release_says_so(logged_in, mock_client, path):
 
 async def test_best_download_requires_login(client):
     assert (await client.post(BEST, data=MOVIE)).status_code == 303
+
+
+async def test_a_movie_that_is_not_out_yet_says_so(logged_in, mock_client):
+    _best(mock_client, BestDownloadResult(resolution="1080p", not_out_yet=True))
+    text = (await logged_in.post(BEST, data=MOVIE)).text
+    assert NOT_OUT_YET_TITLE in text and CHOOSE_FROM_LIST_LABEL in text
+
+
+@pytest.mark.parametrize(
+    "result", [IN_LIBRARY, BestDownloadResult(resolution="1080p", offer=OFFER)]
+)
+async def test_a_question_names_its_title_and_the_button_that_asked(logged_in, mock_client, result):
+    _best(mock_client, result)
+    show = MOVIE | {"media_type": "show", "season": "2", "episode": "5", "pair": "show-1-2-5"}
+    text = (await logged_in.post(BEST, data=show)).text
+    assert "Dune (2021) S02E05" in text and "show-1-2-5" in text
+    assert text.count('hx-disabled-elt="closest fieldset"') == text.count("hx-post=")
+
+
+@pytest.mark.parametrize("path", [BEST, "/downloads"])
+@pytest.mark.parametrize("scope", [{"season": "x"}, {"season": "1", "episode": "1.5"}])
+async def test_a_scope_that_is_not_a_number_is_refused(logged_in, mock_client, path, scope):
+    form = MOVIE | {"media_type": "show", "source_url": MAGNET, "file_name": "x"} | scope
+    assert (await logged_in.post(path, data=form)).status_code == 422

@@ -7,7 +7,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Query, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
-from medialab_contracts import MediaType, MovieFollowOptions, SeasonFollowMode, WatchlistItem
+from medialab_contracts import (
+    MediaType,
+    MovieFollowOptions,
+    SeasonFollowMode,
+    WatchlistItem,
+    WatchlistKind,
+)
 from pydantic import ValidationError
 
 from medialab_web.auth import require_session
@@ -108,10 +114,13 @@ async def follow_picker(
 ) -> HTMLResponse:
     context: dict[str, object] = {"item": item.card, "view": item.view.value}
     if item.media_type is MediaType.MOVIE:
-        listed = await _listed_movie(client, item.tmdb_id) if item.following else None
-        return render(
-            request, _MOVIE_PICKER_FRAGMENT, {**context, "options": listed or MovieFollowOptions()}
-        )
+        options: MovieFollowOptions | None = MovieFollowOptions()
+        if item.following:
+            # Defaults here would be saved over the movie's own options.
+            options = await _listed_movie(client, item.tmdb_id)
+        if options is None:
+            return failure_dialog(request, "Could not load the options of this movie.")
+        return render(request, _MOVIE_PICKER_FRAGMENT, {**context, "options": options})
     show = await client.browse_show(item.tmdb_id)
     if show is None:
         return failure_dialog(
@@ -152,18 +161,21 @@ async def follow(
         return failure_dialog(
             request, "Pick a season and an episode.", status.HTTP_422_UNPROCESSABLE_CONTENT
         )
+    is_new = False
     if not item.on_watchlist:
         added = await client.add_to_watchlist(
             item.media_type, item.tmdb_id, item.watchlist_request()
         )
         if added is None:
             return failure_dialog(request, _NOT_STARTED)
+        # The page may be old: a title that was started since stays.
+        is_new = added.kind is WatchlistKind.SAVED
     if show_options is None:
         followed = await client.follow_movie(item.tmdb_id, form.movie_request())
     else:
         followed = await client.follow_show(item.tmdb_id, show_options)
     if followed is None:
-        if not item.on_watchlist:
+        if is_new:
             await client.remove_from_watchlist(item.media_type, item.tmdb_id)
         return failure_dialog(request, _NOT_STARTED)
     if form.view is FollowView.CARD:

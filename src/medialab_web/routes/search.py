@@ -32,6 +32,8 @@ from medialab_web.constants import (
     LOWER_RESOLUTION_TITLE,
     MAGNET_PREFIX,
     MIN_TARGETABLE_SEASON,
+    NOT_OUT_YET_MESSAGE,
+    NOT_OUT_YET_TITLE,
     NOTHING_FOUND_MESSAGE,
     NOTHING_FOUND_TITLE,
     PERCENT_MAX,
@@ -347,11 +349,21 @@ def _torrent_query(title: str, year: str, media_type: MediaType) -> str:
     return title if media_type is MediaType.SHOW else f"{title} {year}".strip()
 
 
+class ScopeError(ValueError):
+    """A season or an episode that is not a whole number."""
+
+
+def _scope_number(value: str) -> int:
+    if not (value.isascii() and value.isdecimal()):
+        raise ScopeError(value)
+    return int(value)
+
+
 def scope_numbers(season: str | None, episode: str | None) -> tuple[int | None, int | None]:
     """Form values to a scope: the whole series and a blank are no season, and
     an episode only counts with a season."""
-    season_number = int(season) if season and season != WHOLE_SERIES else None
-    episode_number = int(episode) if episode and season_number is not None else None
+    season_number = _scope_number(season) if season and season != WHOLE_SERIES else None
+    episode_number = _scope_number(episode) if episode and season_number is not None else None
     return season_number, episode_number
 
 
@@ -371,6 +383,7 @@ _SEASON = Form(None)
 _EPISODE = Form(None)
 _TITLE = Form(...)
 _YEAR = Form("")
+_PAIR = Form("")
 _EXISTING = Form(ExistingCopy.ASK)
 _OFFER_TEMPLATE = "partials/download_offer.html"
 
@@ -379,13 +392,17 @@ def is_torrent_link(source_url: str) -> bool:
     return source_url.startswith(MAGNET_PREFIX) or source_url.startswith(HTTP_PREFIX)
 
 
-def _copy_choice(request: Request, detail: str, post_path: str, **fields: Any) -> HTMLResponse:
-    """The movie is in the library: the same request again with the answer."""
+def _copy_choice(
+    request: Request, detail: str, post_path: str, subject: str, **fields: Any
+) -> HTMLResponse:
+    """The movie is in the library: the same request again with the answer.
+    ``subject`` says what the question is about."""
     return outcome_dialog(
         request,
         COPY_IN_LIBRARY_TITLE,
         template="partials/copy_choice.html",
         message=detail,
+        subject=subject,
         post_path=post_path,
         fields={name: value for name, value in fields.items() if value is not None},
     )
@@ -401,10 +418,12 @@ async def download_best(
     season: str | None = _SEASON,
     episode: str | None = _EPISODE,
     existing: ExistingCopy = _EXISTING,
+    pair: str = _PAIR,
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
     """One tap: the gateway picks and starts it. Whatever it needs to ask, and
-    the outcome, comes as a dialog."""
+    the outcome, comes as a dialog. ``pair`` names the pressed button, whose
+    list a dialog can open."""
     season_number, episode_number = scope_numbers(season, episode)
     if media_type is MediaType.SHOW and season_number is None:
         return failure_dialog(request, WHOLE_SERIES_MESSAGE, status.HTTP_422_UNPROCESSABLE_CONTENT)
@@ -419,6 +438,15 @@ async def download_best(
             existing=existing,
         )
     )
+    subject = " ".join(
+        part
+        for part in (
+            title,
+            f"({year})" if year else "",
+            _scope_label(season_number, episode_number),
+        )
+        if part
+    )
     scope = {
         "media_type": media_type.value,
         "tmdb_id": tmdb_id,
@@ -427,7 +455,14 @@ async def download_best(
     }
     if isinstance(result, GatewayError) and result.code == COPY_IN_LIBRARY_CODE:
         return _copy_choice(
-            request, result.detail, BEST_DOWNLOAD_PATH, title=title, year=year, **scope
+            request,
+            result.detail,
+            BEST_DOWNLOAD_PATH,
+            subject,
+            title=title,
+            year=year,
+            pair=pair,
+            **scope,
         )
     if not isinstance(result, BestDownloadResult):
         return failure_dialog(
@@ -444,9 +479,11 @@ async def download_best(
     if offer is None:
         return outcome_dialog(
             request,
-            NOTHING_FOUND_TITLE,
+            NOT_OUT_YET_TITLE if result.not_out_yet else NOTHING_FOUND_TITLE,
             template=_OFFER_TEMPLATE,
-            message=NOTHING_FOUND_MESSAGE,
+            message=NOT_OUT_YET_MESSAGE if result.not_out_yet else NOTHING_FOUND_MESSAGE,
+            subject=subject,
+            pair=pair,
         )
     fields = {**scope, "source_url": offer.source_url, "file_name": offer.release_name}
     return outcome_dialog(
@@ -454,6 +491,8 @@ async def download_best(
         LOWER_RESOLUTION_TITLE.format(resolution=result.resolution),
         template=_OFFER_TEMPLATE,
         offer=offer,
+        subject=subject,
+        pair=pair,
         fields={k: v for k, v in {**fields, "existing": existing.value}.items() if v is not None},
     )
 
@@ -493,6 +532,7 @@ async def start_download(
             request,
             response.detail,
             DOWNLOADS_PATH,
+            file_name,
             source_url=source_url,
             media_type=media_type.value,
             tmdb_id=tmdb_id,

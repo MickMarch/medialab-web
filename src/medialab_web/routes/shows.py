@@ -1,4 +1,4 @@
-"""The show page: seasons and episodes, each with a Find torrents button that
+"""The show page: seasons and episodes, each with Download and Choose buttons that
 enters the torrent step with its scope preset. A followed show reads its
 episodes from the watchlist view, which adds what the follow submitted."""
 
@@ -89,7 +89,7 @@ def show_card(show: ShowBrowseResponse) -> CardItem:
 
 def episode_list_context(show: ShowBrowseResponse) -> dict[str, object]:
     """What the episode list partial renders: seasons with episodes, the
-    latest season open, and the Find torrents fields shared by every button."""
+    latest season open, and the search fields shared by every button."""
     seasons = _seasons_with_episodes(show)
     states = show.season_states() if isinstance(show, FollowedShowView) else {}
     return {

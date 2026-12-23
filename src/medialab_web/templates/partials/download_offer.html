@@ -1,21 +1,23 @@
 {#- One-tap Download found nothing at the preferred resolution: the best lower
-    one in ``offer`` with its request ``fields``, or nothing at all. The list
-    is opened by the Choose button beside the Download that was pressed. -#}
+    one in ``offer`` with its request ``fields``, or nothing at all. ``pair`` is
+    the download_pair that asked, whose Choose opens the list. -#}
 <dialog class="card" aria-labelledby="dialog-title" hx-on::load="this.showModal()" onclose="refocusPressed()">
   <h2 id="dialog-title">{{ title }}</h2>
+  <p class="release-name"><strong>{{ subject }}</strong></p>
   {% if offer %}
   <p>Best available: {{ offer.resolution }}, {{ offer.size_bytes | format_size }}.</p>
   <p class="release-name">{{ offer.release_name }}</p>
+  {% if fields.existing == existing_copy.REPLACE.value %}<p>{{ offer_replaces_text }}</p>{% endif %}
   {% else %}
   <p>{{ message }}</p>
   {% endif %}
-  <form class="dialog-actions" method="dialog">
+  <form method="dialog"><fieldset class="dialog-actions">
     <button>{{ cancel_label }}</button>
-    <button type="button"{% if not offer %} class="primary" autofocus{% endif %} onclick="chooseFromList(this)">{{ choose_from_list_label }}</button>
+    <button type="button"{% if not offer %} class="primary" autofocus{% endif %} data-pair="{{ pair }}" onclick="chooseFromList(this)">{{ choose_from_list_label }}</button>
     {% if offer %}
     <button type="button" class="primary" autofocus hx-post="{{ downloads_path }}" hx-vals='{{ fields | tojson }}'
-            hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="closest form" hx-indicator="next .dialog-busy">{{ download_label }} {{ offer.resolution }}</button>
+            hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="closest fieldset" hx-indicator="next .dialog-busy">{{ download_label }} {{ offer.resolution }}</button>
     {% endif %}
-  </form>
+  </fieldset></form>
   <p class="htmx-indicator muted dialog-busy">Working...</p>
 </dialog>

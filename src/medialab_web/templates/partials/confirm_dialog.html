@@ -14,13 +14,27 @@
     if (pressedButton && pressedButton.isConnected) { pressedButton.focus(); }
     pressedButton = null;
   }
-  // The one-tap Download pressed last, whose Choose opens the list instead.
-  var lastDownload = null;
+  // The one-tap Download that asked has a Choose beside it, which opens the list.
   function chooseFromList(button) {
     button.closest("dialog").close();
-    var pair = lastDownload && lastDownload.closest(".download-pair");
+    var pair = document.querySelector('.download-pair[data-pair="' + CSS.escape(button.dataset.pair) + '"]');
     if (pair) { pair.querySelector("[data-choose]").click(); }
   }
+  // An answer that arrives while another dialog is open waits until it is closed.
+  var waitingDialogs = [];
+  document.addEventListener("htmx:beforeSwap", function (event) {
+    var slot = document.getElementById("{{ dialog_slot_id }}");
+    if (event.detail.target !== slot || !event.detail.shouldSwap) { return; }
+    var open = slot.querySelector("dialog[open]");
+    if (!open || open.contains(event.detail.requestConfig.elt)) { return; }
+    event.detail.shouldSwap = false;
+    waitingDialogs.push(event.detail.serverResponse);
+  });
+  document.addEventListener("close", function (event) {
+    var slot = document.getElementById("{{ dialog_slot_id }}");
+    if (!waitingDialogs.length || !slot.contains(event.target)) { return; }
+    htmx.swap(slot, waitingDialogs.shift(), { swapStyle: "innerHTML", swapDelay: 0, settleDelay: 0 });
+  }, true);
   document.addEventListener("htmx:confirm", function (event) {
     if (!event.detail.question) { return; }
     event.preventDefault();

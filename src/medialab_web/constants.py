@@ -72,6 +72,7 @@ MOVIE_STAGE_TEXT = {
     MovieStage.REPLACING: "Downloading the home release; the recording goes once it is in",
     MovieStage.STOPPED: "Stopped: its download failed or was deleted",
 }
+WAITING_FOR_CINEMAS_TEXT = "Waiting for cinemas on {date}"
 NOT_CHECKED_TEXT = "Not checked yet"
 CHECK_NOW_LABEL = "Check now"
 EPISODES_LABEL = "Episodes"
@@ -209,6 +210,12 @@ REPLACE_LABEL = "Replace"
 LOWER_RESOLUTION_TITLE = "No {resolution} found"
 NOTHING_FOUND_TITLE = "Nothing found"
 NOTHING_FOUND_MESSAGE = "No release was good enough to pick by itself."
+NOT_OUT_YET_TITLE = "Not out at home yet"
+NOT_OUT_YET_MESSAGE = (
+    "Anything found now is a cinema recording or a fake. Auto-download gets it once it is out."
+)
+OFFER_REPLACES_TEXT = "It replaces the copy in the library, once it is in."
+SCOPE_NOT_A_NUMBER_MESSAGE = "The season and the episode must be whole numbers."
 WHOLE_SERIES_MESSAGE = "Download picks one season or episode. For the whole series, use Choose."
 DOWNLOAD_FAILED_TITLE = "Download failed"
 REDO_STARTED_TITLE = "Replacement started"
