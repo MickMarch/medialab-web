@@ -1,6 +1,6 @@
 {% from "partials/title_row.html" import title_row %}
 {% if not results %}
-<p class="muted">No {{ media_type_labels[media_type] | lower if media_type else "results" }} for "{{ query }}". Try another spelling{% if media_type %}, or Titles for both kinds{% endif %}.</p>
+<p class="muted">No {{ media_type_labels[media_type] | lower if media_type else "results" }} for "{{ query }}". Try another spelling{% if media_type %}, or All for both kinds{% endif %}.</p>
 {% else %}
 <div class="title-list">
   {% for item in results %}

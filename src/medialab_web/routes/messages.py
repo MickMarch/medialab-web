@@ -6,10 +6,12 @@ from fastapi.responses import HTMLResponse
 from medialab_web.auth import require_session
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
+    HX_TRIGGER_HEADER,
     MESSAGE_RECIPIENT_PATH,
     MESSAGE_RETRY_PATH,
     MESSAGES_PARTIAL_PATH,
     MESSAGES_TEST_PATH,
+    PEOPLE_CHANGED_EVENT,
 )
 from medialab_web.deps import get_client
 from medialab_web.rendering import failure_dialog, render
@@ -51,4 +53,6 @@ async def stop_for(
 ) -> HTMLResponse:
     if not await client.stop_notices_for(str(recipient_id)):
         return failure_dialog(request, _NOT_DONE)
-    return await _messages(request, client)
+    response = await _messages(request, client)
+    response.headers[HX_TRIGGER_HEADER] = PEOPLE_CHANGED_EVENT
+    return response

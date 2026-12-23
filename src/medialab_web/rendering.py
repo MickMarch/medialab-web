@@ -112,11 +112,13 @@ from medialab_web.constants import (
     PACK_NOT_FOUND_TEXT,
     PAUSE_LABEL,
     PAUSED_LABEL,
+    PEOPLE_CHANGED_EVENT,
     PEOPLE_PATH,
     QUEUED_LABEL,
     READ_LESS_LABEL,
     READ_MORE_LABEL,
     RECIPIENT_TAIL_LENGTH,
+    RECIPIENTS_CHANGED_EVENT,
     REDO_LABEL,
     REDO_NOTICE,
     REPLACE_LABEL,
@@ -173,12 +175,14 @@ from medialab_web.constants import (
 )
 from medialab_web.schemas.discover import CardItem
 from medialab_web.schemas.watchlist import FollowView
+from medialab_web.settings_groups import SETTINGS_GROUP_LABELS, SettingsGroup, setting_name
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 STATIC_DIR = Path(__file__).parent / "static"
 STATIC_PATH = "/static"
 STYLESHEET_NAME = "app.css"
 THEMES_STYLESHEET_NAME = "themes.css"
+SUGGEST_SCRIPT_NAME = "suggest.js"
 STATIC_VERSION_LENGTH = 12
 
 
@@ -194,6 +198,7 @@ templates.env.globals["stylesheet_urls"] = [
     static_url(THEMES_STYLESHEET_NAME),
     static_url(STYLESHEET_NAME),
 ]
+templates.env.globals["suggest_script_url"] = static_url(SUGGEST_SCRIPT_NAME)
 templates.env.filters["job_title"] = fmt.job_title
 templates.env.filters["short_date"] = fmt.short_date
 templates.env.filters["format_size"] = fmt.format_size
@@ -361,6 +366,11 @@ templates.env.globals["appearance_path"] = APPEARANCE_PATH
 templates.env.globals["theme_labels"] = THEME_LABELS
 templates.env.globals["theme_mode_labels"] = THEME_MODE_LABELS
 templates.env.globals["settings_path"] = SETTINGS_PATH
+templates.env.globals["settings_group"] = SettingsGroup
+templates.env.globals["settings_group_labels"] = SETTINGS_GROUP_LABELS
+templates.env.filters["setting_name"] = setting_name
+templates.env.globals["people_changed_event"] = PEOPLE_CHANGED_EVENT
+templates.env.globals["recipients_changed_event"] = RECIPIENTS_CHANGED_EVENT
 templates.env.globals["bot_people_path"] = BOT_PEOPLE_PARTIAL_PATH
 templates.env.globals["bot_people_section_id"] = BOT_PEOPLE_SECTION_ID
 templates.env.globals["bot_person_state"] = BotPersonState

@@ -6,6 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Search offers names while you type, of the kind chosen; one press opens the title or person (MickMarch/medialab#237).
+- Settings, Discord: a Messages switch beside each approved person (MickMarch/medialab#237).
+
+### Changed
+
+- Settings are in groups, chosen at the top: Appearance, Discord, Downloads, Auto-download, System. Each setting has a plain name (MickMarch/medialab#237).
+- Search asks for Titles or People first; All, Movies and Shows are a second choice under Titles (MickMarch/medialab#237).
+- What is chosen has a colour of its own in every theme (MickMarch/medialab#237).
+
 ## [0.36.0] - 2026-12-23
 
 ### Added

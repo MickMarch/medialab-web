@@ -17,6 +17,8 @@ hx-target="#{{ bot_people_section_id }}-list" hx-swap="innerHTML"
       <p><bdi>{{ p.display_name }}</bdi> <span class="muted">(<bdi>@{{ p.username }}</bdi>)</span></p>
       <p class="muted">{% if p.last_seen_at %}Last wrote to the bot {{ p.last_seen_at | when }} UTC{% else %}Has not written to the bot yet{% endif %}</p>
       {% if is_approved %}
+      <button type="button" class="switch" role="switch" aria-checked="{{ "true" if p.messages_on else "false" }}" aria-label="Messages for {{ p.display_name }}"
+              hx-{{ "delete" if p.messages_on else "put" }}="{{ bot_people_path }}/{{ p.discord_user_id }}/messages" {{ target }}>Messages {{ "on" if p.messages_on else "off" }}</button>
       <button type="button" class="link" hx-delete="{{ bot_people_path }}/{{ p.discord_user_id }}" {{ target }}
               hx-confirm="Remove @{{ p.username }}? The bot is rude to them from now on, and their messages stop.">Remove</button>
       {% else %}

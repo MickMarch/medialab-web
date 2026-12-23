@@ -8,7 +8,10 @@ from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
     BOT_PEOPLE_PARTIAL_PATH,
     BOT_PERSON_APPROVE_PATH,
+    BOT_PERSON_MESSAGES_PATH,
     BOT_PERSON_PATH,
+    HX_TRIGGER_HEADER,
+    RECIPIENTS_CHANGED_EVENT,
 )
 from medialab_web.deps import get_client
 from medialab_web.rendering import failure_dialog, render
@@ -23,6 +26,15 @@ async def _people(request: Request, client: OrchestratorClient) -> HTMLResponse:
     return render(request, "partials/bot_people.html", {"people": await client.get_bot_people()})
 
 
+async def _changed(request: Request, client: OrchestratorClient, done: bool) -> HTMLResponse:
+    """The list after an action, which also changed who gets messages."""
+    if not done:
+        return failure_dialog(request, _NOT_DONE)
+    response = await _people(request, client)
+    response.headers[HX_TRIGGER_HEADER] = RECIPIENTS_CHANGED_EVENT
+    return response
+
+
 @router.get(BOT_PEOPLE_PARTIAL_PATH, response_class=HTMLResponse)
 async def people(request: Request, client: OrchestratorClient = _CLIENT) -> HTMLResponse:
     return await _people(request, client)
@@ -32,15 +44,26 @@ async def people(request: Request, client: OrchestratorClient = _CLIENT) -> HTML
 async def approve(
     request: Request, discord_user_id: int, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
-    if await client.approve_bot_person(str(discord_user_id)) is None:
-        return failure_dialog(request, _NOT_DONE)
-    return await _people(request, client)
+    approved = await client.approve_bot_person(str(discord_user_id))
+    return await _changed(request, client, approved is not None)
+
+
+@router.put(BOT_PERSON_MESSAGES_PATH, response_class=HTMLResponse)
+async def messages_on(
+    request: Request, discord_user_id: int, client: OrchestratorClient = _CLIENT
+) -> HTMLResponse:
+    return await _changed(request, client, await client.start_notices_for(str(discord_user_id)))
+
+
+@router.delete(BOT_PERSON_MESSAGES_PATH, response_class=HTMLResponse)
+async def messages_off(
+    request: Request, discord_user_id: int, client: OrchestratorClient = _CLIENT
+) -> HTMLResponse:
+    return await _changed(request, client, await client.stop_notices_for(str(discord_user_id)))
 
 
 @router.delete(BOT_PERSON_PATH, response_class=HTMLResponse)
 async def remove(
     request: Request, discord_user_id: int, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
-    if not await client.remove_bot_person(str(discord_user_id)):
-        return failure_dialog(request, _NOT_DONE)
-    return await _people(request, client)
+    return await _changed(request, client, await client.remove_bot_person(str(discord_user_id)))

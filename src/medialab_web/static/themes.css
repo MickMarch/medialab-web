@@ -15,6 +15,8 @@
   --accent: #70b8ff;
   --fill: #0090ff;
   --on-fill: #000000;
+  --selected: #d19dff;
+  --on-selected: #000000;
   --ok: #3dd68c;
   --warn: #ffca16;
   --bad: #ff9592;
@@ -33,6 +35,8 @@
     --accent: light-dark(#0d74ce, #70b8ff);
     --fill: light-dark(#0d74ce, #0090ff);
     --on-fill: light-dark(#ffffff, #000000);
+    --selected: light-dark(#8e4ec6, #d19dff);
+    --on-selected: light-dark(#ffffff, #000000);
     --ok: light-dark(#218358, #3dd68c);
     --warn: light-dark(#ffc53d, #ffca16);
     --bad: light-dark(#ce2c31, #ff9592);
@@ -49,6 +53,8 @@
     --accent: light-dark(#7a2fe0, #cba6f7);
     --fill: light-dark(#8839ef, #cba6f7);
     --on-fill: light-dark(#ffffff, #000000);
+    --selected: light-dark(#179299, #94e2d5);
+    --on-selected: light-dark(#000000, #000000);
     --ok: light-dark(#40a02b, #a6e3a1);
     --warn: light-dark(#df8e1d, #f9e2af);
     --bad: light-dark(#d20f39, #f38ba8);
@@ -65,6 +71,8 @@
     --accent: light-dark(#286983, #9ccfd8);
     --fill: light-dark(#286983, #ebbcba);
     --on-fill: light-dark(#ffffff, #000000);
+    --selected: light-dark(#907aa9, #c4a7e7);
+    --on-selected: light-dark(#000000, #000000);
     --ok: light-dark(#56949f, #9ccfd8);
     --warn: light-dark(#ea9d34, #f6c177);
     --bad: light-dark(#b4637a, #eb6f92);
@@ -81,6 +89,8 @@
     --accent: light-dark(#af3a03, #fe8019);
     --fill: light-dark(#af3a03, #fe8019);
     --on-fill: light-dark(#ffffff, #000000);
+    --selected: light-dark(#076678, #83a598);
+    --on-selected: light-dark(#ffffff, #000000);
     --ok: light-dark(#79740e, #b8bb26);
     --warn: light-dark(#b57614, #fabd2f);
     --bad: light-dark(#9d0006, #fb4934);
@@ -97,6 +107,8 @@
     --accent: light-dark(#1c6c66, #3aa99f);
     --fill: light-dark(#1c6c66, #3aa99f);
     --on-fill: light-dark(#ffffff, #000000);
+    --selected: light-dark(#5e409d, #8b7ec8);
+    --on-selected: light-dark(#ffffff, #000000);
     --ok: light-dark(#536907, #879a39);
     --warn: light-dark(#d0a215, #d0a215);
     --bad: light-dark(#af3029, #e8705f);

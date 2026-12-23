@@ -76,7 +76,7 @@ table.settings td { padding: .6rem .4rem; border-bottom: 1px solid var(--line); 
 }
 p.muted a { color: var(--accent); margin-left: .5rem; }
 nav a { color: var(--fg); }
-.searchbar { display: flex; gap: .5rem; align-items: center; margin-bottom: 1rem; }
+.searchbar { display: flex; gap: .5rem; align-items: flex-start; margin-bottom: 1rem; }
 .searchbar input { flex: 1; }
 .htmx-indicator { display: none; }
 .searching { margin-bottom: 1rem; }
@@ -108,7 +108,7 @@ table.torrents td:not(.release) { width: 1%; white-space: nowrap; }
 nav a[aria-current="page"] { color: var(--accent); }
 .toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .toggle a { padding: .45rem .8rem; color: var(--fg); text-decoration: none; }
-.toggle a.active { background: var(--fill); color: var(--on-fill); }
+.toggle a.active { background: var(--selected); color: var(--on-selected); font-weight: 600; }
 .poster { position: relative; display: block; width: 100%; aspect-ratio: var(--poster-ratio); padding: 0; border: none; border-radius: 0; background: var(--line); color: var(--fg); text-align: left; }
 .poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .poster-text { display: none; position: absolute; inset: 0; padding: .75rem; font-weight: 600; align-items: center; justify-content: center; text-align: center; }
@@ -255,7 +255,7 @@ summary.button:hover { border-color: var(--accent); }
 
 /* Title and person pages, cast row, people search */
 /* People: one badge everywhere. The name and role stay on one line each. */
-:root { --face: 38px; --badge-width: 13.5rem; --control-height: 44px; --emboss: inset 0 1px 0 color-mix(in srgb, var(--fg) 12%, transparent), 0 1px 2px color-mix(in srgb, black 25%, transparent); }
+:root { --face: 38px; --badge-width: 13.5rem; --control-height: 44px; --sub-control-height: 38px; --emboss: inset 0 1px 0 color-mix(in srgb, var(--fg) 12%, transparent), 0 1px 2px color-mix(in srgb, black 25%, transparent); }
 .cast-row { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; grid-auto-columns: var(--badge-width); gap: .5rem; overflow-x: auto; padding: .15rem .1rem .6rem; }
 /* On a page the strip runs to the screen edge, so a cut-off badge hints at more. */
 .page-section .cast-row { margin: 0 -1rem; padding-inline: 1rem; }
@@ -320,7 +320,21 @@ h3.department { font-size: .85rem; color: var(--muted); margin: 1rem 0 0; }
 .credit-controls .chips, .credit-controls > .muted { flex: 1 0 100%; }
 .chips { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .chip { flex: 1; flex-direction: row; align-items: center; justify-content: center; min-height: var(--control-height); padding: 0 .9rem; cursor: pointer; color: var(--fg); font-size: .9rem; }
-.chip:has(input:checked) { background: var(--fill); color: var(--on-fill); }
+.chip:has(input:checked), .chip[aria-current] { background: var(--selected); color: var(--on-selected); font-weight: 600; }
+a.chip { display: inline-flex; text-decoration: none; white-space: nowrap; }
+a.chip:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.groups { margin-bottom: 1rem; }
+button.switch[aria-checked="true"] { background: var(--selected); border-color: var(--selected); color: var(--on-selected); font-weight: 600; }
+.modes { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
+.kinds .chip { min-height: var(--sub-control-height); font-size: .85rem; }
+.searchbar:has(input[name="mode"][value="people"]:checked) .kinds { display: none; }
+.suggest-box { position: relative; flex: 1; display: flex; }
+.suggestions { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; max-height: 60vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.suggestions a { display: flex; gap: .75rem; align-items: center; min-height: var(--control-height); padding: .4rem .6rem; color: var(--fg); text-decoration: none; }
+.suggestions a:hover, .suggestions a[aria-selected="true"] { background: var(--line); }
+.suggestions a[aria-selected="true"] { box-shadow: inset 4px 0 0 var(--selected); }
+.suggestions .person-role { color: inherit; }
+.suggestions .row-poster { width: 32px; }
 .chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
 .chip input { position: absolute; opacity: 0; pointer-events: none; }
 .title-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; margin-bottom: 1rem; }
@@ -347,7 +361,9 @@ h3.department { font-size: .85rem; color: var(--muted); margin: 1rem 0 0; }
 /* One row of navigation on a phone; it scrolls if it must. */
 @media (max-width: 700px) {
   .searchbar { flex-wrap: wrap; }
-  .searchbar .chips { flex: 1 0 100%; }
+  .searchbar .modes { flex: 1 0 100%; align-items: stretch; }
+  .groups { display: flex; flex-wrap: wrap; }
+  .groups .chip { flex: 1 0 30%; padding: 0 .4rem; }
   .searchbar .chip { padding: 0 .4rem; }
   .discover-bar { flex-direction: column; align-items: stretch; gap: .75rem; }
   .discover-bar .toggle { display: flex; }
