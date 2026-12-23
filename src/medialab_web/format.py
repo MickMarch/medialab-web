@@ -79,6 +79,11 @@ def format_size(num_bytes: int) -> str:
     return f"{num_bytes / _MB:.0f} MB"
 
 
+def file_size(num_bytes: int) -> str:
+    """For sizes that are often tiny, where "0 MB" would look like a mistake."""
+    return format_size(num_bytes) if num_bytes >= _MB else "under 1 MB"
+
+
 def format_speed(bytes_per_second: int) -> str:
     """``1.2 MB/s`` at or above a megabyte per second, else whole ``KB/s``."""
     if bytes_per_second >= _MB:

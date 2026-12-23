@@ -69,6 +69,8 @@ from medialab_web.constants import (
     JOBS_POLL_ELEMENT_ID,
     JOBS_REFRESH_SECONDS,
     JOBS_SELECTED_TEXT,
+    LEFTOVERS_LABEL,
+    LEFTOVERS_PATH,
     LIBRARY_DELETE_PATH,
     LIBRARY_KINDS,
     LIBRARY_PARTIAL_PATH,
@@ -307,6 +309,9 @@ templates.env.globals["library_path"] = LIBRARY_PATH
 templates.env.globals["library_partial_path"] = LIBRARY_PARTIAL_PATH
 templates.env.globals["library_plan_path"] = LIBRARY_PLAN_PATH
 templates.env.globals["library_delete_path"] = LIBRARY_DELETE_PATH
+templates.env.globals["leftovers_path"] = LEFTOVERS_PATH
+templates.env.globals["leftovers_label"] = LEFTOVERS_LABEL
+templates.env.filters["file_size"] = fmt.file_size
 templates.env.globals["tidy_path"] = TIDY_PATH
 templates.env.globals["tidy_continue_path"] = TIDY_CONTINUE_PATH
 templates.env.globals["tidy_undo_path"] = TIDY_UNDO_PATH

@@ -10,6 +10,7 @@ from medialab_contracts import (
     DEFAULT_FOLLOW_RESOLUTION,
     PICK_RESOLUTIONS,
     FollowStartMode,
+    LeftoverKind,
     MediaType,
     NoticeDetail,
     NoticeState,
@@ -359,6 +360,16 @@ LIBRARY_POSTER_PATH = LIBRARY_PATH + "/{item_id}/poster"
 LIBRARY_DETAIL_PATH = LIBRARY_PARTIAL_PATH + "/{item_id}"
 LIBRARY_PLAN_PATH = LIBRARY_PATH + "/plan"
 LIBRARY_DELETE_PATH = LIBRARY_PATH + "/delete"
+LEFTOVERS_PATH = LIBRARY_PATH + "/leftovers"
+LEFTOVERS_LABEL = "Clean up"
+LEFTOVER_KIND_LABELS = {
+    LeftoverKind.FOLDER: "Folders without a video",
+    LeftoverKind.TEXT: "Text files from torrent sites",
+    LeftoverKind.SAMPLE: "Sample videos",
+    LeftoverKind.PROGRAM: "Programs",
+    LeftoverKind.DOWNLOAD: "Downloads never cleaned up",
+    LeftoverKind.TORRENT: "Entries in qBittorrent",
+}
 TIDY_PATH = LIBRARY_PATH + "/tidy"
 TIDY_CONTINUE_PATH = TIDY_PATH + "/continue"
 TIDY_UNDO_PATH = TIDY_PATH + "/undo"

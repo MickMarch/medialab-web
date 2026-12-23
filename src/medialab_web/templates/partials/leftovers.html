@@ -1,0 +1,45 @@
+{#- What is left over, by kind, after the outcome of removing some of it. -#}
+{% if result %}
+<section class="card" role="status">
+  <p>Removed {{ result.removed }} item{{ "" if result.removed == 1 else "s" }}{% if result.bytes_freed %}, {{ result.bytes_freed | file_size }} freed{% endif %}.</p>
+  {% if result.problems %}<ul class="error">{% for problem in result.problems %}<li>{{ problem }}</li>{% endfor %}</ul>{% endif %}
+</section>
+{% endif %}
+{% if error %}
+<p class="error">{{ error }}</p>
+{% elif not groups %}
+<p class="muted">Nothing is left over.</p>
+{% else %}
+<form id="leftovers-form" hx-post="{{ leftovers_path }}" hx-target="#leftovers" hx-swap="innerHTML show:window:top" hx-disabled-elt="find .primary"
+      hx-vals="js:{fingerprints: chosenLeftovers()}" hx-confirm="Delete {{ ticked }} item{{ "" if ticked == 1 else "s" }}, {{ ticked_bytes | file_size }}? This is permanent.">
+  <div class="toolbar tidy-bar">
+    <label class="check"><input type="checkbox" id="leftovers-all"{% if all_ticked %} checked{% endif %} onchange="tickAllLeftovers(this.checked)"> All</label>
+    <span class="muted" id="leftovers-total" aria-live="polite">{{ ticked }}, {{ ticked_bytes | file_size }}</span>
+    <button class="primary danger"{% if not ticked %} disabled{% endif %}>Delete</button>
+  </div>
+  {% for label, items in groups %}
+  {% set reasons = items | map(attribute="reason") | unique | list %}
+  <h2>{{ label }}</h2>
+  {% if reasons | length == 1 %}<p class="{{ "muted" if items[0].suggested else "error" }}">{{ reasons[0] }}</p>{% endif %}
+  <div class="title-list">
+    {% for item in items %}
+    <div class="tidy-title">
+      <label class="tidy-tick"><input type="checkbox"{% if item.suggested %} checked{% endif %} value="{{ item.fingerprint }}" data-size="{{ item.size_bytes }}" onchange="countLeftovers()" aria-label="Delete {{ label | lower }}: {{ item.name }}"></label>
+      <details class="season">
+        <summary>
+          <span class="tidy-names">
+            <span class="season-name library-file">{{ item.name | breakable }}</span>
+            {% if reasons | length > 1 %}<span class="{{ "muted" if item.suggested else "error" }}">{{ item.reason }}</span>{% endif %}
+            {% if item.files %}<span class="muted">{{ item.files | length }} file{{ "" if item.files | length == 1 else "s" }}, {{ item.size_bytes | file_size }}</span>{% endif %}
+          </span>
+        </summary>
+        <ul class="plain tidy-moves">
+          {% for file in item.files %}<li>{{ file | breakable }}</li>{% else %}<li>No files.</li>{% endfor %}
+        </ul>
+      </details>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</form>
+{% endif %}

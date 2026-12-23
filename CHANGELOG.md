@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Clean up, from the Library page: lists folders without a video, text files from torrent sites, samples, programs, forgotten downloads and dead torrents, each with its reason, and deletes the ticked ones. What may be the only copy is not ticked (MickMarch/medialab#219).
+
 ## [0.33.0] - 2026-12-22
 
 ### Added
