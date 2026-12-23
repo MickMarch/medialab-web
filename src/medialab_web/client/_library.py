@@ -7,12 +7,17 @@ from medialab_contracts import (
     LibraryFilesResponse,
     LibrarySelection,
     LibraryTitlesResponse,
+    TidyPreview,
+    TidyRun,
+    TidyRunRequest,
+    TidyRunResponse,
 )
 
 from medialab_web.client._base import _BaseClient, logger
 from medialab_web.schemas.errors import GatewayError
 
 _LIBRARY_PATH = f"{API_PREFIX}/library"
+_TIDY_PATH = f"{_LIBRARY_PATH}/tidy"
 
 
 class _LibraryMixin(_BaseClient):
@@ -48,3 +53,25 @@ class _LibraryMixin(_BaseClient):
         if isinstance(data, GatewayError):
             return data
         return self._parse(LibraryDeleteResult, data)
+
+    async def tidy_preview(self) -> TidyPreview | GatewayError | None:
+        data = await self._get_or_error(_TIDY_PATH)
+        return data if isinstance(data, GatewayError) else self._parse(TidyPreview, data)
+
+    async def tidy_run(self) -> TidyRunResponse | None:
+        return self._parse(TidyRunResponse, await self._get(f"{_TIDY_PATH}/run"))
+
+    async def start_tidy(self, request: TidyRunRequest) -> TidyRun | GatewayError | None:
+        return await self._tidy_action(_TIDY_PATH, request.model_dump(mode="json"))
+
+    async def continue_tidy(self) -> TidyRun | GatewayError | None:
+        return await self._tidy_action(f"{_TIDY_PATH}/run/continue")
+
+    async def undo_tidy(self) -> TidyRun | GatewayError | None:
+        return await self._tidy_action(f"{_TIDY_PATH}/run/undo")
+
+    async def _tidy_action(
+        self, path: str, json: dict | None = None
+    ) -> TidyRun | GatewayError | None:
+        data = await self._post_or_error(path, json, expected_status=httpx.codes.ACCEPTED)
+        return data if isinstance(data, GatewayError) else self._parse(TidyRun, data)

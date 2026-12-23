@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Awaitable
 from typing import Self, TypeVar
 
 import httpx
@@ -74,24 +75,37 @@ class _BaseClient:
         expected_status: int = 200,
         timeout: float | None = None,
     ) -> dict | GatewayError | None:
-        """``_post`` that keeps a refusal: a non-expected status whose body is
+        call = self._http.post(path, json=json or {}, timeout=timeout)
+        return await self._keep_refusal("POST", path, call, expected_status)
+
+    async def _get_or_error(self, path: str) -> dict | GatewayError | None:
+        return await self._keep_refusal("GET", path, self._http.get(path, timeout=None))
+
+    async def _keep_refusal(
+        self,
+        method: str,
+        path: str,
+        call: Awaitable[httpx.Response],
+        expected_status: int = httpx.codes.OK,
+    ) -> dict | GatewayError | None:
+        """A call that keeps a refusal: a non-expected status whose body is
         the error envelope comes back as ``GatewayError``. Transport failure,
         non-JSON and an envelope that does not parse are still ``None``."""
         try:
-            response = await self._http.post(path, json=json or {}, timeout=timeout)
+            response = await call
             body = response.json()
         except httpx.TimeoutException:
-            logger.warning("POST %s timed out", path)
+            logger.warning("%s %s timed out", method, path)
             return None
         except (httpx.ConnectError, httpx.HTTPError):
-            logger.warning("POST %s failed with network error", path)
+            logger.warning("%s %s failed with network error", method, path)
             return None
         except ValueError:
-            logger.error("POST %s returned non-JSON response", path)
+            logger.error("%s %s returned non-JSON response", method, path)
             return None
         if response.status_code == expected_status:
             return body
-        logger.warning("POST %s returned %d", path, response.status_code)
+        logger.warning("%s %s returned %d", method, path, response.status_code)
         return self._parse_error(response.status_code, body)
 
     @staticmethod

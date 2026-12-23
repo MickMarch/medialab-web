@@ -14,6 +14,7 @@ from medialab_contracts import (
     NoticeDetail,
     NoticeState,
     NoticeWarning,
+    TidyState,
     WatchlistKind,
 )
 
@@ -358,6 +359,14 @@ LIBRARY_POSTER_PATH = LIBRARY_PATH + "/{item_id}/poster"
 LIBRARY_DETAIL_PATH = LIBRARY_PARTIAL_PATH + "/{item_id}"
 LIBRARY_PLAN_PATH = LIBRARY_PATH + "/plan"
 LIBRARY_DELETE_PATH = LIBRARY_PATH + "/delete"
+TIDY_PATH = LIBRARY_PATH + "/tidy"
+TIDY_CONTINUE_PATH = TIDY_PATH + "/continue"
+TIDY_UNDO_PATH = TIDY_PATH + "/undo"
+TIDY_PARTIAL_PATH = "/partials/tidy"
+TIDY_REFRESH_SECONDS = 3
+TIDY_LABEL = "Tidy names"
+TIDY_DONE_STATES = frozenset({TidyState.DONE, TidyState.SKIPPED, TidyState.UNDONE})
+TIDY_UNFINISHED_STATES = frozenset({TidyState.MOVING, TidyState.CHECKING})
 LIBRARY_POSTER_HEADERS = {
     "Cache-Control": "private, max-age=86400",
     "X-Content-Type-Options": "nosniff",

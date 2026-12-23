@@ -1,0 +1,24 @@
+{#- The last run: how far it is while it runs, and what can be done after. -#}
+<section class="card tidy-run" id="tidy-run"{% if run.running %} hx-get="{{ tidy_partial_path }}" hx-trigger="every {{ tidy_refresh_seconds }}s" hx-swap="outerHTML"{% endif %}>
+  {% set verb = "Undone" if run.undoing else "Renamed" %}
+  <h2>{% if run.running %}{{ "Undoing" if run.undoing else "Renaming" }}{% elif run.stopped or can_continue %}The last run stopped{% else %}The last run is done{% endif %}</h2>
+  <p role="status">{{ finished }} of {{ run.titles | length }} title{{ "" if run.titles | length == 1 else "s" }} handled.</p>
+  {% if run.running %}
+  <progress max="{{ run.titles | length }}" value="{{ finished }}" aria-label="Titles handled"></progress>
+  {% for progress in run.titles if progress.state in ("moving", "checking") %}
+  {% if loop.first %}<p class="muted">Waiting for Jellyfin to list the names. This takes a minute or two each time, and you can leave this page.</p><ul class="plain">{% endif %}
+  <li>{{ progress.title.title }}</li>
+  {% if loop.last %}</ul>{% endif %}
+  {% endfor %}
+  {% endif %}
+  {% if run.stopped %}<p class="error">{{ run.stopped }}</p>{% endif %}
+  {% if remarks %}
+  <ul>{% for progress in remarks %}<li><strong>{{ progress.title.title }}</strong>: {{ progress.detail }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if can_continue or can_undo %}
+  <div class="library-actions">
+    {% if can_continue %}<button class="primary" hx-post="{{ tidy_continue_path }}" hx-target="#{{ dialog_slot_id }}" hx-disabled-elt="this">Continue</button>{% endif %}
+    {% if can_undo %}<button hx-post="{{ tidy_undo_path }}" hx-target="#{{ dialog_slot_id }}" hx-disabled-elt="this" hx-confirm="Give every title of the last run its old name back?">Undo</button>{% endif %}
+  </div>
+  {% endif %}
+</section>
