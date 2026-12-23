@@ -13,7 +13,7 @@
 <form id="leftovers-form" hx-post="{{ leftovers_path }}" hx-target="#leftovers" hx-swap="innerHTML show:window:top" hx-disabled-elt="find .primary"
       hx-vals="js:{fingerprints: chosenLeftovers()}" hx-confirm="Delete {{ ticked }} item{{ "" if ticked == 1 else "s" }}, {{ ticked_bytes | file_size }}? This is permanent.">
   <div class="toolbar tidy-bar">
-    <label class="check"><input type="checkbox" id="leftovers-all"{% if all_ticked %} checked{% endif %} onchange="tickAllLeftovers(this.checked)"> All</label>
+    <label class="check"><input type="checkbox" autocomplete="off" id="leftovers-all"{% if all_ticked %} checked{% endif %} onchange="tickAllLeftovers(this.checked)"> All</label>
     <span class="muted" id="leftovers-total" aria-live="polite">{{ ticked }}, {{ ticked_bytes | file_size }}</span>
     <button class="primary danger"{% if not ticked %} disabled{% endif %}>Delete</button>
   </div>
@@ -24,7 +24,7 @@
   <div class="title-list">
     {% for item in items %}
     <div class="tidy-title">
-      <label class="tidy-tick"><input type="checkbox"{% if item.suggested %} checked{% endif %} value="{{ item.fingerprint }}" data-size="{{ item.size_bytes }}" onchange="countLeftovers()" aria-label="Delete {{ label | lower }}: {{ item.name }}"></label>
+      <label class="tidy-tick"><input type="checkbox" autocomplete="off"{% if item.suggested %} checked{% endif %} value="{{ item.fingerprint }}" data-size="{{ item.size_bytes }}" onchange="countLeftovers()" aria-label="Delete {{ label | lower }}: {{ item.name }}"></label>
       <details class="season">
         <summary>
           <span class="tidy-names">

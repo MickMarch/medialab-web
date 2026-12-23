@@ -43,9 +43,8 @@ async def test_lists_by_kind_and_ticks_only_what_is_safe(logged_in):
     assert re.findall(r"<h2>(.*?)</h2>", page) == [
         "Folders without a video", "Sample videos", "Downloads never cleaned up",
     ]  # fmt: skip
-    ticks = dict(re.findall(r'<input type="checkbox"( checked)? value="(f-\w+)"', page))
-    assert re.findall(r'checkbox" checked value="(f-\w+)"', page) == ["f-old", "f-sample"]
-    assert len(ticks) == 2 and "f-only" in page
+    assert re.findall(r'off" checked value="(f-\w+)"', page) == ["f-old", "f-sample"]
+    assert "f-only" in page
     assert "Movies/Old &lt;2000&gt;/movie.nfo" in page.replace("<wbr>", "")
     assert "Delete 2 items, 300 MB? This is permanent." in page
     assert "under 1 MB" in page
