@@ -161,3 +161,11 @@ async def test_a_question_names_its_title_and_the_button_that_asked(logged_in, m
 async def test_a_scope_that_is_not_a_number_is_refused(logged_in, mock_client, path, scope):
     form = MOVIE | {"media_type": "show", "source_url": MAGNET, "file_name": "x"} | scope
     assert (await logged_in.post(path, data=form)).status_code == 422
+
+
+async def test_choose_from_list_opens_what_was_asked(logged_in, mock_client):
+    _best(mock_client, BestDownloadResult(resolution="1080p"))
+    show = MOVIE | {"media_type": "show", "season": "2", "pair": "scope-1"}
+    text = (await logged_in.post(BEST, data=show)).text
+    assert 'data-pair="scope-1" data-season="2" data-episode=""' in text
+    assert 'data-title-url="/titles/show/1"' in text

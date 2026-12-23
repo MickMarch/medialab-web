@@ -11,13 +11,15 @@
   {% else %}
   <p>{{ message }}</p>
   {% endif %}
-  <form method="dialog"><fieldset class="dialog-actions">
+  <form class="dialog-actions" method="dialog">
     <button>{{ cancel_label }}</button>
-    <button type="button"{% if not offer %} class="primary" autofocus{% endif %} data-pair="{{ pair }}" onclick="chooseFromList(this)">{{ choose_from_list_label }}</button>
+    <fieldset>
+    <button type="button"{% if not offer %} class="primary" autofocus{% endif %} data-pair="{{ pair }}" data-season="{{ season or "" }}" data-episode="{{ episode or "" }}" data-title-url="{{ title_page }}" onclick="chooseFromList(this)">{{ choose_from_list_label }}</button>
     {% if offer %}
     <button type="button" class="primary" autofocus hx-post="{{ downloads_path }}" hx-vals='{{ fields | tojson }}'
             hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="closest fieldset" hx-indicator="next .dialog-busy">{{ download_label }} {{ offer.resolution }}</button>
     {% endif %}
-  </fieldset></form>
+    </fieldset>
+  </form>
   <p class="htmx-indicator muted dialog-busy">Working...</p>
 </dialog>

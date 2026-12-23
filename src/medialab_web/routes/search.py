@@ -46,6 +46,7 @@ from medialab_web.constants import (
     SEARCH_PROGRESS_PARTIAL_PATH,
     SEARCH_TIMEOUT_SETTING,
     SHOWN_ERROR_CODES,
+    TITLE_PATH,
     TMDB_RESULTS_MAX,
     WHOLE_SERIES,
     WHOLE_SERIES_MESSAGE,
@@ -475,6 +476,13 @@ async def download_best(
             job={"id": result.job_id},
             release_name=result.release_name,
         )
+    asked: dict[str, Any] = {
+        "subject": subject,
+        "pair": pair,
+        "season": season_number,
+        "episode": episode_number,
+        "title_page": TITLE_PATH.format(media_type=media_type.value, tmdb_id=tmdb_id),
+    }
     offer = result.offer
     if offer is None:
         return outcome_dialog(
@@ -482,8 +490,7 @@ async def download_best(
             NOT_OUT_YET_TITLE if result.not_out_yet else NOTHING_FOUND_TITLE,
             template=_OFFER_TEMPLATE,
             message=NOT_OUT_YET_MESSAGE if result.not_out_yet else NOTHING_FOUND_MESSAGE,
-            subject=subject,
-            pair=pair,
+            **asked,
         )
     fields = {**scope, "source_url": offer.source_url, "file_name": offer.release_name}
     return outcome_dialog(
@@ -491,8 +498,7 @@ async def download_best(
         LOWER_RESOLUTION_TITLE.format(resolution=result.resolution),
         template=_OFFER_TEMPLATE,
         offer=offer,
-        subject=subject,
-        pair=pair,
+        **asked,
         fields={k: v for k, v in {**fields, "existing": existing.value}.items() if v is not None},
     )
 
