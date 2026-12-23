@@ -14,6 +14,36 @@
     if (pressedButton && pressedButton.isConnected) { pressedButton.focus(); }
     pressedButton = null;
   }
+  // The one-tap Download that asked has a Choose beside it, which opens the list
+  // for what was asked, also when the season form says something else by now.
+  function chooseFromList(button) {
+    button.closest("dialog").close();
+    var asked = button.dataset;
+    var pair = document.querySelector('.download-pair[data-pair="' + CSS.escape(asked.pair) + '"]');
+    if (!pair) { window.location.href = asked.titleUrl; return; }
+    if (pair.matches("form")) {
+      pair.elements.season.value = asked.season;
+      pair.elements.episode.value = asked.episode;
+    }
+    pair.querySelector("[data-choose]").click();
+  }
+  // An answer that arrives while another dialog is open waits until it is closed.
+  var waitingDialogs = [];
+  document.addEventListener("htmx:beforeSwap", function (event) {
+    if (event.detail.target.id !== "{{ dialog_slot_id }}" || !event.detail.shouldSwap) { return; }
+    var open = document.querySelector("dialog[open]");
+    if (!open || open.contains(event.detail.requestConfig.elt)) { return; }
+    event.detail.shouldSwap = false;
+    waitingDialogs.push(event.detail.serverResponse);
+  });
+  document.addEventListener("close", function () {
+    if (!waitingDialogs.length || document.querySelector("dialog[open]")) { return; }
+    var slot = document.getElementById("{{ dialog_slot_id }}");
+    htmx.swap(slot, waitingDialogs.shift(), { swapStyle: "innerHTML", swapDelay: 0, settleDelay: 0 });
+    // The key that closed the last one must not answer this one.
+    var heading = slot.querySelector("dialog h2");
+    if (heading) { heading.tabIndex = -1; heading.focus(); }
+  }, true);
   document.addEventListener("htmx:confirm", function (event) {
     if (!event.detail.question) { return; }
     event.preventDefault();

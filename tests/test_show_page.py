@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 import pytest
 from medialab_contracts import (
     EpisodeState,
+    ExistingCopy,
     MediaType,
     PosterSize,
     Season,
@@ -16,18 +17,18 @@ from medialab_contracts import (
 )
 
 from medialab_web.constants import (
+    AUTO_LABEL,
     BROWSE_LABEL,
     FOLLOW_LABEL,
-    FOLLOWING_LABEL,
     IGNORED_LABEL,
     IN_LIBRARY_LABEL,
     MEDIA_KIND_LABELS,
     OPEN_PAGE_LABEL,
     QUEUED_LABEL,
     RETRY_LABEL,
-    SAVED_LABEL,
     SUBMITTED_LABEL,
     UNAIRED_LABEL,
+    UNFOLLOW_LABEL,
     WANTED_LABEL,
     WHOLE_SERIES,
 )
@@ -71,7 +72,7 @@ def _show(**kw) -> ShowBrowseResponse:
 
 
 def _buttons_vals(html: str) -> list[dict]:
-    """The hx-vals of every Find torrents button, in document order."""
+    """The hx-vals of every Choose button, in document order."""
     vals = []
     position = 0
     while True:
@@ -139,12 +140,14 @@ async def test_show_page_buttons_target_the_stage_with_the_searching_indicator(
     text = (await logged_in.get(SHOW_PATH)).text
     assert text.count(TORRENTS_PARTIAL) == 6
     assert text.count('hx-target="#stage"') == 6
-    assert text.count('hx-indicator="#searching"') == 6
+    # Download beside every Choose, except for the whole series
+    assert text.count('hx-post="/downloads/best"') == 5
+    assert text.count('hx-indicator="#searching"') == 11
 
 
 async def test_show_page_series_badges(logged_in, show_client):
     text = (await logged_in.get(SHOW_PATH)).text
-    assert IN_LIBRARY_LABEL not in text and SAVED_LABEL not in text
+    assert IN_LIBRARY_LABEL not in text and 'class="badge saved"' not in text
     show_client.browse_show = AsyncMock(
         return_value=_show(in_library=True, on_watchlist=True, watchlist_kind=WatchlistKind.SAVED)
     )
@@ -152,10 +155,9 @@ async def test_show_page_series_badges(logged_in, show_client):
     assert IN_LIBRARY_LABEL in text and 'class="badge saved"' in text
 
 
-async def test_show_page_header_has_save_and_an_inline_follow_picker(logged_in, show_client):
+async def test_show_page_header_has_an_inline_picker(logged_in, show_client):
     show_client.watchlist_episodes = AsyncMock()
     text = (await logged_in.get(SHOW_PATH)).text
-    assert 'hx-put="/partials/watchlist"' in text
     assert '<details class="follow-inline">' in text and f">{FOLLOW_LABEL}</summary>" in text
     assert 'hx-put="/partials/watchlist/follow"' in text
     # seeded from the page data: no extra gateway call for the seasons
@@ -183,12 +185,12 @@ async def test_show_page_following_reads_the_watchlist_episodes(logged_in, show_
     )
     text = (await logged_in.get(SHOW_PATH)).text
     show_client.watchlist_episodes.assert_awaited_once_with(SHOW_ID)
-    assert 'class="badge following"' in text and FOLLOWING_LABEL in text
+    assert 'class="badge following"' in text and AUTO_LABEL in text
     assert text.count(SUBMITTED_LABEL) == 1 and text.count(IGNORED_LABEL) == 1
     assert text.count(WANTED_LABEL) == 1
     assert text.count(f">{RETRY_LABEL}<") == 2
     assert f'hx-delete="/partials/watchlist/{SHOW_ID}/episodes/1/1/submission"' in text
-    assert 'hx-delete="/partials/watchlist/follow"' in text and "Unfollow" in text
+    assert 'hx-delete="/partials/watchlist"' in text and UNFOLLOW_LABEL in text
     assert "follow-inline" not in text
 
 
@@ -251,15 +253,17 @@ async def test_the_card_browses_episodes_of_shows_only(logged_in, mock_client, m
 
 
 async def test_browse_link_on_watchlist_show_cards(logged_in, mock_client):
+    from tests.test_watchlist_page import _following
+
     mock_client.list_watchlist = AsyncMock(
         return_value=WatchlistResponse(
-            items=[_saved(), _saved(tmdb_id=5, media_type=MediaType.MOVIE, title="Heat")]
+            items=[_following(), _saved(tmdb_id=5, media_type=MediaType.MOVIE, title="Heat")]
         )
     )
     text = (await logged_in.get("/watchlist")).text
     for label in MEDIA_KIND_LABELS.values():
         assert text.count(f'class="media-kind">{label}<') == 1
-    assert text.count('hx-target="closest .poster-card" hx-swap="delete"') == 2
+    assert text.count('hx-target="closest .follow-card" hx-swap="delete"') == 2
     assert text.count(BROWSE_LABEL) == 1
     assert f'href="{SHOW_PATH}"' in text
 
@@ -310,7 +314,13 @@ async def test_download_forwards_season_and_episode(logged_in, mock_client):
     response = await logged_in.post("/downloads", data=_download_form(season="2", episode="5"))
     assert response.status_code == 200
     mock_client.download.assert_awaited_once_with(
-        "magnet:?xt=urn:btih:abc", MediaType.SHOW, SHOW_ID, "BB.S02E05-GRP", season=2, episode=5
+        "magnet:?xt=urn:btih:abc",
+        MediaType.SHOW,
+        SHOW_ID,
+        "BB.S02E05-GRP",
+        season=2,
+        episode=5,
+        existing=ExistingCopy.ASK,
     )
 
 
@@ -320,7 +330,13 @@ async def test_download_forwards_season_only(logged_in, mock_client):
     )
     await logged_in.post("/downloads", data=_download_form(season="2"))
     mock_client.download.assert_awaited_once_with(
-        "magnet:?xt=urn:btih:abc", MediaType.SHOW, SHOW_ID, "BB.S02E05-GRP", season=2, episode=None
+        "magnet:?xt=urn:btih:abc",
+        MediaType.SHOW,
+        SHOW_ID,
+        "BB.S02E05-GRP",
+        season=2,
+        episode=None,
+        existing=ExistingCopy.ASK,
     )
 
 
@@ -336,6 +352,7 @@ async def test_download_omits_scope_for_whole_series(logged_in, mock_client):
         "BB.S02E05-GRP",
         season=None,
         episode=None,
+        existing=ExistingCopy.ASK,
     )
 
 

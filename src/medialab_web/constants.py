@@ -12,6 +12,8 @@ from medialab_contracts import (
     FollowStartMode,
     LeftoverKind,
     MediaType,
+    MovieQuality,
+    MovieStage,
     NoticeDetail,
     NoticeState,
     NoticeWarning,
@@ -41,16 +43,37 @@ SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR
 ETA_UNKNOWN_TEXT = "-"
 ETA_UNDER_A_MINUTE_TEXT = "<1m"
 IN_LIBRARY_LABEL = "In Jellyfin"
-SAVED_LABEL = "Saved"
-FOLLOWING_LABEL = "Following"
-WATCHLIST_KIND_LABELS = {WatchlistKind.SAVED: SAVED_LABEL, WatchlistKind.FOLLOWING: FOLLOWING_LABEL}
-SAVE_LABEL = "Save"
-UNSAVE_LABEL = "Unsave"
-FOLLOW_LABEL = "Follow"
-UNFOLLOW_LABEL = "Unfollow"
+AUTO_LABEL = "Auto"
+FOLLOW_LABEL = "Auto-download"
+UNFOLLOW_LABEL = "Stop auto-download"
+OPTIONS_LABEL = "Options"
+SAVE_OPTIONS_LABEL = "Save"
+START_ALL_LABEL = "Start all"
 PAUSE_LABEL = "Pause"
 RESUME_LABEL = "Resume"
 PAUSED_LABEL = "Paused"
+WATCHLIST_KIND_LABELS = {
+    WatchlistKind.SAVED: PAUSED_LABEL,
+    WatchlistKind.FOLLOWING: AUTO_LABEL,
+}
+MOVIE_QUALITY_LABELS = {
+    MovieQuality.HOME: "Home release",
+    MovieQuality.CAM_FIRST: "Cam until then",
+}
+MOVIE_QUALITY_HINTS = {
+    MovieQuality.HOME: "waits for the digital or disc version",
+    MovieQuality.CAM_FIRST: "takes a cinema recording first and replaces it later",
+}
+MOVIE_STAGE_TEXT = {
+    MovieStage.WAITING: "Waiting for the home release",
+    MovieStage.SEARCHING: "Searching",
+    MovieStage.DOWNLOADING: "Downloading",
+    MovieStage.HAS_CAM: "Cinema recording in the library, waiting for the home release",
+    MovieStage.REPLACING: "Downloading the home release; the recording goes once it is in",
+    MovieStage.STOPPED: "Stopped: its download failed or was deleted",
+}
+WAITING_FOR_CINEMAS_TEXT = "Waiting for cinemas on {date}"
+NOT_CHECKED_TEXT = "Not checked yet"
 CHECK_NOW_LABEL = "Check now"
 EPISODES_LABEL = "Episodes"
 RETRY_LABEL = "Retry"
@@ -77,7 +100,7 @@ FOLLOW_START_LABELS = {
 }
 NEW_EPISODES_TEXT = "New episodes"
 FROM_BEGINNING_TEXT = "From the beginning"
-NOTHING_SUBMITTED_NOTICE = "Nothing new to submit."
+NOTHING_SUBMITTED_NOTICE = "Nothing new to download."
 CHECK_TIMEOUT_SECONDS = 120.0
 DATETIME_FORMAT = "%Y-%m-%d %H:%M"
 QUEUED_LABEL = "Queued"
@@ -89,7 +112,10 @@ MANIFEST_MEDIA_TYPE = "application/manifest+json"
 APP_ICON = "icons/icon.svg"
 TOUCH_ICON = "icons/apple-touch-icon.png"
 BROWSE_LABEL = "Browse episodes"
-FIND_TORRENTS_LABEL = "Find torrents"
+DOWNLOAD_LABEL = "Download"
+CHOOSE_LABEL = "Choose"
+"""Opens the list of search results; Download picks by itself."""
+CHOOSE_FROM_LIST_LABEL = "Choose from list"
 OTHER_RESULTS_LABEL = "Other results"
 JOB_ROW_ID_PREFIX = "job-"
 LOGIN_RATE_LIMIT = "10/minute"
@@ -116,11 +142,21 @@ TMDB_RESULTS_MAX = 12
 MAGNET_PREFIX = "magnet:"
 HTTP_PREFIX = "http"
 DOWNLOADER_SERVICE_NAME = "torrent-downloader"
-# Gateway error codes whose detail is shown as-is: the request was fine and a
-# retry may succeed. Every other code keeps the generic message.
+# Gateway error codes whose detail is written for the user and shown as it is.
+# Every other code keeps the generic message.
 SOURCE_UNREACHABLE_CODE = "SOURCE_UNREACHABLE"
+COPY_IN_LIBRARY_CODE = "COPY_IN_LIBRARY"
 TMDB_UNAVAILABLE_CODE = "TMDB_UNAVAILABLE"
-RETRYABLE_ERROR_CODES = frozenset({SOURCE_UNREACHABLE_CODE, TMDB_UNAVAILABLE_CODE})
+ALREADY_DOWNLOADED_CODE = "ALREADY_DOWNLOADED"
+COPY_NOT_REPLACEABLE_CODE = "COPY_NOT_REPLACEABLE"
+SHOWN_ERROR_CODES = frozenset(
+    {
+        SOURCE_UNREACHABLE_CODE,
+        TMDB_UNAVAILABLE_CODE,
+        ALREADY_DOWNLOADED_CODE,
+        COPY_NOT_REPLACEABLE_CODE,
+    }
+)
 DOWNLOAD_FAILED_MESSAGE = "Download request failed; nothing was submitted."
 REDO_FAILED_MESSAGE = "Redo failed; the original download is untouched."
 SEARCH_TIMEOUT_SETTING = "search_timeout_seconds"
@@ -134,6 +170,7 @@ WATCHLIST_PARTIAL_PATH = "/partials/watchlist"
 FOLLOW_PARTIAL_PATH = WATCHLIST_PARTIAL_PATH + "/follow"
 FOLLOW_BUTTON_PARTIAL_PATH = FOLLOW_PARTIAL_PATH + "/button"
 WATCHLIST_SHOW_PARTIAL_PATH = WATCHLIST_PARTIAL_PATH + "/{tmdb_id}"
+START_ALL_PARTIAL_PATH = WATCHLIST_PARTIAL_PATH + "/start-all"
 EPISODES_SLOT_CLASS = "episodes-slot"
 SEASON_DECISION_PARTIAL_PATH = WATCHLIST_SHOW_PARTIAL_PATH + "/seasons/{season}/decision"
 SEASON_PACK_LABEL = "Season pack"
@@ -169,6 +206,23 @@ CHANGE_SAVED_NOT_SHOWN_MESSAGE = (
     "Your change was saved, but the episodes could not be loaded again. Reload the page."
 )
 DOWNLOAD_STARTED_TITLE = "Download started"
+DOWNLOADS_PATH = "/downloads"
+BEST_DOWNLOAD_PATH = DOWNLOADS_PATH + "/best"
+BEST_DOWNLOAD_TIMEOUT_SECONDS = 180.0
+"""The gateway searches, and searches again for a lower resolution."""
+COPY_IN_LIBRARY_TITLE = "Already in the library"
+KEEP_BOTH_LABEL = "Keep both"
+REPLACE_LABEL = "Replace"
+LOWER_RESOLUTION_TITLE = "No {resolution} found"
+NOTHING_FOUND_TITLE = "Nothing found"
+NOTHING_FOUND_MESSAGE = "No release was good enough to pick by itself."
+NOT_OUT_YET_TITLE = "Not out at home yet"
+NOT_OUT_YET_MESSAGE = (
+    "Anything found now is a cinema recording or a fake. Auto-download gets it once it is out."
+)
+OFFER_REPLACES_TEXT = "It replaces the copy in the library, once it is in."
+SCOPE_NOT_A_NUMBER_MESSAGE = "The season and the episode must be whole numbers."
+WHOLE_SERIES_MESSAGE = "Download picks one season or episode. For the whole series, use Choose."
 DOWNLOAD_FAILED_TITLE = "Download failed"
 REDO_STARTED_TITLE = "Replacement started"
 STOP_SEEDING_TITLE = "Stop seeding"
@@ -321,6 +375,7 @@ NOTICE_WARNING_TEXT = {
 GATEWAY_DOWN_TEXT = "The gateway is not answering, so problems cannot be checked right now."
 HX_REQUEST_HEADER = "HX-Request"
 HX_REDIRECT_HEADER = "HX-Redirect"
+HX_REFRESH_HEADER = "HX-Refresh"
 
 
 class StartPage(StrEnum):

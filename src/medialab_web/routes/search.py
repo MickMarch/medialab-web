@@ -6,24 +6,38 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import HTMLResponse
-from medialab_contracts import MediaType, SearchProgressState
+from medialab_contracts import (
+    BestDownloadRequest,
+    BestDownloadResult,
+    ExistingCopy,
+    MediaType,
+    SearchProgressState,
+)
 
 from medialab_web.auth import require_session
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
+    BEST_DOWNLOAD_PATH,
+    COPY_IN_LIBRARY_CODE,
+    COPY_IN_LIBRARY_TITLE,
     DEFAULT_SEARCH_TIMEOUT_SECONDS,
     DOWNLOAD_FAILED_MESSAGE,
     DOWNLOAD_FAILED_TITLE,
     DOWNLOAD_STARTED_TITLE,
     DOWNLOADER_SERVICE_NAME,
+    DOWNLOADS_PATH,
     FIRST_PAGE,
     HTTP_PREFIX,
     LIVE_FILL_CLASS,
+    LOWER_RESOLUTION_TITLE,
     MAGNET_PREFIX,
     MIN_TARGETABLE_SEASON,
+    NOT_OUT_YET_MESSAGE,
+    NOT_OUT_YET_TITLE,
+    NOTHING_FOUND_MESSAGE,
+    NOTHING_FOUND_TITLE,
     PERCENT_MAX,
     REDO_NOTICE,
-    RETRYABLE_ERROR_CODES,
     SEARCH_MODE_COOKIE,
     SEARCH_MODE_LABELS,
     SEARCH_MODE_MEDIA_TYPES,
@@ -31,8 +45,11 @@ from medialab_web.constants import (
     SEARCH_PATH,
     SEARCH_PROGRESS_PARTIAL_PATH,
     SEARCH_TIMEOUT_SETTING,
+    SHOWN_ERROR_CODES,
+    TITLE_PATH,
     TMDB_RESULTS_MAX,
     WHOLE_SERIES,
+    WHOLE_SERIES_MESSAGE,
     SearchMode,
 )
 from medialab_web.deps import get_client
@@ -59,8 +76,8 @@ def _error(request: Request, message: str) -> HTMLResponse:
 
 
 def failure_message(result: GatewayError | None, generic: str) -> str:
-    """The gateway's own detail for a retryable refusal, ``generic`` otherwise."""
-    if isinstance(result, GatewayError) and result.code in RETRYABLE_ERROR_CODES:
+    """The gateway's own detail for a refusal it explains, ``generic`` otherwise."""
+    if isinstance(result, GatewayError) and result.code in SHOWN_ERROR_CODES:
         return result.detail
     return generic
 
@@ -333,11 +350,21 @@ def _torrent_query(title: str, year: str, media_type: MediaType) -> str:
     return title if media_type is MediaType.SHOW else f"{title} {year}".strip()
 
 
+class ScopeError(ValueError):
+    """A season or an episode that is not a whole number."""
+
+
+def _scope_number(value: str) -> int:
+    if not (value.isascii() and value.isdecimal()):
+        raise ScopeError(value)
+    return int(value)
+
+
 def scope_numbers(season: str | None, episode: str | None) -> tuple[int | None, int | None]:
     """Form values to a scope: the whole series and a blank are no season, and
     an episode only counts with a season."""
-    season_number = int(season) if season and season != WHOLE_SERIES else None
-    episode_number = int(episode) if episode and season_number is not None else None
+    season_number = _scope_number(season) if season and season != WHOLE_SERIES else None
+    episode_number = _scope_number(episode) if episode and season_number is not None else None
     return season_number, episode_number
 
 
@@ -355,17 +382,132 @@ _TMDB_ID = Form(...)
 _FILE_NAME = Form(...)
 _SEASON = Form(None)
 _EPISODE = Form(None)
+_TITLE = Form(...)
+_YEAR = Form("")
+_PAIR = Form("")
+_EXISTING = Form(ExistingCopy.ASK)
+_OFFER_TEMPLATE = "partials/download_offer.html"
 
 
 def is_torrent_link(source_url: str) -> bool:
     return source_url.startswith(MAGNET_PREFIX) or source_url.startswith(HTTP_PREFIX)
 
 
+def _copy_choice(
+    request: Request, detail: str, post_path: str, subject: str, **fields: Any
+) -> HTMLResponse:
+    """The movie is in the library: the same request again with the answer.
+    ``subject`` says what the question is about."""
+    return outcome_dialog(
+        request,
+        COPY_IN_LIBRARY_TITLE,
+        template="partials/copy_choice.html",
+        message=detail,
+        subject=subject,
+        post_path=post_path,
+        fields={name: value for name, value in fields.items() if value is not None},
+    )
+
+
+@router.post(BEST_DOWNLOAD_PATH, response_class=HTMLResponse)
+async def download_best(
+    request: Request,
+    media_type: MediaType = _MEDIA_TYPE,
+    tmdb_id: int = _TMDB_ID,
+    title: str = _TITLE,
+    year: str = _YEAR,
+    season: str | None = _SEASON,
+    episode: str | None = _EPISODE,
+    existing: ExistingCopy = _EXISTING,
+    pair: str = _PAIR,
+    client: OrchestratorClient = _CLIENT,
+) -> HTMLResponse:
+    """One tap: the gateway picks and starts it. Whatever it needs to ask, and
+    the outcome, comes as a dialog. ``pair`` names the pressed button, whose
+    list a dialog can open."""
+    season_number, episode_number = scope_numbers(season, episode)
+    if media_type is MediaType.SHOW and season_number is None:
+        return failure_dialog(request, WHOLE_SERIES_MESSAGE, status.HTTP_422_UNPROCESSABLE_CONTENT)
+    result = await client.download_best(
+        BestDownloadRequest(
+            media_type=media_type,
+            tmdb_id=tmdb_id,
+            title=title,
+            year=int(year) if year.isdecimal() else None,
+            season=season_number,
+            episode=episode_number,
+            existing=existing,
+        )
+    )
+    subject = " ".join(
+        part
+        for part in (
+            title,
+            f"({year})" if year else "",
+            _scope_label(season_number, episode_number),
+        )
+        if part
+    )
+    scope = {
+        "media_type": media_type.value,
+        "tmdb_id": tmdb_id,
+        "season": season_number,
+        "episode": episode_number,
+    }
+    if isinstance(result, GatewayError) and result.code == COPY_IN_LIBRARY_CODE:
+        return _copy_choice(
+            request,
+            result.detail,
+            BEST_DOWNLOAD_PATH,
+            subject,
+            title=title,
+            year=year,
+            pair=pair,
+            **scope,
+        )
+    if not isinstance(result, BestDownloadResult):
+        return failure_dialog(
+            request, failure_message(result, DOWNLOAD_FAILED_MESSAGE), title=DOWNLOAD_FAILED_TITLE
+        )
+    if result.job_id is not None:
+        return outcome_dialog(
+            request,
+            DOWNLOAD_STARTED_TITLE,
+            job={"id": result.job_id},
+            release_name=result.release_name,
+        )
+    asked: dict[str, Any] = {
+        "subject": subject,
+        "pair": pair,
+        "season": season_number,
+        "episode": episode_number,
+        "title_page": TITLE_PATH.format(media_type=media_type.value, tmdb_id=tmdb_id),
+    }
+    offer = result.offer
+    if offer is None:
+        return outcome_dialog(
+            request,
+            NOT_OUT_YET_TITLE if result.not_out_yet else NOTHING_FOUND_TITLE,
+            template=_OFFER_TEMPLATE,
+            message=NOT_OUT_YET_MESSAGE if result.not_out_yet else NOTHING_FOUND_MESSAGE,
+            **asked,
+        )
+    fields = {**scope, "source_url": offer.source_url, "file_name": offer.release_name}
+    return outcome_dialog(
+        request,
+        LOWER_RESOLUTION_TITLE.format(resolution=result.resolution),
+        template=_OFFER_TEMPLATE,
+        offer=offer,
+        **asked,
+        fields={k: v for k, v in {**fields, "existing": existing.value}.items() if v is not None},
+    )
+
+
 def invalid_link(request: Request) -> HTMLResponse:
     return failure_dialog(request, "Invalid torrent link.", status.HTTP_422_UNPROCESSABLE_CONTENT)
 
 
-@router.post("/downloads", response_class=HTMLResponse)
+@router.post(DOWNLOADS_PATH, response_class=HTMLResponse)
 async def start_download(
     request: Request,
     source_url: str = _SOURCE_URL,
@@ -374,6 +516,7 @@ async def start_download(
     file_name: str = _FILE_NAME,
     season: str | None = _SEASON,
     episode: str | None = _EPISODE,
+    existing: ExistingCopy = _EXISTING,
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
     """Answers with a dialog either way, so the outcome is seen wherever on the
@@ -382,8 +525,27 @@ async def start_download(
         return invalid_link(request)
     season_number, episode_number = scope_numbers(season, episode)
     response = await client.download(
-        source_url, media_type, tmdb_id, file_name, season=season_number, episode=episode_number
+        source_url,
+        media_type,
+        tmdb_id,
+        file_name,
+        season=season_number,
+        episode=episode_number,
+        existing=existing,
     )
+    if isinstance(response, GatewayError) and response.code == COPY_IN_LIBRARY_CODE:
+        return _copy_choice(
+            request,
+            response.detail,
+            DOWNLOADS_PATH,
+            file_name,
+            source_url=source_url,
+            media_type=media_type.value,
+            tmdb_id=tmdb_id,
+            file_name=file_name,
+            season=season_number,
+            episode=episode_number,
+        )
     if not isinstance(response, DownloadResponse):
         return failure_dialog(
             request,

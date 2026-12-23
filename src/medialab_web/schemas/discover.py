@@ -20,7 +20,7 @@ class CardItem(DiscoverItem):
     def from_watchlist(cls, item: WatchlistItem) -> "CardItem":
         return cls.model_validate(
             {
-                **item.model_dump(exclude={"added_at", "kind", "follow"}),
+                **item.model_dump(exclude={"added_at", "kind", "follow", "movie"}),
                 "on_watchlist": True,
                 "watchlist_kind": item.kind,
             }

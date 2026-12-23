@@ -18,8 +18,7 @@
     {% elif state.mode == season_mode.EPISODES %}<span class="badge pack">{{ episode_by_episode_label }}</span>
     {% endif %}
     {% endif %}
-    <button class="find" hx-get="/partials/search/torrents" hx-vals='{{ dict(find, season=season.season) | tojson }}'
-            hx-target="#stage" hx-swap="innerHTML show:#stage:top" hx-indicator="#searching">{{ find_torrents_label }}</button>
+    {% with find = dict(find, season=season.season), slot = "#stage", slot_swap = "innerHTML show:#stage:top", bar = "#searching" %}{% include "partials/download_pair.html" %}{% endwith %}
   </summary>
   <div class="season-extras">
     {% if state and state.mode == season_mode.PACK_NOT_FOUND %}
@@ -64,8 +63,7 @@
         <button class="retry" hx-delete="{{ episodes_path }}/{{ ep.season }}/{{ ep.episode }}/submission"
                 hx-target="closest .{{ episodes_slot_class }}" hx-swap="innerHTML" hx-indicator="#busy">{{ retry_label }}</button>
         {% endif %}
-        <button class="find" hx-get="/partials/search/torrents" hx-vals='{{ dict(find, season=ep.season, episode=ep.episode) | tojson }}'
-                hx-target="#stage" hx-swap="innerHTML show:#stage:top" hx-indicator="#searching">{{ find_torrents_label }}</button>
+        {% with find = dict(find, season=ep.season, episode=ep.episode), slot = "#stage", slot_swap = "innerHTML show:#stage:top", bar = "#searching" %}{% include "partials/download_pair.html" %}{% endwith %}
       </div>
     </li>
     {% endfor %}

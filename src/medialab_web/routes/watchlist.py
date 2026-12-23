@@ -1,25 +1,34 @@
-"""The watchlist: Saved and Following tabs, save and unsave toggles, the
-follow picker, the follow controls of a Following card, and the episode
-view with Retry. Each action is one gateway call (two for a follow of a
-title not yet saved) rendered as a fragment."""
+"""The watchlist: the shows and movies that download automatically, the picker
+that starts one, the controls of a card, and the episode view with Retry. Each
+action is one gateway call (two to start a title that is not on the list)
+rendered as a fragment."""
 
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Query, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
-from medialab_contracts import SeasonFollowMode, WatchlistItem, WatchlistKind
+from medialab_contracts import (
+    MediaType,
+    MovieFollowOptions,
+    SeasonFollowMode,
+    WatchlistItem,
+    WatchlistKind,
+)
 from pydantic import ValidationError
 
 from medialab_web.auth import require_session
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
+    ALL_KIND_LABEL,
     CHANGE_SAVED_NOT_SHOWN_MESSAGE,
     FOLLOW_BUTTON_PARTIAL_PATH,
     FOLLOW_PARTIAL_PATH,
-    HX_REDIRECT_HEADER,
+    HX_REFRESH_HEADER,
     LEGACY_WISHLIST_PATH,
+    MEDIA_TYPE_LABELS,
     NOTHING_SUBMITTED_NOTICE,
     SEASON_DECISION_PARTIAL_PATH,
+    START_ALL_PARTIAL_PATH,
     WATCHLIST_PARTIAL_PATH,
     WATCHLIST_PATH,
     WATCHLIST_SHOW_PARTIAL_PATH,
@@ -38,15 +47,17 @@ _ERROR_FRAGMENT = "partials/error.html"
 _NOTICE_FRAGMENT = "partials/notice.html"
 _ACTIONS_FRAGMENT = "partials/watchlist_actions.html"
 _PICKER_FRAGMENT = "partials/follow_picker.html"
+_MOVIE_PICKER_FRAGMENT = "partials/movie_picker.html"
 _FOLLOW_CARD_FRAGMENT = "partials/follow_card.html"
 _EPISODE_LIST_FRAGMENT = "partials/episode_list.html"
-_FOLLOW_ROUTE = WATCHLIST_SHOW_PARTIAL_PATH + "/follow"
+_FOLLOW_ROUTE = WATCHLIST_PARTIAL_PATH + "/{media_type}/{tmdb_id}/follow"
+_MOVIE_RETRY_ROUTE = WATCHLIST_PARTIAL_PATH + "/movie/{tmdb_id}/retry"
+_NOT_STARTED = "Could not start the automatic download."
 _EPISODES_ROUTE = WATCHLIST_SHOW_PARTIAL_PATH + "/episodes"
 _SUBMISSION_ROUTE = _EPISODES_ROUTE + "/{season}/{episode}/submission"
 _MODE = Form(...)
 
 CardQuery = Annotated[CardItem, Query()]
-CardForm = Annotated[CardItem, Form()]
 FollowCardQuery = Annotated[FollowCard, Query()]
 FollowFormBody = Annotated[FollowForm, Form()]
 
@@ -57,18 +68,12 @@ def _error(request: Request, message: str) -> HTMLResponse:
     )
 
 
-def _actions(
-    request: Request, item: CardItem, view: FollowView = FollowView.INLINE
-) -> HTMLResponse:
-    return render(request, _ACTIONS_FRAGMENT, {"item": item, "view": view.value})
+def _actions(request: Request, item: CardItem) -> HTMLResponse:
+    return render(request, _ACTIONS_FRAGMENT, {"item": item})
 
 
 def _follow_card(request: Request, item: WatchlistItem) -> HTMLResponse:
     return render(request, _FOLLOW_CARD_FRAGMENT, {"item": item})
-
-
-def following_tab_url() -> str:
-    return f"{WATCHLIST_PATH}?kind={WatchlistKind.FOLLOWING.value}"
 
 
 # --- page ---
@@ -82,51 +87,40 @@ async def wishlist_redirect() -> RedirectResponse:
 @router.get(WATCHLIST_PATH, response_class=HTMLResponse)
 async def watchlist_page(
     request: Request,
-    kind: WatchlistKind = WatchlistKind.SAVED,
+    media_type: MediaType | None = None,
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
-    response = await client.list_watchlist(kind=kind)
+    response = await client.list_watchlist(media_type=media_type)
+    items = response.items if response else None
     return render(
         request,
         "watchlist.html",
         {
-            "kind": kind,
-            "items": response.items if response else None,
-            "cards": [CardItem.from_watchlist(i) for i in response.items] if response else None,
+            "media_type": media_type,
+            "kinds": [*MEDIA_TYPE_LABELS.items(), (None, ALL_KIND_LABEL)],
+            "items": items,
+            "paused_movies": sum(1 for i in items or [] if i.movie and i.movie.paused),
             "search_timeout": await search_timeout_seconds(client),
         },
     )
 
 
-# --- save and unsave ---
-
-
-@router.put(WATCHLIST_PARTIAL_PATH, response_class=HTMLResponse)
-async def save(
-    request: Request, item: CardForm, client: OrchestratorClient = _CLIENT
-) -> HTMLResponse:
-    saved = await client.add_to_watchlist(item.media_type, item.tmdb_id, item.watchlist_request())
-    if saved is None:
-        return failure_dialog(request, "Could not save to the watchlist.")
-    return _actions(request, item.with_kind(saved.kind))
-
-
-@router.delete(WATCHLIST_PARTIAL_PATH, response_class=HTMLResponse)
-async def unsave(
-    request: Request, item: CardQuery, client: OrchestratorClient = _CLIENT
-) -> HTMLResponse:
-    if not await client.remove_from_watchlist(item.media_type, item.tmdb_id):
-        return failure_dialog(request, "Could not remove from the watchlist.")
-    return _actions(request, item.with_kind(None))
-
-
-# --- follow ---
+# --- start and stop ---
 
 
 @router.get(FOLLOW_PARTIAL_PATH, response_class=HTMLResponse)
 async def follow_picker(
     request: Request, item: FollowCardQuery, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
+    context: dict[str, object] = {"item": item.card, "view": item.view.value}
+    if item.media_type is MediaType.MOVIE:
+        options: MovieFollowOptions | None = MovieFollowOptions()
+        if item.following:
+            # Defaults here would be saved over the movie's own options.
+            options = await _listed_movie(client, item.tmdb_id)
+        if options is None:
+            return failure_dialog(request, "Could not load the options of this movie.")
+        return render(request, _MOVIE_PICKER_FRAGMENT, {**context, "options": options})
     show = await client.browse_show(item.tmdb_id)
     if show is None:
         return failure_dialog(
@@ -137,87 +131,113 @@ async def follow_picker(
         request,
         _PICKER_FRAGMENT,
         {
-            "item": item.card,
+            **context,
             "seasons": picker_seasons(show),
-            "view": item.view.value,
             "episode_groups": groups.groups if groups is not None else [],
             "auto_group_id": groups.auto_group_id if groups is not None else None,
         },
     )
 
 
+async def _listed_movie(client: OrchestratorClient, tmdb_id: int) -> MovieFollowOptions | None:
+    listed = await client.list_watchlist(media_type=MediaType.MOVIE)
+    return next((i.movie for i in listed.items if i.tmdb_id == tmdb_id), None) if listed else None
+
+
 @router.get(FOLLOW_BUTTON_PARTIAL_PATH, response_class=HTMLResponse)
 async def follow_cancel(request: Request, item: FollowCardQuery) -> HTMLResponse:
-    return _actions(request, item.card, item.view)
+    return _actions(request, item.card)
 
 
 @router.put(FOLLOW_PARTIAL_PATH, response_class=HTMLResponse)
 async def follow(
     request: Request, form: FollowFormBody, client: OrchestratorClient = _CLIENT
 ) -> Response:
+    item = form.card
+    is_movie = item.media_type is MediaType.MOVIE
     try:
-        body = form.follow_request()
+        show_options = None if is_movie else form.follow_request()
     except ValidationError:
         return failure_dialog(
             request, "Pick a season and an episode.", status.HTTP_422_UNPROCESSABLE_CONTENT
         )
-    item = form.card
+    is_new = False
     if not item.on_watchlist:
-        saved = await client.add_to_watchlist(
+        added = await client.add_to_watchlist(
             item.media_type, item.tmdb_id, item.watchlist_request()
         )
-        if saved is None:
-            return failure_dialog(request, "Could not save to the watchlist.")
-    followed = await client.follow_show(item.tmdb_id, body)
+        if added is None:
+            return failure_dialog(request, _NOT_STARTED)
+        # The page may be old: a title that was started since stays.
+        is_new = added.kind is WatchlistKind.SAVED
+    if show_options is None:
+        followed = await client.follow_movie(item.tmdb_id, form.movie_request())
+    else:
+        followed = await client.follow_show(item.tmdb_id, show_options)
     if followed is None:
-        return failure_dialog(request, "Could not follow this show.")
-    if form.view is FollowView.PAGE:
-        return Response(
-            status_code=status.HTTP_200_OK, headers={HX_REDIRECT_HEADER: following_tab_url()}
-        )
+        if is_new:
+            await client.remove_from_watchlist(item.media_type, item.tmdb_id)
+        return failure_dialog(request, _NOT_STARTED)
+    if form.view is FollowView.CARD:
+        return _follow_card(request, followed)
     return _actions(request, item.with_kind(followed.kind))
 
 
-@router.delete(FOLLOW_PARTIAL_PATH, response_class=HTMLResponse)
-async def unfollow(
+@router.delete(WATCHLIST_PARTIAL_PATH, response_class=HTMLResponse)
+async def stop(
     request: Request, item: CardQuery, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
-    if not await client.unfollow_show(item.tmdb_id):
-        return failure_dialog(request, "Could not unfollow this show.")
-    return _actions(request, item.with_kind(WatchlistKind.SAVED))
+    if not await client.remove_from_watchlist(item.media_type, item.tmdb_id):
+        return failure_dialog(request, "Could not stop the automatic download.")
+    return _actions(request, item.with_kind(None))
+
+
+@router.post(START_ALL_PARTIAL_PATH, response_class=HTMLResponse)
+async def start_all(request: Request, client: OrchestratorClient = _CLIENT) -> Response:
+    if await client.start_all_movies() is None:
+        return failure_dialog(request, "Could not start the movies.")
+    return Response(status_code=status.HTTP_200_OK, headers={HX_REFRESH_HEADER: "true"})
 
 
 @router.post(_FOLLOW_ROUTE + "/pause", response_class=HTMLResponse)
 async def pause(
-    request: Request, tmdb_id: int, client: OrchestratorClient = _CLIENT
+    request: Request, media_type: MediaType, tmdb_id: int, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
-    item = await client.pause_follow(tmdb_id)
+    item = await client.pause_follow(media_type, tmdb_id)
     if item is None:
-        return failure_dialog(request, "Could not pause this follow.")
+        return failure_dialog(request, "Could not pause it.")
     return _follow_card(request, item)
 
 
 @router.post(_FOLLOW_ROUTE + "/resume", response_class=HTMLResponse)
 async def resume(
+    request: Request, media_type: MediaType, tmdb_id: int, client: OrchestratorClient = _CLIENT
+) -> HTMLResponse:
+    item = await client.resume_follow(media_type, tmdb_id)
+    if item is None:
+        return failure_dialog(request, "Could not resume it.")
+    return _follow_card(request, item)
+
+
+@router.post(_MOVIE_RETRY_ROUTE, response_class=HTMLResponse)
+async def retry_movie(
     request: Request, tmdb_id: int, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
-    item = await client.resume_follow(tmdb_id)
+    item = await client.retry_movie(tmdb_id)
     if item is None:
-        return failure_dialog(request, "Could not resume this follow.")
+        return failure_dialog(request, "Could not retry it.")
     return _follow_card(request, item)
 
 
 @router.post(_FOLLOW_ROUTE + "/check", response_class=HTMLResponse)
 async def check(
-    request: Request, tmdb_id: int, client: OrchestratorClient = _CLIENT
+    request: Request, media_type: MediaType, tmdb_id: int, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
-    result = await client.check_follow(tmdb_id)
+    result = await client.check_follow(media_type, tmdb_id)
     if result is None:
         return failure_dialog(request, "The check failed at the gateway.")
     message = (
-        f"Submitted {', '.join(result.submitted)}."
-        if result.submitted
-        else NOTHING_SUBMITTED_NOTICE
+        f"Started {', '.join(result.submitted)}." if result.submitted else NOTHING_SUBMITTED_NOTICE
     )
     return render(request, _NOTICE_FRAGMENT, {"message": message})
 

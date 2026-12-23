@@ -1,6 +1,14 @@
-from medialab_contracts import API_PREFIX, MediaType, TorrentSearchProgress
+from medialab_contracts import (
+    API_PREFIX,
+    BestDownloadRequest,
+    BestDownloadResult,
+    ExistingCopy,
+    MediaType,
+    TorrentSearchProgress,
+)
 
 from medialab_web.client._base import _BaseClient
+from medialab_web.constants import BEST_DOWNLOAD_TIMEOUT_SECONDS
 from medialab_web.schemas.downloads import DownloadResponse
 from medialab_web.schemas.errors import GatewayError
 from medialab_web.schemas.torrents import TorrentSearchResponse
@@ -56,16 +64,33 @@ class _TorrentsMixin(_BaseClient):
         release_name: str = "",
         season: int | None = None,
         episode: int | None = None,
+        existing: ExistingCopy = ExistingCopy.ASK,
     ) -> DownloadResponse | GatewayError | None:
         # source_url is whatever the picked result carried - a magnet or an http
         # .torrent URL. The gateway resolves placement and fans out; it requires
         # media_type + tmdb_id (no title guessing). season and episode record
         # the scope the torrent was searched with; a whole-series job sends neither.
+        # existing says what to do about a copy of the movie in the library; asking
+        # comes back as a refusal the user answers.
         body = _download_body(source_url, media_type, tmdb_id, release_name, season, episode)
+        body["existing"] = existing.value
         data = await self._post_or_error(
             f"{API_PREFIX}/download", json=body, expected_status=_DOWNLOAD_ACCEPTED
         )
         return _parse_download(data)
+
+    async def download_best(
+        self, request: BestDownloadRequest
+    ) -> BestDownloadResult | GatewayError | None:
+        """The gateway picks and starts it, or offers a lower resolution."""
+        data = await self._post_or_error(
+            f"{API_PREFIX}/download/best",
+            json=request.model_dump(mode="json"),
+            timeout=BEST_DOWNLOAD_TIMEOUT_SECONDS,
+        )
+        if isinstance(data, GatewayError):
+            return data
+        return self._parse(BestDownloadResult, data)
 
     async def redo(
         self,

@@ -1,7 +1,7 @@
 """Presentation helpers used by the templates."""
 
 import re
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Protocol
 
 from markupsafe import Markup, escape
@@ -13,6 +13,9 @@ from medialab_contracts import (
     LibraryFile,
     LibrarySelection,
     MediaType,
+    MovieFollowState,
+    MovieQuality,
+    MovieStage,
     PosterSize,
     poster_url,
 )
@@ -27,8 +30,11 @@ from medialab_web.constants import (
     JOBS_PATH,
     LIBRARY_ROW_ID_PREFIX,
     MINUTES_PER_HOUR,
+    MOVIE_STAGE_TEXT,
     NEVER_TEXT,
     NEW_EPISODES_TEXT,
+    NOT_CHECKED_TEXT,
+    PAUSED_LABEL,
     PEOPLE_PATH,
     RELEASE_CODE_SEPARATOR,
     RELEASE_NAME_SEPARATORS,
@@ -40,6 +46,7 @@ from medialab_web.constants import (
     SORT_IGNORED_ARTICLES,
     STATUS_DONE,
     TITLES_PATH,
+    WAITING_FOR_CINEMAS_TEXT,
     YOUTUBE_THUMBNAIL_URL_TEMPLATE,
 )
 from medialab_web.media import from_tmdb_media_type
@@ -67,6 +74,21 @@ def job_title(job: JobView) -> str:
             else job.resolved_title
         )
     return job.release_name
+
+
+def movie_status(movie: MovieFollowState) -> str:
+    """Where a movie stands, with the date it waits for when TMDB has one."""
+    if movie.paused and movie.stage in (MovieStage.WAITING, MovieStage.SEARCHING):
+        return PAUSED_LABEL
+    if movie.stage is not MovieStage.WAITING:
+        return MOVIE_STAGE_TEXT[movie.stage]
+    if movie.last_checked_at is None:
+        return NOT_CHECKED_TEXT
+    cinema, home = movie.availability.cinema_date, movie.availability.home_date
+    if movie.quality is MovieQuality.CAM_FIRST and cinema and cinema > datetime.now(UTC).date():
+        return WAITING_FOR_CINEMAS_TEXT.format(date=cinema.isoformat())
+    text = MOVIE_STAGE_TEXT[movie.stage]
+    return f"{text} on {home.isoformat()}" if home else text
 
 
 def short_date(iso: str) -> str:

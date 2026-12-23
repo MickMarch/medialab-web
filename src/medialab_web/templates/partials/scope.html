@@ -1,7 +1,9 @@
 {#- Lands in a download slot; every control targets that slot and the
     searching bar just before it. -#}
 <p class="muted">What to download for <strong>{{ title }} ({{ year }})</strong>.</p>
-<form class="card scope" hx-get="/partials/search/torrents" hx-target="closest .{{ download_slot_class }}" hx-swap="innerHTML" hx-indicator="previous .{{ searching_class }}">
+{%- set pair = "scope-" ~ tmdb_id %}
+<form class="card scope download-pair" data-pair="{{ pair }}" hx-get="/partials/search/torrents" hx-target="closest .{{ download_slot_class }}" hx-swap="innerHTML" hx-indicator="previous .{{ searching_class }}">
+  <input type="hidden" name="pair" value="{{ pair }}">
   <input type="hidden" name="tmdb_id" value="{{ tmdb_id }}">
   <input type="hidden" name="title" value="{{ title }}">
   <input type="hidden" name="year" value="{{ year }}">
@@ -18,5 +20,7 @@
   <label>Episode (optional, with a season)
     <input type="number" name="episode" min="1" placeholder="whole season">
   </label>
-  <button type="submit" class="primary">Find torrents</button>
+  <button type="button" class="primary" hx-post="{{ best_download_path }}" hx-include="closest form" hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML"
+          hx-indicator="previous .{{ searching_class }}" hx-disabled-elt="this">{{ download_label }}</button>
+  <button type="submit" data-choose>{{ choose_label }}</button>
 </form>

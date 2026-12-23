@@ -12,9 +12,9 @@ from slowapi.middleware import SlowAPIMiddleware
 from medialab_web.auth import LoginRequired, check_startup_config
 from medialab_web.client import OrchestratorClient
 from medialab_web.config import AppConfig, config
-from medialab_web.constants import HX_REDIRECT_HEADER, HX_REQUEST_HEADER
+from medialab_web.constants import HX_REDIRECT_HEADER, HX_REQUEST_HEADER, SCOPE_NOT_A_NUMBER_MESSAGE
 from medialab_web.limiter import limiter
-from medialab_web.rendering import STATIC_DIR, STATIC_PATH, render
+from medialab_web.rendering import STATIC_DIR, STATIC_PATH, failure_dialog, render
 from medialab_web.routes import (
     discover,
     jobs,
@@ -60,6 +60,12 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
             # A plain redirect would put the login page inside a piece of this one.
             return Response(headers={HX_REDIRECT_HEADER: exc.location})
         return RedirectResponse(exc.location, status_code=exc.status_code)
+
+    @app.exception_handler(search.ScopeError)
+    async def _not_a_number(request: Request, exc: search.ScopeError) -> Response:
+        return failure_dialog(
+            request, SCOPE_NOT_A_NUMBER_MESSAGE, status.HTTP_422_UNPROCESSABLE_CONTENT
+        )
 
     @app.exception_handler(RateLimitExceeded)
     async def _too_many(request: Request, exc: RateLimitExceeded) -> Response:

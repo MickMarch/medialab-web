@@ -33,21 +33,21 @@ src/medialab_web/
 ├── deps.py         request-scoped gateway client
 ├── format.py       presentation helpers (show, browse and job URLs, episode codes, follow start text)
 ├── client/         OrchestratorClient mixins (copied from medialab-bot); _shows.py and
-│                   _watchlist.py (save, follow, pause, check, episodes, retry) are web-only
+│                   _watchlist.py (start, stop, pause, check, episodes, retry) are web-only
 ├── schemas/        gateway response models; CardItem (a poster card's hx-vals);
 │                   watchlist.py (FollowCard / FollowForm: the picker's fields, FollowView)
 ├── routes/         pages (/ opens the start page, /jobs, /login, /logout), jobs (partials + actions; a flagged row's actions follow
 │                   attention_cause; select mode posts the checked ids to the combined plan, bulk delete
 │                   and bulk dismiss),
-│                   search (/search, tmdb/scope/torrents partials, /downloads, the progress
+│                   search (/search, tmdb/scope/torrents partials, /downloads, /downloads/best, the progress
 │                   partial the searching bar polls while a search runs),
 │                   settings (/settings page, save and reset rows), messages (the Discord
 │                   messages section of Settings: states, send again, send test), system (/health),
 │                   discover (/discover grid and detail partial),
-│                   watchlist (/watchlist tabs, /wishlist redirect, save and unsave, the
-│                   follow picker and follow, pause/resume/check/unfollow, episodes and retry,
+│                   watchlist (/watchlist with its type toggle, /wishlist redirect, the
+│                   pickers and start, stop, start all, pause/resume/check, episodes and retry,
 │                   the season pack decision),
-│                   shows (/shows/{tmdb_id}: seasons and episodes, Find torrents per level;
+│                   shows (/shows/{tmdb_id}: seasons and episodes, Download and Choose per level;
 │                   episode_list_context and picker_seasons shared with watchlist),
 │                   trailers (/partials/trailers: player, list or notice; /play; nothing on render),
 │                   tidy (/library/tidy: preview of the documented names, start, continue, undo;
@@ -59,12 +59,13 @@ src/medialab_web/
 ├── media.py        TMDB media type -> contracts MediaType
 ├── templates/      base, login, index, search, discover, watchlist, show, settings, partials/
 │                   (title_row macro shared by search, discover and person credits, opening
-│                   discover_detail in place; poster_card is the watchlist's; the card hosts the download flow in a .download-slot
+│                   discover_detail in place; the card hosts the download flow in a .download-slot
 │                   and the trailer in a .trailer-slot; scope and torrents target
 │                   "closest .download-slot", which the show, jobs and watchlist pages put on #stage;
 │                   watchlist_actions is wrapped in a .watchlist-actions element that its
 │                   buttons re-render; episode_list is shared by the show page and the
-│                   Following card; follow_picker, follow_card)
+│                   watchlist card; follow_picker (shows), movie_picker, follow_card; download_pair is
+│                   Download beside Choose, copy_choice and download_offer are its questions)
 └── static/         app.css (layout; colours only through variables), themes.css (the palettes)
 ```
 

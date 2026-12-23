@@ -1,0 +1,18 @@
+{#- A copy of the movie is in the library. ``fields`` is the refused request,
+    sent again to ``post_path`` with the answer. -#}
+<dialog class="card" aria-labelledby="dialog-title" hx-on::load="this.showModal()" onclose="refocusPressed()">
+  <h2 id="dialog-title">{{ title }}</h2>
+  <p class="release-name"><strong>{{ subject }}</strong></p>
+  <p>{{ message }}</p>
+  <p class="muted">With {{ replace_label }}, every copy named here goes once the new one is in the library.</p>
+  <form class="dialog-actions" method="dialog">
+    <button>{{ cancel_label }}</button>
+    <fieldset>
+    {% for value, label in [(existing_copy.REPLACE, replace_label), (existing_copy.KEEP, keep_both_label)] %}
+    <button type="button"{% if loop.last %} class="primary" autofocus{% endif %} hx-post="{{ post_path }}" hx-vals='{{ dict(fields, existing=value.value) | tojson }}'
+            hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="closest fieldset" hx-indicator="next .dialog-busy">{{ label }}</button>
+    {% endfor %}
+    </fieldset>
+  </form>
+  <p class="htmx-indicator muted dialog-busy">Working...</p>
+</dialog>
