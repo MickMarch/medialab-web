@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-23
+
 ### Added
 
 - Search offers names while you type, of the kind chosen; one press opens the title or person (MickMarch/medialab#237).
