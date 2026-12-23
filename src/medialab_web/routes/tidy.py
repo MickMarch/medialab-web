@@ -42,7 +42,11 @@ def _run_context(run: TidyRun | None) -> dict[str, object]:
     if run is None:
         return {"run": None}
     states = [progress.state for progress in run.titles]
-    left = [s for s in states if s not in TIDY_DONE_STATES or (run.undoing and s is TidyState.DONE)]
+    if run.undoing:
+        # Undoing, a title that was never renamed is as good as done.
+        left = [s for s in states if s in {TidyState.DONE, *TIDY_UNFINISHED_STATES}]
+    else:
+        left = [s for s in states if s not in TIDY_DONE_STATES]
     return {
         "run": run,
         "finished": len(states) - len(left),

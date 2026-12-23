@@ -3,8 +3,12 @@
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
 <h1>{{ tidy_label }}</h1>
-<p>Gives the files and folders already in your library the names Jellyfin recommends, with the TMDB id, so that every title is matched right. Copies of the same movie go into one folder and show as versions of it. Watched marks and positions are kept, and you can undo the last run.</p>
-{% if run %}{% include "partials/tidy_run.html" %}{% endif %}
+<p>Gives the files and folders already in your library the names Jellyfin recommends, with the TMDB id, so that every title is matched right. Copies of the same movie go into one folder and show as versions of it. Watched marks and positions are kept, and you can undo a run until you start the next one.</p>
+{% if run %}
+<section class="card tidy-run" id="tidy-run" role="status"{% if run.running %} hx-get="{{ tidy_partial_path }}" hx-trigger="every {{ tidy_refresh_seconds }}s" hx-swap="innerHTML"{% endif %}>
+{% include "partials/tidy_run.html" %}
+</section>
+{% endif %}
 {% if error %}
 <p class="error">{{ error }}</p>
 {% elif run and run.running %}
@@ -17,7 +21,7 @@
 {% if titles %}
 <p class="error">If another program on this computer is seeding from this folder, it will lose the files it renames. Titles that qBittorrent still uses are left alone.</p>
 <form hx-post="{{ tidy_path }}" hx-target="#{{ dialog_slot_id }}" hx-disabled-elt="find .primary"
-      hx-vals="js:{fingerprints: chosenTitles()}" hx-confirm="Rename the ticked titles? You can undo it afterwards.">
+      hx-vals="js:{fingerprints: chosenTitles()}" hx-confirm="Rename the ticked titles? You can undo it until you start another run.">
   <div class="toolbar tidy-bar">
     <label class="check"><input type="checkbox" id="tidy-all" checked onchange="tickAll(this.checked)"> All</label>
     <button class="primary">Rename <span id="tidy-count">{{ titles | length }}</span></button>

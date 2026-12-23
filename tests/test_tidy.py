@@ -133,6 +133,7 @@ async def test_the_page_reloads_once_the_run_is_over(logged_in, gateway):
         ((TidyState.DONE, TidyState.WAITING), {}, {"continue", "undo"}, True),
         ((TidyState.UNDONE, TidyState.DONE), {"undoing": True}, {"continue"}, True),
         ((TidyState.UNDONE, TidyState.UNDONE), {"undoing": True}, set(), True),
+        ((TidyState.UNDONE, TidyState.WAITING), {"undoing": True}, set(), True),
         ((TidyState.SKIPPED,), {}, set(), True),
     ],
 )
