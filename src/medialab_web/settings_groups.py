@@ -7,7 +7,7 @@ A setting missing here shows under System by its key, so none can disappear.
 from collections.abc import Mapping, Sequence
 from enum import StrEnum
 
-from medialab_contracts import SettingView
+from medialab_contracts import SettingSource, SettingView
 
 
 class SettingsGroup(StrEnum):
@@ -24,6 +24,11 @@ SETTINGS_GROUP_LABELS = {
     SettingsGroup.DOWNLOADS: "Downloads",
     SettingsGroup.AUTO_DOWNLOAD: "Auto-download",
     SettingsGroup.SYSTEM: "System",
+}
+SETTING_SOURCE_LABELS = {
+    SettingSource.DEFAULT: "default",
+    SettingSource.ENV: "from .env",
+    SettingSource.OVERRIDE: "changed here",
 }
 DEFAULT_SETTINGS_GROUP = SettingsGroup.APPEARANCE
 

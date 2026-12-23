@@ -328,6 +328,7 @@ button.switch[aria-checked="true"] { background: var(--selected); border-color: 
 .modes { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
 .kinds .chip { min-height: var(--sub-control-height); font-size: .85rem; }
 .searchbar:has(input[name="mode"][value="people"]:checked) .kinds { display: none; }
+.searchbar input[type="search"], .searchbar button { min-height: var(--control-height); }
 .suggest-box { position: relative; flex: 1; display: flex; }
 .suggestions { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; max-height: 60vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
 .suggestions a { display: flex; gap: .75rem; align-items: center; min-height: var(--control-height); padding: .4rem .6rem; color: var(--fg); text-decoration: none; }

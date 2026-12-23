@@ -3,9 +3,10 @@
 from unittest.mock import AsyncMock
 
 import pytest
-from medialab_contracts import SettingView, SuiteSettingsResponse
+from medialab_contracts import SettingSource, SettingView, SuiteSettingsResponse
 
 from medialab_web.settings_groups import (
+    SETTING_SOURCE_LABELS,
     SETTINGS_GROUP_LABELS,
     SettingsGroup,
     group_rows,
@@ -33,6 +34,10 @@ SERVICES = {
 def test_every_setting_is_in_exactly_one_group():
     shown = [view.key for group in SettingsGroup for _, view in group_rows(SERVICES, group)]
     assert sorted(shown) == sorted(view.key for views in SERVICES.values() for view in views)
+
+
+def test_every_source_has_a_label():
+    assert set(SETTING_SOURCE_LABELS) == set(SettingSource)
 
 
 def test_rows_of_two_services_are_in_the_named_order():

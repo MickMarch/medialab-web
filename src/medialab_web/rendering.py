@@ -175,7 +175,12 @@ from medialab_web.constants import (
 )
 from medialab_web.schemas.discover import CardItem
 from medialab_web.schemas.watchlist import FollowView
-from medialab_web.settings_groups import SETTINGS_GROUP_LABELS, SettingsGroup, setting_name
+from medialab_web.settings_groups import (
+    SETTING_SOURCE_LABELS,
+    SETTINGS_GROUP_LABELS,
+    SettingsGroup,
+    setting_name,
+)
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 STATIC_DIR = Path(__file__).parent / "static"
@@ -368,6 +373,7 @@ templates.env.globals["theme_mode_labels"] = THEME_MODE_LABELS
 templates.env.globals["settings_path"] = SETTINGS_PATH
 templates.env.globals["settings_group"] = SettingsGroup
 templates.env.globals["settings_group_labels"] = SETTINGS_GROUP_LABELS
+templates.env.globals["setting_source_labels"] = SETTING_SOURCE_LABELS
 templates.env.filters["setting_name"] = setting_name
 templates.env.globals["people_changed_event"] = PEOPLE_CHANGED_EVENT
 templates.env.globals["recipients_changed_event"] = RECIPIENTS_CHANGED_EVENT
