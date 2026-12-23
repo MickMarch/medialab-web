@@ -5,6 +5,8 @@ from medialab_contracts import (
     MediaType,
     PeopleSearchResponse,
     PersonCreditsPage,
+    SuggestionsResponse,
+    SuggestKind,
     TitleDetail,
 )
 
@@ -25,6 +27,11 @@ class _PeopleMixin(_BaseClient):
         params = {"page": page, "page_size": page_size, "sort": sort.value, "kind": kind.value}
         data = await self._get(f"{API_PREFIX}/people/{person_id}", params=params)
         return self._parse(PersonCreditsPage, data)
+
+    async def suggest(self, query: str, kind: SuggestKind) -> SuggestionsResponse | None:
+        params = {"query": query, "kind": kind.value}
+        data = await self._get(f"{API_PREFIX}/search/suggest", params=params)
+        return self._parse(SuggestionsResponse, data)
 
     async def search_people(self, query: str, page: int) -> PeopleSearchResponse | None:
         data = await self._get(f"{API_PREFIX}/search/people", params={"query": query, "page": page})

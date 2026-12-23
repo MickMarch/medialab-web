@@ -2,13 +2,25 @@
 {% block title %}Search - {% endblock %}
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
-<form class="searchbar" hx-get="{{ search_partial_path }}" hx-target="#stage" hx-swap="innerHTML" hx-trigger="submit, change from:find .chips" hx-indicator="#busy">
+<form class="searchbar" hx-get="{{ search_partial_path }}" hx-target="#stage" hx-swap="innerHTML" hx-trigger="submit, change from:find .modes" hx-indicator="#busy"
+      data-suggest-path="{{ suggest_path }}" data-suggest-pause-ms="{{ suggest_pause_ms }}" data-suggest-min-length="{{ suggest_min_length }}">
+  <span class="modes">
   <span class="chips" role="radiogroup" aria-label="Search for">
     {% for value, label in search_modes.items() %}
-    <label class="chip"><input type="radio" name="mode" value="{{ value.value }}"{% if value == mode %} checked{% endif %}> {{ label }}</label>
+    <label class="chip"><input type="radio" name="mode" value="{{ value.value }}"{% if value == (mode if mode in search_modes else first_mode) %} checked{% endif %}> {{ label }}</label>
     {% endfor %}
   </span>
-  <input type="search" name="query" placeholder="Title or person" value="{{ query }}" autofocus required>
+  <span class="chips kinds" role="radiogroup" aria-label="Kind of title">
+    {% for value, label in title_kinds.items() %}
+    <label class="chip"><input type="radio" name="kind" value="{{ value.value }}"{% if value == (mode if mode in title_kinds else first_mode) %} checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+  </span>
+  </span>
+  <span class="suggest-box">
+    <input type="search" name="query" placeholder="Title or person" value="{{ query }}" autofocus required autocomplete="off"
+           role="combobox" aria-label="Title or person" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
+    <span id="suggestions" class="suggestions" role="listbox" aria-label="Suggestions" hidden></span>
+  </span>
   <button type="submit" class="primary">Search</button>
   <span id="busy" class="htmx-indicator muted">Working...</span>
 </form>
@@ -19,4 +31,5 @@
   <p class="muted">Type a title and press Search. Pick a title to download or watch a trailer.</p>
 </section>
 {% endblock %}
-{% block footer %}{% include "partials/tmdb_footer.html" %}{% endblock %}
+{% block footer %}<script src="{{ suggest_script_url }}"></script>
+{% include "partials/tmdb_footer.html" %}{% endblock %}

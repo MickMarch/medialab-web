@@ -43,7 +43,8 @@ async def test_settings_page_renders_a_row_per_setting_with_the_right_control(
     logged_in, mock_client
 ):
     mock_client.get_settings = AsyncMock(return_value=_suite())
-    text = (await logged_in.get("/settings")).text
+    pages = [(await logged_in.get(f"/settings?group={g}")).text for g in ("downloads", "system")]
+    text = "".join(pages)
     assert 'id="setting-torrent-downloader-minimum_seeders"' in text
     assert 'type="number" name="value" value="10" min="0" max="1000"' in text
     assert '<select name="value">' in text and 'value="strict"' in text
@@ -55,7 +56,7 @@ async def test_settings_page_renders_a_row_per_setting_with_the_right_control(
 
 async def test_settings_page_gateway_down(logged_in, mock_client):
     mock_client.get_settings = AsyncMock(return_value=None)
-    text = (await logged_in.get("/settings")).text
+    text = (await logged_in.get("/settings?group=system")).text
     assert "Could not load settings" in text
 
 

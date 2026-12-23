@@ -266,6 +266,9 @@ PEOPLE_PATH = "/people"
 PERSON_PATH = PEOPLE_PATH + "/{person_id}"
 CAST_PARTIAL_PATH = "/partials" + TITLE_PATH + "/cast"
 SEARCH_PARTIAL_PATH = "/partials/search"
+SUGGEST_PARTIAL_PATH = SEARCH_PARTIAL_PATH + "/suggest"
+SUGGEST_PAUSE_MS = 300
+"""How long typing rests before names are looked up."""
 CAST_ROW_MAX = 15
 OPEN_PAGE_LABEL = "Open page"
 SEE_ALL_CAST_LABEL = "See all cast"
@@ -293,12 +296,14 @@ class SearchMode(StrEnum):
     PEOPLE = "people"
 
 
-SEARCH_MODE_LABELS = {
-    SearchMode.TITLES: "Titles",
+SEARCH_MODE_LABELS = {SearchMode.TITLES: "Titles", SearchMode.PEOPLE: "People"}
+"""The first choice on the Search page."""
+TITLE_KIND_LABELS = {
+    SearchMode.TITLES: "All",
     SearchMode.MOVIES: MEDIA_TYPE_LABELS[MediaType.MOVIE],
     SearchMode.SHOWS: MEDIA_TYPE_LABELS[MediaType.SHOW],
-    SearchMode.PEOPLE: "People",
 }
+"""The second choice, under Titles."""
 SEARCH_MODE_MEDIA_TYPES = {
     SearchMode.MOVIES: MediaType.MOVIE,
     SearchMode.SHOWS: MediaType.SHOW,
@@ -347,6 +352,7 @@ THEME_MODE_LABELS = {
 BOT_PEOPLE_PARTIAL_PATH = "/partials/bot-people"
 BOT_PERSON_PATH = BOT_PEOPLE_PARTIAL_PATH + "/{discord_user_id}"
 BOT_PERSON_APPROVE_PATH = BOT_PERSON_PATH + "/approve"
+BOT_PERSON_MESSAGES_PATH = BOT_PERSON_PATH + "/messages"
 BOT_PEOPLE_SECTION_ID = "bot-people"
 
 MESSAGES_PARTIAL_PATH = "/partials/messages"
@@ -354,6 +360,10 @@ MESSAGES_TEST_PATH = MESSAGES_PARTIAL_PATH + "/test"
 MESSAGE_RETRY_PATH = MESSAGES_PARTIAL_PATH + "/{notice_id}/retry"
 MESSAGE_RECIPIENT_PATH = MESSAGES_PARTIAL_PATH + "/recipients/{recipient_id}"
 MESSAGES_SECTION_ID = "messages"
+# Who gets messages shows in both Discord sections; each tells the other.
+PEOPLE_CHANGED_EVENT = "people-changed"
+RECIPIENTS_CHANGED_EVENT = "recipients-changed"
+HX_TRIGGER_HEADER = "HX-Trigger"
 MESSAGES_REFRESH_SECONDS = 5
 """How often the list reloads while a message is still waiting."""
 RECIPIENT_TAIL_LENGTH = 4

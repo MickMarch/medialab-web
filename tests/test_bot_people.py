@@ -8,6 +8,7 @@ from medialab_contracts import BotPeopleResponse, BotPerson, BotPersonState
 
 from medialab_web.constants import BOT_PEOPLE_PARTIAL_PATH as PEOPLE
 
+DISCORD_SETTINGS = "/settings?group=discord"
 MICK = "100000000000000001"
 SAM = "100000000000000002"
 
@@ -31,7 +32,7 @@ def _people(*people: BotPerson) -> AsyncMock:
 
 
 async def test_settings_loads_the_section_on_its_own(logged_in, mock_client):
-    assert f'hx-get="{PEOPLE}" hx-trigger="load"' in (await logged_in.get("/settings")).text
+    assert f'hx-get="{PEOPLE}" hx-trigger="load, ' in (await logged_in.get(DISCORD_SETTINGS)).text
 
 
 async def test_an_approved_person_can_only_be_removed(logged_in, mock_client):
@@ -48,6 +49,21 @@ async def test_a_waiting_person_can_be_approved_or_forgotten(logged_in, mock_cli
     assert f'hx-post="{PEOPLE}/{SAM}/approve"' in text
     assert f'hx-delete="{PEOPLE}/{SAM}"' in text and ">Forget<" in text
     assert "rude to you too" in text
+
+
+@pytest.mark.parametrize(("on", "method", "label"), [(True, "delete", "on"), (False, "put", "off")])
+async def test_messages_are_a_switch_beside_an_approved_person(
+    logged_in, mock_client, on, method, label
+):
+    mock_client.get_bot_people = _people(APPROVED.model_copy(update={"messages_on": on}), WAITING)
+    text = (await logged_in.get(PEOPLE)).text
+    assert text.count('role="switch"') == 1 and f'aria-checked="{str(on).lower()}"' in text
+    assert f'hx-{method}="{PEOPLE}/{MICK}/messages"' in text and f">Messages {label}<" in text
+
+
+async def test_a_gateway_that_does_not_say_gets_no_switch(logged_in, mock_client):
+    mock_client.get_bot_people = _people(APPROVED)
+    assert 'role="switch"' not in (await logged_in.get(PEOPLE)).text
 
 
 async def test_a_name_cannot_carry_markup(logged_in, mock_client):
@@ -69,6 +85,8 @@ async def test_gateway_down_is_said(logged_in, mock_client):
     [
         ("POST", f"{PEOPLE}/{SAM}/approve", "approve_bot_person"),
         ("DELETE", f"{PEOPLE}/{SAM}", "remove_bot_person"),
+        ("PUT", f"{PEOPLE}/{SAM}/messages", "start_notices_for"),
+        ("DELETE", f"{PEOPLE}/{SAM}/messages", "stop_notices_for"),
     ],
 )
 async def test_an_action_reloads_the_list_or_says_it_failed(
@@ -77,7 +95,9 @@ async def test_an_action_reloads_the_list_or_says_it_failed(
     mock_client.get_bot_people = _people(APPROVED)
     action = AsyncMock(return_value=APPROVED)
     setattr(mock_client, call, action)
-    assert "@mick" in (await logged_in.request(method, path)).text
+    response = await logged_in.request(method, path)
+    assert "@mick" in response.text
+    assert response.headers["HX-Trigger"] == "recipients-changed"
     action.assert_awaited_once_with(SAM)
     action.return_value = None
     assert "nothing was changed" in (await logged_in.request(method, path)).text

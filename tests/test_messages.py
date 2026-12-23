@@ -46,13 +46,16 @@ def _messages(*notices: NoticeView, recipients: int = 1, warnings=()) -> AsyncMo
 
 async def test_settings_loads_the_section_on_its_own(logged_in, mock_client):
     mock_client.get_settings = AsyncMock(return_value=None)
-    assert f'hx-get="{MESSAGES}" hx-trigger="load"' in (await logged_in.get("/settings")).text
+    assert (
+        f'hx-get="{MESSAGES}" hx-trigger="load, '
+        in (await logged_in.get("/settings?group=discord")).text
+    )
 
 
 async def test_nobody_signed_up_says_how(logged_in, mock_client):
     mock_client.get_notices = _messages(recipients=0)
     text = (await logged_in.get(MESSAGES)).text
-    assert "<code>menu</code>" in text
+    assert "<code>messages on</code>" in text
     assert "Send test message" not in text
 
 
@@ -119,7 +122,7 @@ async def test_banner(logged_in, mock_client, warning):
     mock_client.health.return_value = healthy.model_copy(update={"notice_warnings": [warning]})
     text = (await logged_in.get("/partials/credentials")).text
     assert NOTICE_WARNING_TEXT[warning] in text
-    assert 'href="/settings#messages"' in text
+    assert 'href="/settings?group=discord#messages"' in text
 
 
 async def test_banner_says_when_nothing_can_be_checked(logged_in, mock_client):

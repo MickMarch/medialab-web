@@ -23,6 +23,7 @@ from medialab_web.rendering import (
 )
 
 MIN_CONTRAST = 4.5
+MIN_SHAPE_CONTRAST = 3.0
 TEXT_PAIRS = [
     ("fg", "bg"),
     ("fg", "card"),
@@ -32,6 +33,7 @@ TEXT_PAIRS = [
     ("accent", "bg"),
     ("accent", "card"),
     ("on-fill", "fill"),
+    ("on-selected", "selected"),
     ("on-ok", "ok"),
     ("on-warn", "warn"),
     ("on-bad", "bad"),
@@ -68,6 +70,16 @@ def test_palette_is_complete_and_readable(theme: Theme) -> None:
         for text, surface in TEXT_PAIRS:
             ratio = _contrast(palette[text][side], palette[surface][side])
             assert ratio >= MIN_CONTRAST, f"{text} on {surface}, side {side}: {ratio:.2f}"
+
+
+@pytest.mark.parametrize("theme", list(Theme))
+def test_what_is_selected_stands_out_and_is_not_the_button_colour(theme: Theme) -> None:
+    palette = _palette(theme)
+    for side in (0, 1):
+        selected = palette["selected"][side]
+        assert selected not in (palette["fill"][side], palette["accent"][side])
+        assert _contrast(selected, palette["bg"][side]) >= MIN_SHAPE_CONTRAST
+        assert _contrast(selected, palette["card"][side]) >= MIN_SHAPE_CONTRAST
 
 
 def test_layout_names_no_colour_itself() -> None:

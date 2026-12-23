@@ -166,6 +166,18 @@ class _BaseClient:
             return False
         return True
 
+    async def _put_no_content(self, path: str) -> bool:
+        """PUT without a body that answers 204; True on success."""
+        try:
+            response = await self._http.put(path)
+        except httpx.HTTPError:
+            logger.warning("PUT %s failed with network error", path)
+            return False
+        if response.status_code != httpx.codes.NO_CONTENT:
+            logger.warning("PUT %s returned %d", path, response.status_code)
+            return False
+        return True
+
     async def _delete_no_content(self, path: str) -> bool:
         """DELETE that answers 204; True on success."""
         try:

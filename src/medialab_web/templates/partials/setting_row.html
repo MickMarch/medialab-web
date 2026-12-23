@@ -1,8 +1,9 @@
 <tr id="setting-{{ service }}-{{ s.key }}">
   <td class="setting-name">
-    <strong>{{ s.key }}</strong>
-    <span class="badge {{ 'ok' if s.source == 'override' else '' }}">{{ s.source }}</span>
+    <strong>{{ s.key | setting_name }}</strong>
+    <span class="badge {{ 'ok' if s.source == 'override' else '' }}">{{ setting_source_labels[s.source] }}</span>
     <p class="muted">{{ s.description }} Applies: {{ s.applies }}. Default {{ s.default }}.</p>
+    {% if s.key != s.key | setting_name %}<p class="muted"><code>{{ s.key }}</code></p>{% endif %}
   </td>
   <td class="setting-control">
     <form hx-put="/settings/{{ service }}/{{ s.key }}" hx-target="#setting-{{ service }}-{{ s.key }}" hx-swap="outerHTML">

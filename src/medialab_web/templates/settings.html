@@ -3,6 +3,18 @@
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
 <h1>Settings</h1>
+<div class="chips groups" role="group" aria-label="Settings group">
+  {% for value, label in settings_group_labels.items() %}
+  <a class="chip" href="{{ settings_path }}?group={{ value.value }}"{% if value == group %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</div>
+{% if group == settings_group.APPEARANCE %}
+<script>
+  // Links from before there were groups name only a section.
+  if ({{ [messages_section_id, bot_people_section_id] | tojson }}.includes(location.hash.slice(1))) {
+    location.replace("{{ settings_path }}?group={{ settings_group.DISCORD.value }}" + location.hash);
+  }
+</script>
 <section class="card settings">
   <h2>Appearance and start page</h2>
   <p class="muted">Kept in this browser only.</p>
@@ -33,32 +45,34 @@
     }
   </script>
 </section>
+<form method="post" action="/logout"><button>Sign out</button></form>
+{% else %}
+{% if group == settings_group.DISCORD %}
 <section class="card settings" id="{{ bot_people_section_id }}">
   <h2>Discord people</h2>
-  <div id="{{ bot_people_section_id }}-list" hx-get="{{ bot_people_path }}" hx-trigger="load" hx-swap="innerHTML"><p class="muted">Loading people.</p></div>
+  <div id="{{ bot_people_section_id }}-list" hx-get="{{ bot_people_path }}" hx-trigger="load, {{ people_changed_event }} from:body" hx-swap="innerHTML"><p class="muted">Loading people.</p></div>
 </section>
 <section class="card settings" id="{{ messages_section_id }}">
   <h2>Discord messages</h2>
-  <div id="{{ messages_section_id }}-list" hx-get="{{ messages_path }}" hx-trigger="load" hx-swap="innerHTML"
+  <div id="{{ messages_section_id }}-list" hx-get="{{ messages_path }}" hx-trigger="load, {{ recipients_changed_event }} from:body" hx-swap="innerHTML"
        hx-on::before-swap="this.dataset.top = this.querySelector('ul')?.scrollTop ?? 0"
        hx-on::after-swap="this.querySelector('ul')?.scrollTo(0, this.dataset.top)"><p class="muted">Loading messages.</p></div>
 </section>
-<p class="muted">Each row applies on its own, without a restart, at the moment named under it. Reset returns a row to its <code>.env</code> value.</p>
-{% if services is none %}
+{% endif %}
+{% if rows is none %}
 <p class="error">Could not load settings from the gateway.</p>
-{% else %}
-{% for service, rows in services.items() %}
+{% elif rows %}
 <section class="card settings">
-  <h2>{{ service }}</h2>
+  <h2>{{ settings_group_labels[group] }}</h2>
+  <p class="muted">Each row applies on its own, without a restart, at the moment named under it. Reset returns a row to its <code>.env</code> value.</p>
   <table class="settings">
     <tbody>
-    {% for s in rows %}
+    {% for service, s in rows %}
     {% include "partials/setting_row.html" %}
     {% endfor %}
     </tbody>
   </table>
 </section>
-{% endfor %}
 {% endif %}
-<form method="post" action="/logout"><button>Sign out</button></form>
+{% endif %}
 {% endblock %}

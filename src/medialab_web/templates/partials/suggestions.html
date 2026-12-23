@@ -1,0 +1,12 @@
+{#- Context: suggestions. One option per name; a pressed one opens its page. -#}
+{% for s in suggestions %}
+{%- set person = s.media_type is none %}
+{%- set src = s.image_path | image_url(image_size.PROFILE) if person else s.image_path | poster_url %}
+<a role="option" id="suggestion-{{ loop.index }}" aria-selected="false" tabindex="-1" href="{{ s.tmdb_id | person_url if person else s | title_url }}">
+  <span class="{{ "face" if person else "row-poster" }}">{% if src %}<img src="{{ src }}" alt="">{% elif person %}{{ s.name[:1] }}{% endif %}</span>
+  <span class="person-text">
+    <span class="person-name">{{ s.name }}</span>
+    <span class="person-role">{% if person %}Person{% else %}{{ media_kind_labels[s.media_type] }}{% if s.year %} · {{ s.year }}{% endif %}{% endif %}</span>
+  </span>
+</a>
+{% endfor %}
