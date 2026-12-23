@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ tidy_label }} - {% endblock %}
+{% block nav %}{% include "partials/nav.html" %}{% endblock %}
+{% block content %}
+<h1>{{ tidy_label }}</h1>
+<p>Gives the files and folders already in your library the names Jellyfin recommends, with the TMDB id, so that every title is matched right. Copies of the same movie go into one folder and show as versions of it. Watched marks and positions are kept, and you can undo a run until you start the next one.</p>
+{% if run %}
+<section class="card tidy-run" id="tidy-run" role="status"{% if run.running %} hx-get="{{ tidy_partial_path }}" hx-trigger="every {{ tidy_refresh_seconds }}s" hx-swap="innerHTML"{% endif %}>
+{% include "partials/tidy_run.html" %}
+</section>
+{% endif %}
+{% if error %}
+<p class="error">{{ error }}</p>
+{% elif run and run.running %}
+{% elif not titles and not left_alone %}
+<p class="muted">{% if item_id %}This title already has the right names.{% else %}Every title already has the right names.{% endif %}</p>
+{% elif halfway %}
+<p class="muted">Continue or undo the last run first.</p>
+{% else %}
+{% if tidy_count %}<p class="muted">{{ tidy_count }} title{{ "" if tidy_count == 1 else "s" }} already right.</p>{% endif %}
+{% if titles %}
+<p class="error">If another program on this computer is seeding from this folder, it will lose the files it renames. Titles that qBittorrent still uses are left alone.</p>
+<form hx-post="{{ tidy_path }}" hx-target="#{{ dialog_slot_id }}" hx-disabled-elt="find .primary"
+      hx-vals="js:{fingerprints: chosenTitles()}" hx-confirm="Rename the ticked titles? You can undo it until you start another run.">
+  <div class="toolbar tidy-bar">
+    <label class="check"><input type="checkbox" id="tidy-all" checked onchange="tickAll(this.checked)"> All</label>
+    <button class="primary">Rename <span id="tidy-count">{{ titles | length }}</span></button>
+  </div>
+  <div class="title-list" id="tidy-list">
+    {% for title in titles %}
+    <div class="tidy-title">
+      <label class="tidy-tick"><input type="checkbox" checked value="{{ title.fingerprint }}" onchange="countTicked()" aria-label="Rename {{ title.title }}"></label>
+      <details class="season">
+        <summary>
+          <span class="tidy-names">
+            <span class="season-name">{{ title.title }}</span>
+            <span class="muted library-file">{% for folder in title.old_folders %}{{ folder | breakable }}<br>{% endfor %}</span>
+            <span class="library-file">{{ title.new_folder | breakable }}</span>
+            <span class="muted">{{ title.moves | length }} change{{ "" if title.moves | length == 1 else "s" }}{% if title.item_ids | length > 1 %}, {{ title.item_ids | length }} copies joined{% endif %}{% if title.notes %}, with a note{% endif %}</span>
+          </span>
+        </summary>
+        {% if title.notes %}<ul>{% for note in title.notes %}<li>{{ note | breakable }}</li>{% endfor %}</ul>{% endif %}
+        <ul class="plain tidy-moves">
+          {% for move in title.moves %}<li><span class="muted">{{ move.old | breakable }}</span><br>{{ move.new | breakable }}</li>{% endfor %}
+        </ul>
+      </details>
+    </div>
+    {% endfor %}
+  </div>
+</form>
+{% endif %}
+{% if left_alone %}
+<h2>Left as they are</h2>
+<ul>{% for title in left_alone %}<li><strong>{{ title.title }}</strong>: {{ title.left_alone }}</li>{% endfor %}</ul>
+{% endif %}
+<script>
+  function titleTicks() { return Array.from(document.querySelectorAll("#tidy-list .tidy-tick input")); }
+  function chosenTitles() {
+    return titleTicks().filter(function (tick) { return tick.checked; }).map(function (tick) { return tick.value; }).join(" ");
+  }
+  function countTicked() {
+    var ticks = titleTicks(), chosen = ticks.filter(function (tick) { return tick.checked; }).length;
+    var all = document.getElementById("tidy-all");
+    if (!all) { return; }
+    document.getElementById("tidy-count").textContent = chosen;
+    all.checked = chosen === ticks.length;
+    all.indeterminate = chosen > 0 && chosen < ticks.length;
+  }
+  function tickAll(on) { titleTicks().forEach(function (tick) { tick.checked = on; }); countTicked(); }
+  // The browser may put back earlier ticks when coming back to the page.
+  addEventListener("pageshow", countTicked);
+</script>
+{% endif %}
+{% endblock %}

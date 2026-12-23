@@ -131,6 +131,12 @@ from medialab_web.constants import (
     THEME_LABELS,
     THEME_MODE_COOKIE,
     THEME_MODE_LABELS,
+    TIDY_CONTINUE_PATH,
+    TIDY_LABEL,
+    TIDY_PARTIAL_PATH,
+    TIDY_PATH,
+    TIDY_REFRESH_SECONDS,
+    TIDY_UNDO_PATH,
     TITLES_PATH,
     TMDB_ATTRIBUTION,
     TOUCH_ICON,
@@ -301,6 +307,12 @@ templates.env.globals["library_path"] = LIBRARY_PATH
 templates.env.globals["library_partial_path"] = LIBRARY_PARTIAL_PATH
 templates.env.globals["library_plan_path"] = LIBRARY_PLAN_PATH
 templates.env.globals["library_delete_path"] = LIBRARY_DELETE_PATH
+templates.env.globals["tidy_path"] = TIDY_PATH
+templates.env.globals["tidy_continue_path"] = TIDY_CONTINUE_PATH
+templates.env.globals["tidy_undo_path"] = TIDY_UNDO_PATH
+templates.env.globals["tidy_partial_path"] = TIDY_PARTIAL_PATH
+templates.env.globals["tidy_refresh_seconds"] = TIDY_REFRESH_SECONDS
+templates.env.globals["tidy_label"] = TIDY_LABEL
 templates.env.globals["library_kinds"] = LIBRARY_KINDS
 templates.env.globals["library_sort_labels"] = LIBRARY_SORT_LABELS
 templates.env.filters["runtime"] = fmt.runtime_text

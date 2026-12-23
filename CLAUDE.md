@@ -50,6 +50,8 @@ src/medialab_web/
 │                   shows (/shows/{tmdb_id}: seasons and episodes, Find torrents per level;
 │                   episode_list_context and picker_seasons shared with watchlist),
 │                   trailers (/partials/trailers: player, list or notice; /play; nothing on render),
+│                   tidy (/library/tidy: preview of the documented names, start, continue, undo;
+│                   the progress partial reloads the page once the run is over),
 │                   people (/titles/{media_type}/{tmdb_id}, the card's cast row partial,
 │                   /people/{id} with its credits partial); search's /partials/search
 │                   dispatches Titles or People and remembers the mode in a cookie
