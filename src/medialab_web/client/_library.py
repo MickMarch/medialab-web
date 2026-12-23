@@ -1,6 +1,9 @@
 import httpx
 from medialab_contracts import (
     API_PREFIX,
+    LeftoversRemoveRequest,
+    LeftoversRemoveResult,
+    LeftoversResponse,
     LibraryDeleteRequest,
     LibraryDeleteResult,
     LibraryDeletionPlan,
@@ -17,6 +20,7 @@ from medialab_web.client._base import _BaseClient, logger
 from medialab_web.schemas.errors import GatewayError
 
 _LIBRARY_PATH = f"{API_PREFIX}/library"
+_LEFTOVERS_PATH = f"{_LIBRARY_PATH}/leftovers"
 _TIDY_PATH = f"{_LIBRARY_PATH}/tidy"
 
 
@@ -53,6 +57,18 @@ class _LibraryMixin(_BaseClient):
         if isinstance(data, GatewayError):
             return data
         return self._parse(LibraryDeleteResult, data)
+
+    async def leftovers(self) -> LeftoversResponse | GatewayError | None:
+        data = await self._get_or_error(_LEFTOVERS_PATH)
+        return data if isinstance(data, GatewayError) else self._parse(LeftoversResponse, data)
+
+    async def remove_leftovers(
+        self, request: LeftoversRemoveRequest
+    ) -> LeftoversRemoveResult | GatewayError | None:
+        data = await self._post_or_error(
+            f"{_LEFTOVERS_PATH}/remove", request.model_dump(mode="json")
+        )
+        return data if isinstance(data, GatewayError) else self._parse(LeftoversRemoveResult, data)
 
     async def tidy_preview(self) -> TidyPreview | GatewayError | None:
         data = await self._get_or_error(_TIDY_PATH)

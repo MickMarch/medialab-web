@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ leftovers_label }} - {% endblock %}
+{% block nav %}{% include "partials/nav.html" %}{% endblock %}
+{% block content %}
+<h1>{{ leftovers_label }}</h1>
+<p>Files and folders in your media folder that belong to nothing anymore. What medialab is sure about is ticked; look at the rest before you tick it. Anything that changed in the last hour is not shown.</p>
+<div id="leftovers">{% include "partials/leftovers.html" %}</div>
+<script>
+  function leftoverTicks() { return Array.from(document.querySelectorAll("#leftovers .tidy-tick input")); }
+  function chosenLeftovers() {
+    return leftoverTicks().filter(function (tick) { return tick.checked; }).map(function (tick) { return tick.value; }).join(" ");
+  }
+  function sizeText(bytes) {
+    var mb = bytes / 1024 / 1024;
+    if (mb < 1) { return "under 1 MB"; }
+    return mb >= 1024 ? (mb / 1024).toFixed(2) + " GB" : mb.toFixed(0) + " MB";
+  }
+  function countLeftovers() {
+    var ticks = leftoverTicks(), chosen = ticks.filter(function (tick) { return tick.checked; });
+    var form = document.getElementById("leftovers-form");
+    if (!form) { return; }
+    var size = sizeText(chosen.reduce(function (sum, tick) { return sum + Number(tick.dataset.size); }, 0));
+    document.getElementById("leftovers-total").textContent = chosen.length + ", " + size;
+    form.setAttribute("hx-confirm", "Delete " + chosen.length + (chosen.length === 1 ? " item, " : " items, ") + size + "? This is permanent.");
+    form.querySelector("button.primary").disabled = !chosen.length;
+    var all = document.getElementById("leftovers-all");
+    all.checked = chosen.length === ticks.length;
+    all.indeterminate = chosen.length > 0 && chosen.length < ticks.length;
+  }
+  function tickAllLeftovers(on) { leftoverTicks().forEach(function (tick) { tick.checked = on; }); countLeftovers(); }
+  // The browser may put back earlier ticks when coming back to the page.
+  addEventListener("pageshow", countLeftovers);
+  document.addEventListener("htmx:afterSettle", countLeftovers);
+</script>
+{% endblock %}

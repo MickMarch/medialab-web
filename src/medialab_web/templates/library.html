@@ -20,6 +20,7 @@
   <input type="search" class="library-filter" placeholder="Filter by name" aria-label="Filter by name"
          oninput="filterLibrary(this.value)" autocomplete="off">
   <a class="button" href="{{ tidy_path }}">{{ tidy_label }}</a>
+  <a class="button" href="{{ leftovers_path }}">{{ leftovers_label }}</a>
 </section>
 {% if titles is none %}
 <p class="error">Could not load the library. Jellyfin or the gateway is not reachable.</p>
