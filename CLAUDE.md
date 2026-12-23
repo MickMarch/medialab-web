@@ -39,15 +39,15 @@ src/medialab_web/
 ├── routes/         pages (/ opens the start page, /jobs, /login, /logout), jobs (partials + actions; a flagged row's actions follow
 │                   attention_cause; select mode posts the checked ids to the combined plan, bulk delete
 │                   and bulk dismiss),
-│                   search (/search, tmdb/scope/torrents partials, /downloads, the progress
+│                   search (/search, tmdb/scope/torrents partials, /downloads, /downloads/best, the progress
 │                   partial the searching bar polls while a search runs),
 │                   settings (/settings page, save and reset rows), messages (the Discord
 │                   messages section of Settings: states, send again, send test), system (/health),
 │                   discover (/discover grid and detail partial),
-│                   watchlist (/watchlist tabs, /wishlist redirect, save and unsave, the
-│                   follow picker and follow, pause/resume/check/unfollow, episodes and retry,
+│                   watchlist (/watchlist with its type toggle, /wishlist redirect, the
+│                   pickers and start, stop, start all, pause/resume/check, episodes and retry,
 │                   the season pack decision),
-│                   shows (/shows/{tmdb_id}: seasons and episodes, Find torrents per level;
+│                   shows (/shows/{tmdb_id}: seasons and episodes, Download and Choose per level;
 │                   episode_list_context and picker_seasons shared with watchlist),
 │                   trailers (/partials/trailers: player, list or notice; /play; nothing on render),
 │                   tidy (/library/tidy: preview of the documented names, start, continue, undo;
