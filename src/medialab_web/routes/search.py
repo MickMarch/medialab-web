@@ -36,7 +36,6 @@ from medialab_web.constants import (
     NOTHING_FOUND_TITLE,
     PERCENT_MAX,
     REDO_NOTICE,
-    RETRYABLE_ERROR_CODES,
     SEARCH_MODE_COOKIE,
     SEARCH_MODE_LABELS,
     SEARCH_MODE_MEDIA_TYPES,
@@ -44,6 +43,7 @@ from medialab_web.constants import (
     SEARCH_PATH,
     SEARCH_PROGRESS_PARTIAL_PATH,
     SEARCH_TIMEOUT_SETTING,
+    SHOWN_ERROR_CODES,
     TMDB_RESULTS_MAX,
     WHOLE_SERIES,
     WHOLE_SERIES_MESSAGE,
@@ -73,8 +73,8 @@ def _error(request: Request, message: str) -> HTMLResponse:
 
 
 def failure_message(result: GatewayError | None, generic: str) -> str:
-    """The gateway's own detail for a retryable refusal, ``generic`` otherwise."""
-    if isinstance(result, GatewayError) and result.code in RETRYABLE_ERROR_CODES:
+    """The gateway's own detail for a refusal it explains, ``generic`` otherwise."""
+    if isinstance(result, GatewayError) and result.code in SHOWN_ERROR_CODES:
         return result.detail
     return generic
 

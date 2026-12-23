@@ -120,5 +120,15 @@ async def test_a_failure_says_nothing_was_started(logged_in, mock_client, result
     assert response.status_code == 502 and "nothing was submitted" in response.text
 
 
+@pytest.mark.parametrize("path", [BEST, "/downloads"])
+async def test_a_known_release_says_so(logged_in, mock_client, path):
+    refused = IN_LIBRARY.model_copy(update={"code": "ALREADY_DOWNLOADED", "detail": "Has it."})
+    mock_client.download_best = AsyncMock(return_value=refused)
+    mock_client.download = AsyncMock(return_value=refused)
+    form = MOVIE | {"source_url": MAGNET, "file_name": "Dune"}
+    text = (await logged_in.post(path, data=form)).text
+    assert "Has it." in text
+
+
 async def test_best_download_requires_login(client):
     assert (await client.post(BEST, data=MOVIE)).status_code == 303
