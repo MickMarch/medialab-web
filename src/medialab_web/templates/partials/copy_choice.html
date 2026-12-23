@@ -3,7 +3,7 @@
 <dialog class="card" aria-labelledby="dialog-title" hx-on::load="this.showModal()" onclose="refocusPressed()">
   <h2 id="dialog-title">{{ title }}</h2>
   <p>{{ message }}</p>
-  <p class="muted">With {{ replace_label }}, the old one goes once the new one is in the library.</p>
+  <p class="muted">With {{ replace_label }}, every copy named here goes once the new one is in the library.</p>
   <form class="dialog-actions" method="dialog">
     <button>{{ cancel_label }}</button>
     {% for value, label in [(existing_copy.REPLACE, replace_label), (existing_copy.KEEP, keep_both_label)] %}

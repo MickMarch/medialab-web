@@ -240,7 +240,7 @@ summary.button:hover { border-color: var(--accent); }
 .follow-actions .browse { color: var(--accent); font-size: .9rem; }
 .follow-notice:empty { display: none; }
 .follow-body h3 a { color: inherit; }
-.start-all { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
+.start-all { margin-bottom: .75rem; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
 .start-all p { margin: 0; }
 .download-pair:not(form) { display: inline-flex; gap: .5rem; }
 .follow-notice .notice { margin-left: 0; }
