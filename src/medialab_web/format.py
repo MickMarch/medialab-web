@@ -13,6 +13,8 @@ from medialab_contracts import (
     LibraryFile,
     LibrarySelection,
     MediaType,
+    MovieFollowState,
+    MovieStage,
     PosterSize,
     poster_url,
 )
@@ -27,8 +29,11 @@ from medialab_web.constants import (
     JOBS_PATH,
     LIBRARY_ROW_ID_PREFIX,
     MINUTES_PER_HOUR,
+    MOVIE_STAGE_TEXT,
     NEVER_TEXT,
     NEW_EPISODES_TEXT,
+    NOT_CHECKED_TEXT,
+    PAUSED_LABEL,
     PEOPLE_PATH,
     RELEASE_CODE_SEPARATOR,
     RELEASE_NAME_SEPARATORS,
@@ -67,6 +72,19 @@ def job_title(job: JobView) -> str:
             else job.resolved_title
         )
     return job.release_name
+
+
+def movie_status(movie: MovieFollowState) -> str:
+    """Where a movie stands, with the date it waits for when TMDB has one."""
+    if movie.paused and movie.stage in (MovieStage.WAITING, MovieStage.SEARCHING):
+        return PAUSED_LABEL
+    if movie.stage is not MovieStage.WAITING:
+        return MOVIE_STAGE_TEXT[movie.stage]
+    if movie.last_checked_at is None:
+        return NOT_CHECKED_TEXT
+    home = movie.availability.home_date
+    text = MOVIE_STAGE_TEXT[movie.stage]
+    return f"{text} on {home.isoformat()}" if home else text
 
 
 def short_date(iso: str) -> str:

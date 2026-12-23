@@ -183,6 +183,7 @@ async def test_download_sends_media_type_and_tmdb_id(client):
         "media_type": "show",
         "tmdb_id": 1396,
         "release_name": "",
+        "existing": "ask",
     }
     assert "save_path" not in body
 
@@ -689,11 +690,36 @@ async def test_follow_show_puts_the_request(client):
 
 
 @pytest.mark.asyncio
-async def test_unfollow_show_true_on_204(client):
-    mock_delete = AsyncMock(return_value=_mock_response(204))
-    with patch.object(client._http, "delete", new=mock_delete):
-        assert await client.unfollow_show(7) is True
-    assert mock_delete.call_args.args[0].endswith("/api/v1/watchlist/show/7/follow")
+async def test_movie_calls_put_and_post_to_the_movie_routes(client):
+    from medialab_contracts import MovieFollowRequest, WatchlistItem
+
+    mock_put = AsyncMock(return_value=_mock_response(200, _FOLLOWED))
+    mock_post = AsyncMock(return_value=_mock_response(200, _FOLLOWED))
+    with (
+        patch.object(client._http, "put", new=mock_put),
+        patch.object(client._http, "post", new=mock_post),
+    ):
+        assert isinstance(await client.follow_movie(7, MovieFollowRequest()), WatchlistItem)
+        assert isinstance(await client.retry_movie(7), WatchlistItem)
+        await client.start_all_movies()
+    assert mock_put.call_args.args[0].endswith("/api/v1/watchlist/movie/7/follow")
+    assert mock_put.call_args.kwargs["json"] == {"quality": "home", "resolution": "1080p"}
+    paths = [call.args[0].split("/api/v1")[1] for call in mock_post.call_args_list]
+    assert paths == ["/watchlist/movie/7/retry", "/watchlist/movie/resume-all"]
+
+
+@pytest.mark.asyncio
+async def test_download_best_parses_the_result_and_keeps_a_refusal(client):
+    from medialab_contracts import BestDownloadRequest, BestDownloadResult
+
+    request = BestDownloadRequest(media_type=MediaType.MOVIE, tmdb_id=7, title="Dune")
+    found = _mock_response(200, {"resolution": "1080p", "job_id": "j"})
+    refused = _mock_response(409, {"status": "error", "code": "COPY_IN_LIBRARY", "detail": "d"})
+    with patch.object(client._http, "post", new=AsyncMock(side_effect=[found, refused])) as post:
+        assert isinstance(await client.download_best(request), BestDownloadResult)
+        assert isinstance(await client.download_best(request), GatewayError)
+    assert post.call_args.args[0].endswith("/api/v1/download/best")
+    assert post.call_args.kwargs["json"]["existing"] == "ask"
 
 
 @pytest.mark.asyncio
@@ -702,10 +728,10 @@ async def test_pause_and_resume_post_and_parse(client):
 
     mock_post = AsyncMock(return_value=_mock_response(200, _FOLLOWED))
     with patch.object(client._http, "post", new=mock_post):
-        assert isinstance(await client.pause_follow(7), WatchlistItem)
-        assert isinstance(await client.resume_follow(7), WatchlistItem)
+        assert isinstance(await client.pause_follow(MediaType.SHOW, 7), WatchlistItem)
+        assert isinstance(await client.resume_follow(MediaType.MOVIE, 7), WatchlistItem)
     assert mock_post.call_args_list[0].args[0].endswith("/api/v1/watchlist/show/7/follow/pause")
-    assert mock_post.call_args_list[1].args[0].endswith("/api/v1/watchlist/show/7/follow/resume")
+    assert mock_post.call_args_list[1].args[0].endswith("/api/v1/watchlist/movie/7/follow/resume")
 
 
 @pytest.mark.asyncio
@@ -715,7 +741,7 @@ async def test_check_follow_posts_with_a_long_timeout(client):
 
     mock_post = AsyncMock(return_value=_mock_response(200, {"submitted": ["S02E05"]}))
     with patch.object(client._http, "post", new=mock_post):
-        result = await client.check_follow(7)
+        result = await client.check_follow(MediaType.SHOW, 7)
     assert isinstance(result, FollowCheckResponse) and result.submitted == ["S02E05"]
     assert mock_post.call_args.args[0].endswith("/api/v1/watchlist/show/7/follow/check")
     assert mock_post.call_args.kwargs["timeout"] == CHECK_TIMEOUT_SECONDS

@@ -17,13 +17,12 @@ from medialab_contracts import (
 )
 
 from medialab_web.constants import (
+    AUTO_LABEL,
     FOLLOW_LABEL,
-    FOLLOWING_LABEL,
     MEDIA_KIND_LABELS,
-    SAVE_LABEL,
-    SAVED_LABEL,
+    PAUSED_LABEL,
     TMDB_ATTRIBUTION,
-    UNSAVE_LABEL,
+    UNFOLLOW_LABEL,
 )
 
 NOW = datetime(2026, 9, 27, tzinfo=UTC)
@@ -106,15 +105,15 @@ async def test_discover_badge_only_when_in_library(logged_in, discover_client):
     assert "In Jellyfin" in (await logged_in.get("/discover")).text
 
 
-async def test_discover_badge_reads_saved_or_following(logged_in, discover_client):
+async def test_discover_badge_of_a_listed_title(logged_in, discover_client):
     discover_client.discover = AsyncMock(return_value=_page(_item()))
     text = (await logged_in.get("/discover")).text
-    assert SAVED_LABEL not in text and FOLLOWING_LABEL not in text
+    assert 'class="badge' not in text
     discover_client.discover = AsyncMock(
         return_value=_page(_item(on_watchlist=True, watchlist_kind=WatchlistKind.SAVED))
     )
     text = (await logged_in.get("/discover")).text
-    assert 'class="badge saved"' in text and SAVED_LABEL in text
+    assert 'class="badge saved"' in text and PAUSED_LABEL in text
     discover_client.discover = AsyncMock(
         return_value=_page(
             _item(
@@ -125,7 +124,7 @@ async def test_discover_badge_reads_saved_or_following(logged_in, discover_clien
         )
     )
     text = (await logged_in.get("/discover")).text
-    assert 'class="badge following"' in text and FOLLOWING_LABEL in text
+    assert f'class="badge following">{AUTO_LABEL}<' in text
 
 
 async def test_discover_genre_select_lists_genres(logged_in, discover_client):
@@ -193,32 +192,15 @@ async def test_detail_show_download_targets_scope(logged_in):
     assert "/partials/search/torrents" not in text
 
 
-async def test_detail_save_button_reflects_state(logged_in):
-    text = (await logged_in.get("/partials/discover/detail", params=_detail_params())).text
-    assert 'hx-put="/partials/watchlist"' in text and f">{SAVE_LABEL}<" in text
-    assert UNSAVE_LABEL not in text
-    params = _detail_params(on_watchlist=True, watchlist_kind="saved")
+@pytest.mark.parametrize(("media_type", "tmdb_id"), [("movie", 438631), ("show", 1396)])
+async def test_detail_offers_auto_download_or_stop(logged_in, media_type, tmdb_id):
+    params = _detail_params(media_type=media_type, tmdb_id=tmdb_id)
     text = (await logged_in.get("/partials/discover/detail", params=params)).text
-    assert 'hx-delete="/partials/watchlist"' in text and f">{UNSAVE_LABEL}<" in text
-    assert f">{SAVE_LABEL}<" not in text
-
-
-async def test_detail_follow_button_on_shows_only(logged_in):
-    text = (await logged_in.get("/partials/discover/detail", params=_detail_params())).text
-    assert f">{FOLLOW_LABEL}<" not in text
-    params = _detail_params(media_type="show", tmdb_id=1396, title="Breaking Bad")
-    text = (await logged_in.get("/partials/discover/detail", params=params)).text
-    assert 'hx-get="/partials/watchlist/follow"' in text and f">{FOLLOW_LABEL}<" in text
+    assert f">{FOLLOW_LABEL}<" in text and UNFOLLOW_LABEL not in text
     vals = _vals(text, 'hx-get="/partials/watchlist/follow"')
-    assert vals["tmdb_id"] == 1396 and vals["media_type"] == "show" and vals["view"] == "inline"
-
-
-async def test_detail_following_show_offers_unfollow(logged_in):
-    params = _detail_params(
-        media_type="show", tmdb_id=1396, on_watchlist=True, watchlist_kind="following"
-    )
+    assert (vals["tmdb_id"], vals["media_type"]) == (tmdb_id, media_type)
+    params |= {"on_watchlist": True, "watchlist_kind": "following"}
     text = (await logged_in.get("/partials/discover/detail", params=params)).text
-    assert 'hx-delete="/partials/watchlist/follow"' in text and "Unfollow" in text
-    assert FOLLOWING_LABEL in text
+    assert 'hx-delete="/partials/watchlist"' in text and f">{UNFOLLOW_LABEL}<" in text
+    assert f">{AUTO_LABEL}<" in text
     assert 'hx-get="/partials/watchlist/follow"' not in text
-    assert UNSAVE_LABEL not in text

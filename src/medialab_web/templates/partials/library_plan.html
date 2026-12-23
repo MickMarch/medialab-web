@@ -10,8 +10,8 @@
     {% if plan.episode is not none %}<input type="hidden" name="episode" value="{{ plan.episode }}">{% endif %}
     {% if plan.path is not none %}<input type="hidden" name="path" value="{{ plan.path }}">{% endif %}
     {% if plan.following %}
-    {% if plan.season is none %}<label class="check"><input type="checkbox" name="stop_following" value="true"> Also stop following this show</label>{% endif %}
-    <p class="muted">Following will not download what you delete again.</p>
+    {% if plan.season is none %}<label class="check"><input type="checkbox" name="stop_following" value="true"> Also stop auto-download of this show</label>{% endif %}
+    <p class="muted">Auto-download will not fetch what you delete again.</p>
     {% endif %}
     <div class="dialog-actions">
       <button type="button" autofocus onclick="this.closest('dialog').close()">{{ cancel_label }}</button>

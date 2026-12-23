@@ -7,6 +7,8 @@ from medialab_contracts import (
     FollowRequest,
     FollowStart,
     FollowStartMode,
+    MovieFollowRequest,
+    MovieQuality,
     NumberingMode,
     SeasonFollowState,
     ShowBrowseResponse,
@@ -18,7 +20,8 @@ from medialab_web.schemas.discover import CardItem
 
 
 class FollowCheckResponse(BaseModel):
-    """Answer of ``POST /watchlist/show/{tmdb_id}/follow/check``: the episode codes submitted."""
+    """Answer of ``.../follow/check``: the episode codes or the
+    release submitted."""
 
     submitted: list[str] = []
 
@@ -34,11 +37,11 @@ class FollowedShowView(ShowBrowseResponse):
 
 
 class FollowView(str, Enum):
-    """Where the follow picker was opened: inline in a card's actions, which
-    re-render, or on the watchlist page, which moves to the Following tab."""
+    """Where the picker was opened: inline in a title's actions, or on a card
+    of the watchlist page. Either one re-renders."""
 
     INLINE = "inline"
-    PAGE = "page"
+    CARD = "card"
 
 
 class FollowCard(CardItem):
@@ -53,10 +56,10 @@ class FollowCard(CardItem):
 
 
 class FollowForm(FollowCard):
-    """The follow picker as submitted: the card, the view, the start point
-    and the resolution."""
+    """The picker as submitted: the card, the view, and the options of its kind."""
 
-    mode: FollowStartMode
+    quality: MovieQuality = MovieQuality.HOME
+    mode: FollowStartMode = FollowStartMode.NEW_ONLY
     season: int | None = None
     episode: int | None = None
     resolution: str = DEFAULT_FOLLOW_RESOLUTION
@@ -68,6 +71,9 @@ class FollowForm(FollowCard):
     @classmethod
     def _blank_scope_is_none(cls, value: object) -> object:
         return value or None
+
+    def movie_request(self) -> MovieFollowRequest:
+        return MovieFollowRequest(quality=self.quality, resolution=self.resolution)
 
     def follow_request(self) -> FollowRequest:
         """The gateway body; season and episode only count for a ``from`` start."""

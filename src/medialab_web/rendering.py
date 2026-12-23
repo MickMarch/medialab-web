@@ -9,13 +9,14 @@ from fastapi import Request, status
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from medialab_contracts import (
+    ExistingCopy,
     FollowStartMode,
     ImageSize,
     MediaType,
+    MovieStage,
     NoticeState,
     SeasonFollowMode,
     SubmissionState,
-    WatchlistKind,
     image_url,
     still_url,
     youtube_embed_url,
@@ -26,6 +27,8 @@ from medialab_web.constants import (
     ACTION_FAILED_TITLE,
     APP_ICON,
     APPEARANCE_PATH,
+    AUTO_LABEL,
+    BEST_DOWNLOAD_PATH,
     BIOGRAPHY_PREVIEW_CHARS,
     BROWSE_LABEL,
     BULK_BAR_ID,
@@ -34,6 +37,8 @@ from medialab_web.constants import (
     CAST_PARTIAL_PATH,
     CAUSE_TORRENT_GONE,
     CHECK_NOW_LABEL,
+    CHOOSE_FROM_LIST_LABEL,
+    CHOOSE_LABEL,
     CONFIRM_DIALOG_ID,
     CONFIRM_VALUE,
     CREDENTIAL_BANNER_REFRESH_SECONDS,
@@ -49,18 +54,18 @@ from medialab_web.constants import (
     DISMISS_LABEL,
     DISMISS_SELECTED_ID,
     DISMISS_SELECTED_LABEL,
+    DOWNLOAD_LABEL,
     DOWNLOAD_SLOT_CLASS,
+    DOWNLOADS_PATH,
     EPISODE_BY_EPISODE_LABEL,
     EPISODES_LABEL,
     EPISODES_SLOT_CLASS,
-    FIND_TORRENTS_LABEL,
     FOLLOW_BUTTON_PARTIAL_PATH,
     FOLLOW_LABEL,
     FOLLOW_NOTICE_CLASS,
     FOLLOW_PARTIAL_PATH,
     FOLLOW_RESOLUTIONS,
     FOLLOW_START_LABELS,
-    FOLLOWING_LABEL,
     GATEWAY_DOWN_TEXT,
     GO_TO_JOBS_LABEL,
     IGNORED_LABEL,
@@ -69,6 +74,7 @@ from medialab_web.constants import (
     JOBS_POLL_ELEMENT_ID,
     JOBS_REFRESH_SECONDS,
     JOBS_SELECTED_TEXT,
+    KEEP_BOTH_LABEL,
     LEFTOVERS_LABEL,
     LEFTOVERS_PATH,
     LIBRARY_DELETE_PATH,
@@ -84,6 +90,8 @@ from medialab_web.constants import (
     MESSAGES_REFRESH_SECONDS,
     MESSAGES_SECTION_ID,
     MINUTES_PER_HOUR,
+    MOVIE_QUALITY_HINTS,
+    MOVIE_QUALITY_LABELS,
     NAV_LINKS,
     NEVER_TEXT,
     NOTICE_DETAIL_TEXT,
@@ -95,6 +103,7 @@ from medialab_web.constants import (
     NUMBERING_GROUP_PREFIX,
     OFFICIAL_LABEL,
     OPEN_PAGE_LABEL,
+    OPTIONS_LABEL,
     OTHER_RESULTS_LABEL,
     PACK_NOT_FOUND_TEXT,
     PAUSE_LABEL,
@@ -106,13 +115,13 @@ from medialab_web.constants import (
     RECIPIENT_TAIL_LENGTH,
     REDO_LABEL,
     REDO_NOTICE,
+    REPLACE_LABEL,
     RESUME_LABEL,
     RETRY_LABEL,
     RETRY_LONGER_LABEL,
     RETRY_SEEDERS_LABEL,
     RETRYING_PACK_LABEL,
-    SAVE_LABEL,
-    SAVED_LABEL,
+    SAVE_OPTIONS_LABEL,
     SEARCH_PROGRESS_ATTR,
     SEARCH_PROGRESS_PARTIAL_PATH,
     SEARCH_PROGRESS_POLL_SECONDS,
@@ -124,6 +133,8 @@ from medialab_web.constants import (
     SELECT_LABEL,
     SELECT_MODE_CLASS,
     SETTINGS_PATH,
+    START_ALL_LABEL,
+    START_ALL_PARTIAL_PATH,
     START_PAGE_COOKIE,
     START_PAGE_LABELS,
     STATUS_DISMISSED,
@@ -148,7 +159,6 @@ from medialab_web.constants import (
     TRAILERS_PARTIAL_PATH,
     UNAIRED_LABEL,
     UNFOLLOW_LABEL,
-    UNSAVE_LABEL,
     WANTED_LABEL,
     WATCH_TRAILER_LABEL,
     WATCHLIST_ACTIONS_CLASS,
@@ -214,13 +224,26 @@ templates.env.globals["delete_selected_label"] = DELETE_SELECTED_LABEL
 templates.env.globals["jobs_selected_text"] = JOBS_SELECTED_TEXT
 templates.env.globals["in_library_label"] = IN_LIBRARY_LABEL
 templates.env.globals["watchlist_kind_labels"] = WATCHLIST_KIND_LABELS
-templates.env.globals["saved_label"] = SAVED_LABEL
-templates.env.globals["following_label"] = FOLLOWING_LABEL
+templates.env.globals["auto_label"] = AUTO_LABEL
 templates.env.globals["never_text"] = NEVER_TEXT
-templates.env.globals["watchlist_kinds"] = list(WatchlistKind)
-templates.env.globals["kind_following"] = WatchlistKind.FOLLOWING
+templates.env.globals["options_label"] = OPTIONS_LABEL
+templates.env.globals["save_options_label"] = SAVE_OPTIONS_LABEL
+templates.env.globals["start_all_label"] = START_ALL_LABEL
+templates.env.globals["start_all_path"] = START_ALL_PARTIAL_PATH
+templates.env.globals["movie_quality_labels"] = MOVIE_QUALITY_LABELS
+templates.env.globals["movie_quality_hints"] = MOVIE_QUALITY_HINTS
+templates.env.globals["stage_stopped"] = MovieStage.STOPPED
+templates.env.globals["existing_copy"] = ExistingCopy
+templates.env.globals["downloads_path"] = DOWNLOADS_PATH
+templates.env.globals["best_download_path"] = BEST_DOWNLOAD_PATH
+templates.env.globals["download_label"] = DOWNLOAD_LABEL
+templates.env.globals["choose_label"] = CHOOSE_LABEL
+templates.env.globals["choose_from_list_label"] = CHOOSE_FROM_LIST_LABEL
+templates.env.globals["keep_both_label"] = KEEP_BOTH_LABEL
+templates.env.globals["replace_label"] = REPLACE_LABEL
+templates.env.filters["movie_status"] = fmt.movie_status
 templates.env.globals["view_inline"] = FollowView.INLINE.value
-templates.env.globals["view_page"] = FollowView.PAGE.value
+templates.env.globals["view_card"] = FollowView.CARD.value
 templates.env.globals["submission_submitted"] = SubmissionState.SUBMITTED
 templates.env.globals["submission_ignored"] = SubmissionState.IGNORED
 templates.env.globals["watchlist_path"] = WATCHLIST_PATH
@@ -237,8 +260,6 @@ templates.env.globals["retry_seeders_label"] = RETRY_SEEDERS_LABEL
 templates.env.globals["episode_by_episode_label"] = EPISODE_BY_EPISODE_LABEL
 templates.env.globals["retrying_pack_label"] = RETRYING_PACK_LABEL
 templates.env.globals["follow_notice_class"] = FOLLOW_NOTICE_CLASS
-templates.env.globals["save_label"] = SAVE_LABEL
-templates.env.globals["unsave_label"] = UNSAVE_LABEL
 templates.env.globals["follow_label"] = FOLLOW_LABEL
 templates.env.globals["unfollow_label"] = UNFOLLOW_LABEL
 templates.env.globals["pause_label"] = PAUSE_LABEL
@@ -262,7 +283,6 @@ templates.env.globals["default_resolution"] = DEFAULT_RESOLUTION
 templates.env.globals["queued_label"] = QUEUED_LABEL
 templates.env.globals["unaired_label"] = UNAIRED_LABEL
 templates.env.globals["browse_label"] = BROWSE_LABEL
-templates.env.globals["find_torrents_label"] = FIND_TORRENTS_LABEL
 templates.env.globals["redo_label"] = REDO_LABEL
 templates.env.globals["redo_notice"] = REDO_NOTICE
 templates.env.globals["status_done"] = STATUS_DONE

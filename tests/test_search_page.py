@@ -1,21 +1,20 @@
 from unittest.mock import AsyncMock
 
 import pytest
-from medialab_contracts import MediaType, PosterSize, poster_url
+from medialab_contracts import ExistingCopy, MediaType, PosterSize, poster_url
 
 from medialab_web.config import AppConfig
 from medialab_web.constants import (
+    AUTO_LABEL,
     DIALOG_DISMISS_LABEL,
     DIALOG_SLOT_ID,
     FOLLOW_LABEL,
-    FOLLOWING_LABEL,
     GO_TO_JOBS_LABEL,
     IN_LIBRARY_LABEL,
     MEDIA_KIND_LABELS,
     OTHER_RESULTS_LABEL,
+    PAUSED_LABEL,
     REDO_NOTICE,
-    SAVE_LABEL,
-    SAVED_LABEL,
     SEARCH_MODE_COOKIE,
     TMDB_RESULTS_MAX,
     SearchMode,
@@ -98,8 +97,8 @@ async def test_tmdb_results_badge_from_watchlist_kind_and_library(logged_in, moc
         )
     )
     text = (await logged_in.get("/partials/search/tmdb", params={"query": "x"})).text
-    assert text.count(f'class="badge saved">{SAVED_LABEL}<') == 1
-    assert text.count(f'class="badge following">{FOLLOWING_LABEL}<') == 1
+    assert text.count(f'class="badge saved">{PAUSED_LABEL}<') == 1
+    assert text.count(f'class="badge following">{AUTO_LABEL}<') == 1
     assert text.count(IN_LIBRARY_LABEL) == 1
 
 
@@ -110,7 +109,7 @@ async def test_tmdb_results_carry_the_card_fields_and_link_to_the_title(logged_i
     text = (await logged_in.get("/partials/search/tmdb", params={"query": "x"})).text
     assert '"media_type": "show"' in text and '"media_type": "movie"' in text
     assert 'href="/titles/show/2"' in text
-    assert SAVE_LABEL not in text and FOLLOW_LABEL not in text
+    assert FOLLOW_LABEL not in text
 
 
 @pytest.mark.parametrize(
@@ -291,7 +290,13 @@ async def test_download_posts_the_three_fields(logged_in, mock_client):
     assert "<dialog" in response.text and DIALOG_DISMISS_LABEL in response.text
     assert f'href="{job_url("j9")}"' in response.text and GO_TO_JOBS_LABEL in response.text
     mock_client.download.assert_awaited_once_with(
-        "magnet:?xt=urn:btih:abc", MediaType.MOVIE, 1, "Dune.2021-GRP", season=None, episode=None
+        "magnet:?xt=urn:btih:abc",
+        MediaType.MOVIE,
+        1,
+        "Dune.2021-GRP",
+        season=None,
+        episode=None,
+        existing=ExistingCopy.ASK,
     )
 
 

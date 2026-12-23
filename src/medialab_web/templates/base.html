@@ -17,7 +17,7 @@
   <script>
     document.addEventListener("htmx:configRequest", function (event) {
       var path = event.detail.path || "";
-      if (!(path.endsWith("/partials/search/torrents") || path.endsWith("/redo"))) { return; }
+      if (!(path.endsWith("/partials/search/torrents") || path.endsWith("{{ best_download_path }}") || path.endsWith("/redo"))) { return; }
       var params = {};
       event.detail.formData.forEach(function (value, key) { params[key] = value; });
       document.querySelectorAll("[{{ search_progress_attr }}]").forEach(function (poller) {

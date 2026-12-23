@@ -1,10 +1,12 @@
-{#- Opens the download flow in the card's download slot. ``query`` is the
-    typed search text when there is one; the title stands in otherwise. -#}
+{#- Download and Choose for a movie; for a show, the season step, which has
+    both. ``query`` is the typed search text when there is one; the title
+    stands in otherwise. -#}
 {%- set dl = {"tmdb_id": item.tmdb_id, "title": item.title, "year": item.year or "", "query": query if query else item.title} -%}
 {% if item.media_type.value == "show" %}
 <button class="primary" hx-get="/partials/search/scope" hx-vals='{{ dl | tojson }}'
-        hx-target="next .{{ download_slot_class }}" hx-swap="innerHTML" hx-indicator="#busy">Download</button>
+        hx-target="next .{{ download_slot_class }}" hx-swap="innerHTML" hx-indicator="#busy">{{ download_label }}</button>
 {% else %}
-<button class="primary" hx-get="/partials/search/torrents" hx-vals='{{ dict(dl, media_type="movie") | tojson }}'
-        hx-target="next .{{ download_slot_class }}" hx-swap="innerHTML" hx-indicator="next .{{ searching_class }}">Download</button>
+{% with find = dict(dl, media_type="movie"), slot = "next ." ~ download_slot_class, slot_swap = "innerHTML", bar = "next ." ~ searching_class %}
+{% include "partials/download_pair.html" %}
+{% endwith %}
 {% endif %}

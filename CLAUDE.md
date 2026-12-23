@@ -33,7 +33,7 @@ src/medialab_web/
 ├── deps.py         request-scoped gateway client
 ├── format.py       presentation helpers (show, browse and job URLs, episode codes, follow start text)
 ├── client/         OrchestratorClient mixins (copied from medialab-bot); _shows.py and
-│                   _watchlist.py (save, follow, pause, check, episodes, retry) are web-only
+│                   _watchlist.py (start, stop, pause, check, episodes, retry) are web-only
 ├── schemas/        gateway response models; CardItem (a poster card's hx-vals);
 │                   watchlist.py (FollowCard / FollowForm: the picker's fields, FollowView)
 ├── routes/         pages (/ opens the start page, /jobs, /login, /logout), jobs (partials + actions; a flagged row's actions follow
@@ -59,12 +59,13 @@ src/medialab_web/
 ├── media.py        TMDB media type -> contracts MediaType
 ├── templates/      base, login, index, search, discover, watchlist, show, settings, partials/
 │                   (title_row macro shared by search, discover and person credits, opening
-│                   discover_detail in place; poster_card is the watchlist's; the card hosts the download flow in a .download-slot
+│                   discover_detail in place; the card hosts the download flow in a .download-slot
 │                   and the trailer in a .trailer-slot; scope and torrents target
 │                   "closest .download-slot", which the show, jobs and watchlist pages put on #stage;
 │                   watchlist_actions is wrapped in a .watchlist-actions element that its
 │                   buttons re-render; episode_list is shared by the show page and the
-│                   Following card; follow_picker, follow_card)
+│                   watchlist card; follow_picker (shows), movie_picker, follow_card; download_pair is
+│                   Download beside Choose, copy_choice and download_offer are its questions)
 └── static/         app.css (layout; colours only through variables), themes.css (the palettes)
 ```
 

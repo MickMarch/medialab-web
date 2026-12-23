@@ -1,0 +1,31 @@
+{#- The options of a movie: quality and resolution. Expects ``item`` (CardItem),
+    ``options`` (MovieFollowOptions) and ``view``: inline in a title's actions,
+    or on a watchlist card, which the form re-renders. -#}
+{%- set inline = view == view_inline -%}
+<form class="follow-picker" hx-put="{{ follow_partial_path }}" hx-swap="{{ "innerHTML" if inline else "outerHTML" }}" hx-indicator="#busy"
+      hx-target="closest .{{ watchlist_actions_class if inline else "follow-card" }}">
+  {% for name, value in (item | card_vals).items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">
+  {% endfor %}<input type="hidden" name="view" value="{{ view }}">
+  {% if item.in_library %}<p class="notice-muted">This movie is in your library already. It is downloaded again only if that copy is a cinema recording.</p>{% endif %}
+  <fieldset>
+    <legend>{{ follow_label }}: {{ item.title }}</legend>
+    {% for quality, label in movie_quality_labels.items() %}
+    <label class="radio"><input type="radio" name="quality" value="{{ quality.value }}"{% if quality == options.quality %} checked{% endif %}> <span>{{ label }} <span class="muted">{{ movie_quality_hints[quality] }}</span></span></label>
+    {% endfor %}
+  </fieldset>
+  <label>Resolution
+    <select name="resolution">
+      {% for r in follow_resolutions %}<option value="{{ r }}"{% if r == options.resolution %} selected{% endif %}>{{ r }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <div class="picker-actions">
+    <button type="submit" class="primary">{{ follow_label if inline else save_options_label }}</button>
+    {% if inline %}
+    <button type="button" class="link" hx-get="{{ follow_button_partial_path }}" hx-vals='{{ item | card_vals | tojson }}'
+            hx-target="closest .{{ watchlist_actions_class }}" hx-swap="innerHTML">{{ cancel_label }}</button>
+    {% else %}
+    <button type="button" class="link" onclick="this.closest('.{{ follow_notice_class }}').replaceChildren()">{{ cancel_label }}</button>
+    {% endif %}
+  </div>
+</form>

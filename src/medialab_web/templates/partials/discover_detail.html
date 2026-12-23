@@ -1,4 +1,4 @@
-{#- The one title card: Download, Save / Follow and Watch trailer, with the
+{#- The one title card: Download, Auto-download and Watch trailer, with the
     download flow and the trailer each in a slot inside the card. Opening a
     card closes any other open card, so the grid holds at most one. -#}
 <article class="card detail" hx-on::load="document.querySelectorAll('.detail').forEach(function (card) { if (card !== this) card.remove(); }, this)">

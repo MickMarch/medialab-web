@@ -2,6 +2,7 @@ from medialab_contracts import (
     API_PREFIX,
     FollowRequest,
     MediaType,
+    MovieFollowRequest,
     SeasonFollowMode,
     SeasonFollowState,
     WatchlistAddRequest,
@@ -17,8 +18,12 @@ from medialab_web.schemas.watchlist import FollowCheckResponse, FollowedShowView
 _WATCHLIST = f"{API_PREFIX}/watchlist"
 
 
+def _title_path(media_type: MediaType, tmdb_id: int) -> str:
+    return f"{_WATCHLIST}/{media_type.value}/{tmdb_id}"
+
+
 def _show_path(tmdb_id: int) -> str:
-    return f"{_WATCHLIST}/{MediaType.SHOW.value}/{tmdb_id}"
+    return _title_path(MediaType.SHOW, tmdb_id)
 
 
 class _WatchlistMixin(_BaseClient):
@@ -45,27 +50,39 @@ class _WatchlistMixin(_BaseClient):
         return await self._delete_no_content(f"{_WATCHLIST}/{media_type.value}/{tmdb_id}")
 
     async def follow_show(self, tmdb_id: int, request: FollowRequest) -> WatchlistItem | None:
-        """Follow a saved show; the gateway answers 404 for a show not saved first."""
+        """The gateway answers 404 for a show that is not on the list first."""
         data = await self._put(
             f"{_show_path(tmdb_id)}/follow", json=request.model_dump(mode="json")
         )
         return self._parse(WatchlistItem, data)
 
-    async def unfollow_show(self, tmdb_id: int) -> bool:
-        return await self._delete_no_content(f"{_show_path(tmdb_id)}/follow")
-
-    async def pause_follow(self, tmdb_id: int) -> WatchlistItem | None:
-        data = await self._post(f"{_show_path(tmdb_id)}/follow/pause")
+    async def follow_movie(self, tmdb_id: int, request: MovieFollowRequest) -> WatchlistItem | None:
+        data = await self._put(
+            f"{_title_path(MediaType.MOVIE, tmdb_id)}/follow", json=request.model_dump(mode="json")
+        )
         return self._parse(WatchlistItem, data)
 
-    async def resume_follow(self, tmdb_id: int) -> WatchlistItem | None:
-        data = await self._post(f"{_show_path(tmdb_id)}/follow/resume")
+    async def start_all_movies(self) -> WatchlistResponse | None:
+        """Every paused movie downloads by itself from now on."""
+        data = await self._post(f"{_WATCHLIST}/{MediaType.MOVIE.value}/resume-all")
+        return self._parse(WatchlistResponse, data)
+
+    async def retry_movie(self, tmdb_id: int) -> WatchlistItem | None:
+        data = await self._post(f"{_title_path(MediaType.MOVIE, tmdb_id)}/retry")
         return self._parse(WatchlistItem, data)
 
-    async def check_follow(self, tmdb_id: int) -> FollowCheckResponse | None:
-        """Run one follow check now; the gateway searches and submits before answering."""
+    async def pause_follow(self, media_type: MediaType, tmdb_id: int) -> WatchlistItem | None:
+        data = await self._post(f"{_title_path(media_type, tmdb_id)}/follow/pause")
+        return self._parse(WatchlistItem, data)
+
+    async def resume_follow(self, media_type: MediaType, tmdb_id: int) -> WatchlistItem | None:
+        data = await self._post(f"{_title_path(media_type, tmdb_id)}/follow/resume")
+        return self._parse(WatchlistItem, data)
+
+    async def check_follow(self, media_type: MediaType, tmdb_id: int) -> FollowCheckResponse | None:
+        """Run one check now; the gateway searches and submits before answering."""
         data = await self._post(
-            f"{_show_path(tmdb_id)}/follow/check", timeout=CHECK_TIMEOUT_SECONDS
+            f"{_title_path(media_type, tmdb_id)}/follow/check", timeout=CHECK_TIMEOUT_SECONDS
         )
         return self._parse(FollowCheckResponse, data)
 

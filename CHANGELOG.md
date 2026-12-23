@@ -6,6 +6,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Auto-download** for movies as well as shows, with the quality (home release, or cam until then) and the resolution. The Watchlist is one list with a Movies / Shows / All toggle; a movie's card says where it stands, and **Start all** starts the paused ones (MickMarch/medialab#205).
+- **Download** picks the best release by itself, and **Choose** opens the list. Download asks before it takes a lower resolution (MickMarch/medialab#215).
+- Downloading a movie that is in the library already asks to keep both or replace the old one, which goes once the new one is in (MickMarch/medialab#205).
+
+### Changed
+
+- Save and Follow are one button, **Auto-download**; the badges say Auto or Paused (MickMarch/medialab#205).
+
 ## [0.34.0] - 2026-12-22
 
 ### Added

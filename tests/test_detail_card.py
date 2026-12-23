@@ -33,7 +33,7 @@ async def test_search_results_are_rows_opening_the_detail_card(logged_in, mock_c
     text = (await logged_in.get("/partials/search/tmdb", params={"query": "dune"})).text
     assert text.count('hx-get="/partials/discover/detail"') == 2
     assert text.count(IN_PLACE) == 2
-    assert "Find torrents" not in text and "Choose season" not in text
+    assert "Choose" not in text
     assert "/partials/search/scope" not in text and "/partials/search/torrents" not in text
     assert '<ol class="steps">' not in text
     vals = _vals(text, 'hx-get="/partials/discover/detail"')
