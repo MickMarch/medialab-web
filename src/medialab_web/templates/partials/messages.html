@@ -10,7 +10,7 @@ hx-get="{{ messages_path }}" hx-trigger="every {{ messages_refresh_seconds }}s" 
 <div{% if waiting %} {{ reload }}{% endif %}>
   {% for warning in messages.warnings %}<p class="error">{{ notice_warning_text[warning] }}</p>{% endfor %}
   {% if not messages.recipients %}
-  <p>Nobody gets messages yet. Run <code>/notifications on</code> in Discord to get one when new media is ready.</p>
+  <p>Nobody gets messages yet. To get one when new media is ready, write <code>menu</code> to the bot in Discord and press Messages.</p>
   {% else %}
   <p>{{ messages.recipients }} {{ "person gets" if messages.recipients == 1 else "people get" }} messages. {{ notice_detail_text[messages.detail] }} Change this with <code>media_notice_detail</code> below.</p>
   <button type="button" hx-post="{{ messages_path }}/test" hx-target="#{{ messages_section_id }}-list" hx-swap="innerHTML">Send test message</button>

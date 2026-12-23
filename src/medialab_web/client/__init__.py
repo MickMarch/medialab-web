@@ -1,3 +1,4 @@
+from medialab_web.client._bot_people import _BotPeopleMixin
 from medialab_web.client._discover import _DiscoverMixin
 from medialab_web.client._jobs import _JobsMixin
 from medialab_web.client._library import _LibraryMixin
@@ -22,6 +23,7 @@ class OrchestratorClient(
     _WatchlistMixin,
     _PeopleMixin,
     _NoticesMixin,
+    _BotPeopleMixin,
     _LibraryMixin,
 ):
     """The web UI's single downstream dependency: the medialab-orchestrator gateway."""

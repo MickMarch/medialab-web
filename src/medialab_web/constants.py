@@ -344,6 +344,11 @@ THEME_MODE_LABELS = {
     ThemeMode.DARK: "Dark",
 }
 
+BOT_PEOPLE_PARTIAL_PATH = "/partials/bot-people"
+BOT_PERSON_PATH = BOT_PEOPLE_PARTIAL_PATH + "/{discord_user_id}"
+BOT_PERSON_APPROVE_PATH = BOT_PERSON_PATH + "/approve"
+BOT_PEOPLE_SECTION_ID = "bot-people"
+
 MESSAGES_PARTIAL_PATH = "/partials/messages"
 MESSAGES_TEST_PATH = MESSAGES_PARTIAL_PATH + "/test"
 MESSAGE_RETRY_PATH = MESSAGES_PARTIAL_PATH + "/{notice_id}/retry"

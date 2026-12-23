@@ -52,7 +52,7 @@ async def test_settings_loads_the_section_on_its_own(logged_in, mock_client):
 async def test_nobody_signed_up_says_how(logged_in, mock_client):
     mock_client.get_notices = _messages(recipients=0)
     text = (await logged_in.get(MESSAGES)).text
-    assert "/notifications on" in text
+    assert "<code>menu</code>" in text
     assert "Send test message" not in text
 
 

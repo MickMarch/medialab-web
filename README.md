@@ -40,6 +40,7 @@ uv run pytest
 | `/library/leftovers` (Clean up on `/library`) | `GET /library/leftovers`, `POST /library/leftovers/remove` | what belongs to nothing anymore, by kind, with the reason and files of each; deletes the ticked ones for good |
 | `/library/tidy` (Tidy names on `/library` and on a title) | `GET` and `POST /library/tidy`, `GET /library/tidy/run`, `POST /library/tidy/run/continue` and `/undo` | every file and folder that Jellyfin's documented names would change, with a checkbox per title and the reason for those left alone; renames the ticked ones with progress; undoes the last run |
 | `/settings` | `GET /settings`, `PUT` and `DELETE /settings/{service}/{key}` | one row per runtime setting per service: value, source, when it applies; Save and Reset per row |
+| `/partials/bot-people` | `GET /bot/people`, `POST /bot/people/{id}/approve`, `DELETE /bot/people/{id}` | the Discord people section of Settings: who may use the bot, and who wrote to it and may not |
 | `/partials/messages` | `GET /notices`, `POST /notices/test`, `POST /notices/{id}/retry`, `DELETE /notices/recipients/{id}` | the Discord messages section of Settings: waiting, sent or failed with the reason; Send again, Send test message |
 | `/health` | none | liveness for the doctor and compose |
 | `/partials/credentials` | `GET /health` | banner polled on every signed-in page: credentials the gateway reports `invalid`, with the fix command |

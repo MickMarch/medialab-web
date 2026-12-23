@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Settings has a Discord people section: approve, remove or forget the people who write to the bot (MickMarch/medialab#213).
+
 ## [0.35.0] - 2026-12-22
 
 ### Added
