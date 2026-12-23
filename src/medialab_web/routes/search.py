@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import HTMLResponse
 from medialab_contracts import (
+    SUGGEST_QUERY_MAX_LENGTH,
     SUGGEST_QUERY_MIN_LENGTH,
     BestDownloadRequest,
     BestDownloadResult,
@@ -113,6 +114,12 @@ def _chosen_mode(mode: SearchMode, kind: SearchMode | None) -> SearchMode:
     return kind if mode is SearchMode.TITLES and kind in TITLE_KIND_LABELS else mode
 
 
+def _remember(response: HTMLResponse, mode: SearchMode) -> HTMLResponse:
+    """Keep the choice for the next visit to the Search page."""
+    response.set_cookie(SEARCH_MODE_COOKIE, mode.value, httponly=True, samesite="lax")
+    return response
+
+
 @router.get(SEARCH_PATH, response_class=HTMLResponse)
 async def search_page(
     request: Request, query: str | None = None, mode: SearchMode | None = None
@@ -150,13 +157,7 @@ async def search_results(
         response = await people_results(request, query, max(page, FIRST_PAGE), client)
     else:
         response = await tmdb_results(request, query, SEARCH_MODE_MEDIA_TYPES.get(mode), client)
-    response.set_cookie(
-        SEARCH_MODE_COOKIE,
-        mode.value,
-        httponly=True,
-        samesite="lax",
-    )
-    return response
+    return _remember(response, mode)
 
 
 @router.get(SUGGEST_PARTIAL_PATH, response_class=HTMLResponse)
@@ -168,12 +169,12 @@ async def suggestions(
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
     """Names for a half-typed text; nothing when it is short or the gateway fails."""
+    mode, text = _chosen_mode(mode, kind), query.strip()
     found = None
-    if len(query.strip()) >= SUGGEST_QUERY_MIN_LENGTH:
-        found = await client.suggest(query.strip(), SuggestKind(_chosen_mode(mode, kind).value))
-    return render(
-        request, "partials/suggestions.html", {"suggestions": found.suggestions if found else []}
-    )
+    if SUGGEST_QUERY_MIN_LENGTH <= len(text) <= SUGGEST_QUERY_MAX_LENGTH:
+        found = await client.suggest(text, SuggestKind(mode.value))
+    names = found.suggestions if found else []
+    return _remember(render(request, "partials/suggestions.html", {"suggestions": names}), mode)
 
 
 async def people_results(

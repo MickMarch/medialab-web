@@ -9,6 +9,12 @@
   {% endfor %}
 </div>
 {% if group == settings_group.APPEARANCE %}
+<script>
+  // Links from before there were groups name only a section.
+  if ({{ [messages_section_id, bot_people_section_id] | tojson }}.includes(location.hash.slice(1))) {
+    location.replace("{{ settings_path }}?group={{ settings_group.DISCORD.value }}" + location.hash);
+  }
+</script>
 <section class="card settings">
   <h2>Appearance and start page</h2>
   <p class="muted">Kept in this browser only.</p>

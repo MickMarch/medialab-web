@@ -6,6 +6,7 @@ import pytest
 from medialab_contracts import MediaType, Suggestion, SuggestionsResponse, SuggestKind
 
 from medialab_web import rendering
+from medialab_web.constants import SEARCH_MODE_COOKIE
 from medialab_web.constants import SUGGEST_PARTIAL_PATH as SUGGEST
 
 ARMAGEDDON = Suggestion(media_type=MediaType.MOVIE, tmdb_id=95, name="Armageddon", year="1998")
@@ -35,13 +36,15 @@ async def test_each_name_links_to_its_page(logged_in, mock_client):
 )
 async def test_only_the_kind_that_is_chosen(logged_in, mock_client, chosen, kind):
     mock_client.suggest = _found()
-    await logged_in.get(SUGGEST, params={"query": " arma ", **chosen})
+    response = await logged_in.get(SUGGEST, params={"query": " arma ", **chosen})
     mock_client.suggest.assert_awaited_once_with("arma", kind)
+    assert response.cookies.get(SEARCH_MODE_COOKIE) == kind.value
 
 
-async def test_a_short_text_asks_nobody(logged_in, mock_client):
+@pytest.mark.parametrize("query", ["ar ", "a" * 101])
+async def test_a_text_of_the_wrong_length_asks_nobody(logged_in, mock_client, query):
     mock_client.suggest = _found(ARMAGEDDON)
-    response = await logged_in.get(SUGGEST, params={"query": "ar "})
+    response = await logged_in.get(SUGGEST, params={"query": query})
     assert response.status_code == 200 and "option" not in response.text
     mock_client.suggest.assert_not_awaited()
 

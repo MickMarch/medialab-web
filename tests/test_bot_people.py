@@ -61,6 +61,11 @@ async def test_messages_are_a_switch_beside_an_approved_person(
     assert f'hx-{method}="{PEOPLE}/{MICK}/messages"' in text and f">Messages {label}<" in text
 
 
+async def test_a_gateway_that_does_not_say_gets_no_switch(logged_in, mock_client):
+    mock_client.get_bot_people = _people(APPROVED)
+    assert 'role="switch"' not in (await logged_in.get(PEOPLE)).text
+
+
 async def test_a_name_cannot_carry_markup(logged_in, mock_client):
     mock_client.get_bot_people = _people(
         _person(SAM, "<b>Sam</b>", BotPersonState.WAITING, last_seen_at=None)

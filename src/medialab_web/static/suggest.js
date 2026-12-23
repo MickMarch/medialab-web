@@ -64,11 +64,18 @@
   });
 
   input.addEventListener("keydown", function (event) {
-    if (event.isComposing || list.hidden) { return; }
+    if (event.isComposing) { return; }
+    if (event.key === "Escape") {
+      if (!list.hidden) { event.preventDefault(); }
+      close();
+      return;
+    }
+    if (list.hidden) { return; }
     const all = options();
     const at = all.findIndex(function (each) { return each.id === input.getAttribute("aria-activedescendant"); });
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
+      stop();  // a later answer would replace the name being picked
       // One place more than there are names: none, back in the text.
       const places = all.length + 1;
       const step = event.key === "ArrowDown" ? 1 : -1;
@@ -76,12 +83,10 @@
     } else if (event.key === "Enter" && at >= 0) {
       event.preventDefault();
       all[at].click();
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      close();
     }
   });
 
+  list.addEventListener("pointerdown", stop);
   // Keeps the text box focused while a name is pressed, so the press arrives.
   list.addEventListener("mousedown", function (event) { event.preventDefault(); });
   input.addEventListener("blur", close);
