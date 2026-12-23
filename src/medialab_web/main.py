@@ -16,6 +16,7 @@ from medialab_web.constants import HX_REDIRECT_HEADER, HX_REQUEST_HEADER, SCOPE_
 from medialab_web.limiter import limiter
 from medialab_web.rendering import STATIC_DIR, STATIC_PATH, failure_dialog, render
 from medialab_web.routes import (
+    bot_people,
     discover,
     jobs,
     leftovers,
@@ -82,6 +83,7 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
     app.include_router(jobs.router)
     app.include_router(search.router)
     app.include_router(settings.router)
+    app.include_router(bot_people.router)
     app.include_router(messages.router)
     app.include_router(discover.router)
     app.include_router(leftovers.router)

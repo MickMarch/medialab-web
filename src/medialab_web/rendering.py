@@ -9,6 +9,7 @@ from fastapi import Request, status
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from medialab_contracts import (
+    BotPersonState,
     ExistingCopy,
     FollowStartMode,
     ImageSize,
@@ -30,6 +31,8 @@ from medialab_web.constants import (
     AUTO_LABEL,
     BEST_DOWNLOAD_PATH,
     BIOGRAPHY_PREVIEW_CHARS,
+    BOT_PEOPLE_PARTIAL_PATH,
+    BOT_PEOPLE_SECTION_ID,
     BROWSE_LABEL,
     BULK_BAR_ID,
     BULK_PLAN_ID,
@@ -358,6 +361,9 @@ templates.env.globals["appearance_path"] = APPEARANCE_PATH
 templates.env.globals["theme_labels"] = THEME_LABELS
 templates.env.globals["theme_mode_labels"] = THEME_MODE_LABELS
 templates.env.globals["settings_path"] = SETTINGS_PATH
+templates.env.globals["bot_people_path"] = BOT_PEOPLE_PARTIAL_PATH
+templates.env.globals["bot_people_section_id"] = BOT_PEOPLE_SECTION_ID
+templates.env.globals["bot_person_state"] = BotPersonState
 templates.env.globals["messages_path"] = MESSAGES_PARTIAL_PATH
 templates.env.globals["messages_section_id"] = MESSAGES_SECTION_ID
 templates.env.globals["messages_refresh_seconds"] = MESSAGES_REFRESH_SECONDS
