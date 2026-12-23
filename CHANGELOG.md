@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-22
+
 ### Added
 
 - Tidy names, from the Library page: shows every file and folder that giving the library Jellyfin's documented names would change, renames the ticked titles with progress, and can undo the last run (MickMarch/medialab#216).
