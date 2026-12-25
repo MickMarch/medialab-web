@@ -6,6 +6,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Settings has a Maintenance group with the state of the services, and Tidy names and Clean up with what each one does (MickMarch/medialab#250).
+
+### Changed
+
+- The Library's type, sort and name filter line up, and Tidy names and Clean up are no longer there (MickMarch/medialab#250).
+- Jobs shows the services only when one of them has a problem (MickMarch/medialab#250).
+
 ## [0.40.1] - 2026-12-25
 
 ### Fixed

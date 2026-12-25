@@ -70,18 +70,6 @@ async def test_the_preview_lists_every_change_and_reason(logged_in):
     assert set(re.findall(r'value="(f-\w+)"', page)) == {"f-dune", "f-heat"}
 
 
-async def test_one_title_on_its_own(logged_in):
-    page = (await logged_in.get(f"/library/tidy?item_id={HEAT_ID}")).text
-    assert "f-heat" in page and "f-dune" not in page and "Lost" not in page
-    page = (await logged_in.get(f"/library/tidy?item_id={'e' * 32}")).text
-    assert "This title already has the right names." in page
-
-
-async def test_the_library_leads_to_it(logged_in, gateway):
-    gateway.list_library = AsyncMock(return_value=None)
-    assert 'href="/library/tidy"' in (await logged_in.get("/library")).text
-
-
 async def test_start_sends_what_was_ticked(logged_in, gateway):
     response = await logged_in.post("/library/tidy", data={"fingerprints": "f-dune f-heat"})
     assert response.headers["HX-Refresh"] == "true"

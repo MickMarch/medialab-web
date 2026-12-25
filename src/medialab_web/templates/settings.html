@@ -49,6 +49,24 @@
   </script>
 </section>
 <form method="post" action="/logout"><button>Sign out</button></form>
+{% elif group == settings_group.MAINTENANCE %}
+<section class="card settings">
+  <h2>Services</h2>
+  <div hx-get="{{ services_partial_path }}" hx-trigger="load, every {{ credential_banner_refresh_seconds }}s" hx-swap="innerHTML"><p class="muted">Checking.</p></div>
+</section>
+<section class="card settings">
+  <h2>Tools</h2>
+  <ul class="plain tool-list">
+    <li>
+      <div><strong>{{ tidy_label }}</strong><p class="muted">Renames files and folders already in your library to the names Jellyfin expects. New downloads get them by themselves. You see every change first and can undo the last run.</p></div>
+      <a class="button" href="{{ tidy_path }}" aria-label="Open {{ tidy_label }}">Open</a>
+    </li>
+    <li>
+      <div><strong>{{ leftovers_label }}</strong><p class="muted">Lists files that belong to nothing anymore, like old downloads and empty folders. You choose what goes. Deleting is permanent.</p></div>
+      <a class="button" href="{{ leftovers_path }}" aria-label="Open {{ leftovers_label }}">Open</a>
+    </li>
+  </ul>
+</section>
 {% else %}
 {% if group == settings_group.DISCORD %}
 <section class="card settings" id="{{ bot_people_section_id }}">

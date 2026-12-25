@@ -32,6 +32,7 @@ from medialab_web.routes.search import (
 )
 from medialab_web.schemas.downloads import DownloadResponse
 from medialab_web.schemas.jobs import JobView
+from medialab_web.schemas.system import HealthResponse
 
 router = APIRouter(dependencies=[Depends(require_session)])
 
@@ -127,6 +128,18 @@ async def credentials_banner(
     )
 
 
+def _problems(health: HealthResponse | None) -> list[str]:
+    """What stops a job from moving on. The banner on every page already tells
+    about an unreachable gateway and refused keys."""
+    if health is None:
+        return []
+    if not health.downstream.torrent_downloader:
+        found = ["torrent-downloader is down"]  # and so cannot tell about the VPN
+    else:
+        found = [] if health.vpn_interface_bound else ["VPN is not bound"]
+    return found if health.downstream.medialab_jellyfin else [*found, "medialab-jellyfin is down"]
+
+
 @router.get("/partials/storage", response_class=HTMLResponse)
 async def storage_panel(request: Request, client: OrchestratorClient = _CLIENT) -> HTMLResponse:
     usage = await client.get_storage()
@@ -134,7 +147,7 @@ async def storage_panel(request: Request, client: OrchestratorClient = _CLIENT) 
     return render(
         request,
         "partials/storage.html",
-        {"usage": usage, "health": health, "credential_titles": CREDENTIAL_TITLES},
+        {"usage": usage, "health": health, "problems": _problems(health)},
     )
 
 

@@ -2,6 +2,7 @@
 {% block title %}{{ leftovers_label }} - {% endblock %}
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
+<p class="back"><a href="{{ maintenance_path }}">&larr; {{ settings_group_labels[settings_group.MAINTENANCE] }}</a></p>
 <h1>{{ leftovers_label }}</h1>
 <p>Files and folders in your media folder that belong to nothing anymore. What medialab is sure about is ticked; look at the rest before you tick it. Anything that changed in the last hour is not shown.</p>
 <div id="leftovers">{% include "partials/leftovers.html" %}</div>

@@ -67,11 +67,6 @@ async def test_nothing_ticked_cannot_be_sent(logged_in, gateway):
     gateway.remove_leftovers.assert_not_awaited()
 
 
-async def test_the_library_leads_to_it(logged_in, gateway):
-    gateway.list_library = AsyncMock(return_value=None)
-    assert f'href="{PATH}"' in (await logged_in.get("/library")).text
-
-
 async def test_nothing_left_over(logged_in, gateway):
     gateway.leftovers.return_value = LeftoversResponse(leftovers=[])
     page = (await logged_in.get(PATH)).text

@@ -479,9 +479,9 @@ class LibrarySort(StrEnum):
 
 
 LIBRARY_SORT_LABELS = {
-    LibrarySort.TITLE: "Title",
-    LibrarySort.NEWEST: "Newest",
-    LibrarySort.LARGEST: "Largest",
+    LibrarySort.TITLE: "A to Z",
+    LibrarySort.NEWEST: "Newest first",
+    LibrarySort.LARGEST: "Largest first",
 }
 LIBRARY_KINDS = ((None, "All"), (MediaType.MOVIE, "Movies"), (MediaType.SHOW, "Shows"))
 LIBRARY_PARTIAL_PATH = "/partials/library"
@@ -504,6 +504,7 @@ TIDY_CONTINUE_PATH = TIDY_PATH + "/continue"
 TIDY_UNDO_PATH = TIDY_PATH + "/undo"
 TIDY_PARTIAL_PATH = "/partials/tidy"
 TIDY_REFRESH_SECONDS = 3
+SERVICES_PARTIAL_PATH = "/partials/services"
 TIDY_LABEL = "Tidy names"
 TIDY_DONE_STATES = frozenset({TidyState.DONE, TidyState.SKIPPED, TidyState.UNDONE})
 TIDY_UNFINISHED_STATES = frozenset({TidyState.MOVING, TidyState.CHECKING})

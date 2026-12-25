@@ -14,7 +14,6 @@
   <a class="button" href="{{ title | title_url }}">Open page</a>
   {% if title.media_type == media_type_show %}<a class="button" href="{{ title | browse_url }}">{{ browse_label }}</a>{% endif %}
   {% endif %}
-  {% if title.tmdb_id %}<a class="button" href="{{ tidy_path }}?item_id={{ title.item_id }}">{{ tidy_label }}</a>{% endif %}
   {{ delete_button("Delete show" if title.media_type == media_type_show else "Delete all versions" if versions | length > 1 else "Delete movie", title.title) }}
 </div>
 {% if not title.tmdb_id %}<p class="muted">Jellyfin has not matched this title. Use Identify in Jellyfin to fix it.</p>{% endif %}

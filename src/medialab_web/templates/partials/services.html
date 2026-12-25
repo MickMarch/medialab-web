@@ -1,0 +1,13 @@
+{% if health %}
+<ul class="plain">
+  <li>gateway: <span class="badge ok">online</span></li>
+  <li>torrent-downloader: <span class="badge {{ 'ok' if health.downstream.torrent_downloader else 'bad' }}">{{ 'up' if health.downstream.torrent_downloader else 'down' }}</span></li>
+  <li>medialab-jellyfin: <span class="badge {{ 'ok' if health.downstream.medialab_jellyfin else 'bad' }}">{{ 'up' if health.downstream.medialab_jellyfin else 'down' }}</span></li>
+  <li>VPN: {% if health.downstream.torrent_downloader %}<span class="badge {{ 'ok' if health.vpn_interface_bound else 'bad' }}">{{ 'bound' if health.vpn_interface_bound else 'not bound' }}</span>{% else %}<span class="badge">unknown</span>{% endif %}</li>
+  {% for name, state in health.credentials.items() %}
+  <li>{{ credential_titles.get(name, name) }}: <span class="badge {{ 'ok' if state.status.value == 'ok' else ('bad' if state.status.value == 'invalid' else '') }}">{{ state.status.value }}</span></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="error">Gateway unreachable.</p>
+{% endif %}

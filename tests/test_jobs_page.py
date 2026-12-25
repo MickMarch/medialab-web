@@ -1,5 +1,6 @@
 from unittest.mock import AsyncMock
 
+import pytest
 from medialab_contracts import JobProgress, MediaType
 
 from medialab_web.constants import (
@@ -13,10 +14,12 @@ from medialab_web.schemas.deletion import DeletionPlan
 from medialab_web.schemas.downloads import DownloadResponse
 from medialab_web.schemas.errors import GatewayError
 from medialab_web.schemas.jobs import JobsResponse
+from medialab_web.schemas.system import DownstreamHealth
 from medialab_web.schemas.torrents import TorrentResult, TorrentSearchResponse
 from tests.conftest import make_job
 
 _SPEED_3_MB = 3 * 1024**2
+MAINTENANCE_URL = "/settings?group=maintenance"
 
 
 def _progress(**kw) -> JobProgress:
@@ -90,7 +93,35 @@ async def test_jobs_table_gateway_down(logged_in, mock_client):
 async def test_storage_panel(logged_in):
     text = (await logged_in.get("/partials/storage")).text
     assert "600 GB free" in text
-    assert "medialab-jellyfin" in text
+    assert "medialab-jellyfin" not in text and MAINTENANCE_URL not in text
+
+
+@pytest.mark.parametrize(
+    ("changes", "problem"),
+    [
+        (
+            {"downstream": DownstreamHealth(torrent_downloader=False, medialab_jellyfin=True)},
+            "torrent-downloader is down",
+        ),
+        (
+            {"downstream": DownstreamHealth(torrent_downloader=True, medialab_jellyfin=False)},
+            "medialab-jellyfin is down",
+        ),
+        ({"vpn_interface_bound": False}, "VPN is not bound"),
+    ],
+)
+async def test_a_problem_shows_on_jobs_and_leads_to_maintenance(
+    logged_in, mock_client, changes, problem
+):
+    mock_client.health.return_value = mock_client.health.return_value.model_copy(update=changes)
+    text = (await logged_in.get("/partials/storage")).text
+    assert problem in text and f'href="{MAINTENANCE_URL}"' in text
+
+
+async def test_jobs_needing_attention_are_counted_on_jobs(logged_in, mock_client):
+    health = mock_client.health.return_value
+    mock_client.health.return_value = health.model_copy(update={"needs_attention": 2})
+    assert "2 jobs need attention" in (await logged_in.get("/partials/storage")).text
 
 
 async def test_retry_swaps_row(logged_in, mock_client):
@@ -409,21 +440,6 @@ async def test_pages_tell_htmx_to_swap_error_responses(logged_in, mock_client):
     assert '"code": "[45]..", "swap": true' in text
 
 
-async def test_storage_panel_shows_vpn_bound(logged_in, mock_client):
-    text = (await logged_in.get("/partials/storage")).text
-    assert "VPN" in text
-    assert 'class="badge ok">bound<' in text
-
-
-async def test_storage_panel_flags_vpn_not_bound(logged_in, mock_client):
-    health = mock_client.health.return_value
-    mock_client.health = AsyncMock(
-        return_value=health.model_copy(update={"vpn_interface_bound": False})
-    )
-    text = (await logged_in.get("/partials/storage")).text
-    assert 'class="badge bad">not bound<' in text
-
-
 async def test_credentials_banner_is_empty_when_everything_is_ok(logged_in):
     text = (await logged_in.get("/partials/credentials")).text
     assert "Credential problem" not in text
@@ -457,19 +473,18 @@ async def test_pages_poll_the_banner_but_login_does_not(client, logged_in):
     assert 'hx-get="/partials/credentials"' not in login
 
 
-async def test_storage_panel_lists_credential_states(logged_in, mock_client):
-    from medialab_contracts import CREDENTIAL_JELLYFIN_API_KEY, CredentialState, CredentialStatus
-
-    health = mock_client.health.return_value
-    mock_client.health = AsyncMock(
-        return_value=health.model_copy(
-            update={
-                "credentials": {
-                    CREDENTIAL_JELLYFIN_API_KEY: CredentialState(status=CredentialStatus.OK)
-                }
-            }
-        )
+async def test_a_downloader_that_is_down_says_nothing_about_the_vpn(logged_in, mock_client):
+    down = DownstreamHealth(torrent_downloader=False, medialab_jellyfin=True)
+    mock_client.health.return_value = mock_client.health.return_value.model_copy(
+        update={"downstream": down, "vpn_interface_bound": False}
     )
     text = (await logged_in.get("/partials/storage")).text
-    assert "Jellyfin API key" in text
-    assert 'class="badge ok">ok<' in text
+    assert "torrent-downloader is down" in text and "VPN" not in text
+    services = (await logged_in.get("/partials/services")).text
+    assert "unknown" in services and "not bound" not in services
+
+
+async def test_storage_shows_without_the_gateways_health(logged_in, mock_client):
+    mock_client.health = AsyncMock(return_value=None)
+    text = (await logged_in.get("/partials/storage")).text
+    assert "600 GB free" in text and MAINTENANCE_URL not in text

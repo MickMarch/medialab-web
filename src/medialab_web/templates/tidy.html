@@ -2,6 +2,7 @@
 {% block title %}{{ tidy_label }} - {% endblock %}
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
+<p class="back"><a href="{{ maintenance_path }}">&larr; {{ settings_group_labels[settings_group.MAINTENANCE] }}</a></p>
 <h1>{{ tidy_label }}</h1>
 <p>Gives the files and folders already in your library the names Jellyfin recommends, with the TMDB id, so that every title is matched right. Copies of the same movie go into one folder and show as versions of it. Watched marks and positions are kept, and you can undo a run until you start the next one.</p>
 {% if run %}
@@ -13,7 +14,7 @@
 <p class="error">{{ error }}</p>
 {% elif run and run.running %}
 {% elif not titles and not left_alone %}
-<p class="muted">{% if item_id %}This title already has the right names.{% else %}Every title already has the right names.{% endif %}</p>
+<p class="muted">Every title already has the right names.</p>
 {% elif halfway %}
 <p class="muted">Continue or undo the last run first.</p>
 {% else %}

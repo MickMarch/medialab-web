@@ -3,10 +3,9 @@ renaming the ticked titles, and continuing or undoing the last run."""
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Query, Request, status
+from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import HTMLResponse, Response
 from medialab_contracts import (
-    LIBRARY_ITEM_ID_PATTERN,
     TidyPreview,
     TidyRun,
     TidyRunRequest,
@@ -35,8 +34,6 @@ _NO_ANSWER = "The gateway did not answer. Reload the page to see what happened."
 _NOTHING_TICKED = "Tick at least one title first."
 _RELOAD = {"HX-Refresh": "true"}
 
-ItemIdQuery = Annotated[str | None, Query(pattern=LIBRARY_ITEM_ID_PATTERN)]
-
 
 def _run_context(run: TidyRun | None) -> dict[str, object]:
     if run is None:
@@ -60,22 +57,19 @@ def _run_context(run: TidyRun | None) -> dict[str, object]:
 
 
 @router.get(TIDY_PATH, response_class=HTMLResponse)
-async def tidy_page(
-    request: Request, item_id: ItemIdQuery = None, client: OrchestratorClient = _CLIENT
-) -> HTMLResponse:
+async def tidy_page(request: Request, client: OrchestratorClient = _CLIENT) -> HTMLResponse:
     last = await client.tidy_run()
     run = _run_context(last.run if last else None)
-    context: dict[str, object] = {**run, "titles": [], "left_alone": [], "item_id": item_id}
+    context: dict[str, object] = {**run, "titles": [], "left_alone": []}
     if last and last.run and last.run.running:
         # A preview made while files are moving would be out of date at once.
         return render(request, "tidy.html", context)
     found = await client.tidy_preview()
     if isinstance(found, TidyPreview):
-        titles = [t for t in found.titles if item_id is None or item_id in t.item_ids]
         context |= {
-            "titles": [t for t in titles if not t.left_alone],
-            "left_alone": [t for t in titles if t.left_alone],
-            "tidy_count": found.tidy_count if item_id is None else None,
+            "titles": [t for t in found.titles if not t.left_alone],
+            "left_alone": [t for t in found.titles if t.left_alone],
+            "tidy_count": found.tidy_count,
         }
     else:
         context["error"] = found.detail if isinstance(found, GatewayError) else _UNREACHABLE
