@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-25
+
 ### Added
 
 - Settings has a Maintenance group with the state of the services, and Tidy names and Clean up with what each one does (MickMarch/medialab#250).
