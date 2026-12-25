@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.40.1] - 2026-12-25
+
 ### Fixed
 
 - The Following badge lines up with the badge beside it.
