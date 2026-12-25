@@ -597,6 +597,16 @@ async def test_discover_passes_genre_and_page(client):
 
 
 @pytest.mark.asyncio
+async def test_discover_asks_for_a_list_by_name(client):
+    from medialab_contracts import DiscoverList
+
+    mock_get = AsyncMock(return_value=_mock_response(200, _DISCOVER))
+    with patch.object(client._http, "get", new=mock_get):
+        await client.discover(MediaType.MOVIE, listing=DiscoverList.CHRISTMAS)
+    assert mock_get.call_args.kwargs["params"] == {"page": 1, "list": "christmas"}
+
+
+@pytest.mark.asyncio
 async def test_discover_omits_genre_and_returns_none_on_503(client):
     mock_get = AsyncMock(return_value=_mock_response(503, {"code": "TMDB_UNAVAILABLE"}))
     with patch.object(client._http, "get", new=mock_get):

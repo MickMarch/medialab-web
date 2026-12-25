@@ -22,6 +22,7 @@ from medialab_contracts import (
 
 from medialab_web.constants import (
     CAST_ROW_MAX,
+    DOWNLOAD_MORE_LABEL,
     IN_LIBRARY_LABEL,
     SEARCH_MODE_COOKIE,
     SEE_ALL_CAST_LABEL,
@@ -175,7 +176,11 @@ async def test_title_page_puts_the_action_before_the_story_and_people(logged_in,
 
 
 async def test_title_page_show_links_to_browse(logged_in, people_client):
-    people_client.title_detail.return_value = _title(media_type=MediaType.SHOW, tmdb_id=97546)
+    show = _title(media_type=MediaType.SHOW, tmdb_id=97546)
+    people_client.title_detail.return_value = show
+    text = (await logged_in.get("/titles/show/97546")).text
+    assert DOWNLOAD_MORE_LABEL in text and 'hx-get="/partials/search/scope"' not in text
+    people_client.title_detail.return_value = show.model_copy(update={"in_library": False})
     text = (await logged_in.get("/titles/show/97546")).text
     assert 'href="/shows/97546"' in text
     assert 'hx-get="/partials/search/scope"' in text
@@ -300,7 +305,7 @@ async def test_search_page_has_toggle_and_remembers_mode(logged_in, people_clien
     assert 'name="mode"' in text and 'value="people"' in text
     logged_in.cookies.set(SEARCH_MODE_COOKIE, SearchMode.PEOPLE.value)
     text = (await logged_in.get("/search")).text
-    assert 'value="people" checked' in text
+    assert 'value="people" selected' in text
 
 
 async def test_people_search_failure_shows_error(logged_in, people_client):

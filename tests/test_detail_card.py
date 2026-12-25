@@ -3,7 +3,16 @@ the grid and hosts the download flow in its own slot, like the trailer."""
 
 from unittest.mock import AsyncMock
 
-from medialab_web.constants import DIALOG_SLOT_ID, DOWNLOAD_SLOT_CLASS, SEARCHING_CLASS
+from medialab_web.constants import (
+    ALREADY_IN_LIBRARY_NOTE,
+    ANOTHER_VERSION_LABEL,
+    BEST_DOWNLOAD_PATH,
+    DIALOG_SLOT_ID,
+    DOWNLOAD_MORE_LABEL,
+    DOWNLOAD_SLOT_CLASS,
+    IN_LIBRARY_LABEL,
+    SEARCHING_CLASS,
+)
 from medialab_web.schemas.tmdb import TmdbMediaDetailResponse
 from medialab_web.schemas.torrents import TorrentSearchResponse
 from tests.test_discover_page import _detail_params, _vals
@@ -171,3 +180,22 @@ async def test_pages_that_keep_a_stage_mark_it_as_the_slot(logged_in, mock_clien
     for path in ("/jobs", SHOW_PATH, "/watchlist"):
         text = (await logged_in.get(path)).text
         assert f'id="stage" class="{DOWNLOAD_SLOT_CLASS}"' in text, path
+
+
+async def test_a_movie_in_the_library_is_not_offered_as_a_new_download(logged_in):
+    params = _detail_params(in_library=True)
+    text = (await logged_in.get("/partials/discover/detail", params=params)).text
+    assert IN_LIBRARY_LABEL in text and ALREADY_IN_LIBRARY_NOTE in text
+    assert BEST_DOWNLOAD_PATH not in text
+    assert ANOTHER_VERSION_LABEL in text and NEXT_SLOT_TARGET in text and NEXT_SEARCHING in text
+
+
+async def test_a_show_in_the_library_offers_more_of_it(logged_in):
+    show = {"media_type": "show", "tmdb_id": 1396}
+    params = _detail_params(**show, in_library=True)
+    text = (await logged_in.get("/partials/discover/detail", params=params)).text
+    assert IN_LIBRARY_LABEL in text and DOWNLOAD_MORE_LABEL in text
+    assert "/partials/search/scope" not in text and 'href="/shows/1396"' in text
+    params = _detail_params(**show, in_library=False)
+    text = (await logged_in.get("/partials/discover/detail", params=params)).text
+    assert DOWNLOAD_MORE_LABEL not in text

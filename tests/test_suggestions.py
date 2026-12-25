@@ -28,9 +28,9 @@ async def test_each_name_links_to_its_page(logged_in, mock_client):
 @pytest.mark.parametrize(
     ("chosen", "kind"),
     [
-        ({"mode": "titles", "kind": "titles"}, SuggestKind.TITLES),
-        ({"mode": "titles", "kind": "shows"}, SuggestKind.SHOWS),
-        ({"mode": "people", "kind": "shows"}, SuggestKind.PEOPLE),
+        ({"mode": "titles"}, SuggestKind.TITLES),
+        ({"mode": "shows"}, SuggestKind.SHOWS),
+        ({"mode": "people"}, SuggestKind.PEOPLE),
         ({}, SuggestKind.TITLES),
     ],
 )

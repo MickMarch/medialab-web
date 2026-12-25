@@ -56,7 +56,7 @@ async def save_appearance(
     """Kept in this browser's cookies, so each person has their own look."""
     response = RedirectResponse(SETTINGS_PATH, status_code=status.HTTP_303_SEE_OTHER)
     choices = {THEME_COOKIE: theme.value, THEME_MODE_COOKIE: mode.value}
-    if start is not None:  # absent from a page opened before the choice existed
+    if start is not None:  # the page leaves it out unless it was changed
         choices[START_PAGE_COOKIE] = start.value
     for name, value in choices.items():
         response.set_cookie(

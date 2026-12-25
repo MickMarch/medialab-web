@@ -9,6 +9,7 @@ from medialab_contracts import (
     CREDENTIAL_TMDB_API_KEY,
     DEFAULT_FOLLOW_RESOLUTION,
     PICK_RESOLUTIONS,
+    DiscoverList,
     FollowStartMode,
     LeftoverKind,
     MediaType,
@@ -115,6 +116,10 @@ BROWSE_LABEL = "Browse episodes"
 DOWNLOAD_LABEL = "Download"
 CHOOSE_LABEL = "Choose"
 """Opens the list of search results; Download picks by itself."""
+ANOTHER_VERSION_LABEL = "Another version..."
+DOWNLOAD_MORE_LABEL = "Download more..."
+"""The download buttons of a movie and a show that are in the library."""
+ALREADY_IN_LIBRARY_NOTE = "Already in your library."
 CHOOSE_FROM_LIST_LABEL = "Choose from list"
 OTHER_RESULTS_LABEL = "Other results"
 JOB_ROW_ID_PREFIX = "job-"
@@ -164,6 +169,17 @@ DEFAULT_SEARCH_TIMEOUT_SECONDS = 15
 RELEASE_NAME_SEPARATORS = "._- "
 SETTINGS_PATH = "/settings"
 DISCOVER_PATH = "/discover"
+KIDS_SHOWS_GENRE = 10762
+"""TMDB's genre behind the Kids list of shows."""
+DISCOVER_LIST_LABELS = {
+    DiscoverList.TRENDING: "Trending this week",
+    DiscoverList.VALENTINES: "Valentine's",
+    DiscoverList.SUMMER: "Summer",
+    DiscoverList.HALLOWEEN: "Halloween",
+    DiscoverList.CHRISTMAS: "Christmas",
+    DiscoverList.WINTER: "Winter",
+    DiscoverList.KIDS: "Kids",
+}
 WATCHLIST_PATH = "/watchlist"
 LEGACY_WISHLIST_PATH = "/wishlist"
 WATCHLIST_PARTIAL_PATH = "/partials/watchlist"
@@ -184,8 +200,8 @@ FOLLOW_NOTICE_CLASS = "follow-notice"
 SHOWS_PATH = "/shows"
 SHOW_PATH = SHOWS_PATH + "/{tmdb_id}"
 LIBRARY_PATH = "/library"
+SEARCH_LABEL = "Search"
 NAV_LINKS = (
-    (SEARCH_PATH, "Search"),
     (DISCOVER_PATH, "Discover"),
     (WATCHLIST_PATH, "Watchlist"),
     (LIBRARY_PATH, "Library"),
@@ -296,14 +312,12 @@ class SearchMode(StrEnum):
     PEOPLE = "people"
 
 
-SEARCH_MODE_LABELS = {SearchMode.TITLES: "Titles", SearchMode.PEOPLE: "People"}
-"""The first choice on the Search page."""
-TITLE_KIND_LABELS = {
-    SearchMode.TITLES: "All",
+SEARCH_MODE_LABELS = {
+    SearchMode.TITLES: "All titles",
     SearchMode.MOVIES: MEDIA_TYPE_LABELS[MediaType.MOVIE],
     SearchMode.SHOWS: MEDIA_TYPE_LABELS[MediaType.SHOW],
+    SearchMode.PEOPLE: "People",
 }
-"""The second choice, under Titles."""
 SEARCH_MODE_MEDIA_TYPES = {
     SearchMode.MOVIES: MediaType.MOVIE,
     SearchMode.SHOWS: MediaType.SHOW,
@@ -401,8 +415,9 @@ class StartPage(StrEnum):
     JOBS = "jobs"
 
 
-START_PAGE_COOKIE = "medialab_start_page"
-DEFAULT_START_PAGE = StartPage.SEARCH
+# Not the first name it had: every saved look stored the old default under it.
+START_PAGE_COOKIE = "medialab_opens_on"
+DEFAULT_START_PAGE = StartPage.DISCOVER
 START_PAGE_PATHS = {
     StartPage.SEARCH: SEARCH_PATH,
     StartPage.DISCOVER: DISCOVER_PATH,
@@ -410,7 +425,8 @@ START_PAGE_PATHS = {
     StartPage.LIBRARY: LIBRARY_PATH,
     StartPage.JOBS: JOBS_PATH,
 }
-START_PAGE_LABELS = {page: dict(NAV_LINKS)[path] for page, path in START_PAGE_PATHS.items()}
+_PAGE_LABELS = {**dict(NAV_LINKS), SEARCH_PATH: SEARCH_LABEL}
+START_PAGE_LABELS = {page: _PAGE_LABELS[path] for page, path in START_PAGE_PATHS.items()}
 
 
 class LibrarySort(StrEnum):

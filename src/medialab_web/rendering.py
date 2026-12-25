@@ -26,6 +26,8 @@ from medialab_contracts import (
 from medialab_web import format as fmt
 from medialab_web.constants import (
     ACTION_FAILED_TITLE,
+    ALREADY_IN_LIBRARY_NOTE,
+    ANOTHER_VERSION_LABEL,
     APP_ICON,
     APPEARANCE_PATH,
     AUTO_LABEL,
@@ -53,11 +55,13 @@ from medialab_web.constants import (
     DELETE_SELECTED_LABEL,
     DIALOG_DISMISS_LABEL,
     DIALOG_SLOT_ID,
+    DISCOVER_LIST_LABELS,
     DISCOVER_PATH,
     DISMISS_LABEL,
     DISMISS_SELECTED_ID,
     DISMISS_SELECTED_LABEL,
     DOWNLOAD_LABEL,
+    DOWNLOAD_MORE_LABEL,
     DOWNLOAD_SLOT_CLASS,
     DOWNLOADS_PATH,
     EPISODE_BY_EPISODE_LABEL,
@@ -128,6 +132,8 @@ from medialab_web.constants import (
     RETRY_SEEDERS_LABEL,
     RETRYING_PACK_LABEL,
     SAVE_OPTIONS_LABEL,
+    SEARCH_LABEL,
+    SEARCH_PATH,
     SEARCH_PROGRESS_ATTR,
     SEARCH_PROGRESS_PARTIAL_PATH,
     SEARCH_PROGRESS_POLL_SECONDS,
@@ -237,6 +243,9 @@ templates.env.globals["select_label"] = SELECT_LABEL
 templates.env.globals["delete_selected_label"] = DELETE_SELECTED_LABEL
 templates.env.globals["jobs_selected_text"] = JOBS_SELECTED_TEXT
 templates.env.globals["in_library_label"] = IN_LIBRARY_LABEL
+templates.env.globals["already_in_library_note"] = ALREADY_IN_LIBRARY_NOTE
+templates.env.globals["another_version_label"] = ANOTHER_VERSION_LABEL
+templates.env.globals["download_more_label"] = DOWNLOAD_MORE_LABEL
 templates.env.globals["watchlist_kind_labels"] = WATCHLIST_KIND_LABELS
 templates.env.globals["auto_label"] = AUTO_LABEL
 templates.env.globals["never_text"] = NEVER_TEXT
@@ -311,6 +320,9 @@ templates.env.globals["media_type_show"] = MediaType.SHOW
 templates.env.globals["discover_path"] = DISCOVER_PATH
 templates.env.globals["whole_series"] = WHOLE_SERIES
 templates.env.globals["nav_links"] = NAV_LINKS
+templates.env.globals["search_label"] = SEARCH_LABEL
+templates.env.globals["search_path"] = SEARCH_PATH
+templates.env.globals["discover_list_labels"] = DISCOVER_LIST_LABELS
 templates.env.globals["media_type_labels"] = MEDIA_TYPE_LABELS
 templates.env.globals["media_kind_labels"] = MEDIA_KIND_LABELS
 templates.env.globals["tmdb_attribution"] = TMDB_ATTRIBUTION

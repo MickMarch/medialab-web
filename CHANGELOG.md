@@ -6,6 +6,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Discover has seasonal lists (Christmas, Winter, Valentine's, Summer, Halloween)
+  and one for Kids, above the genres (MickMarch/medialab#241).
+
+### Changed
+
+- Opens on Discover unless another start page was chosen, and Search is a
+  magnifying glass at the end of the menu. A start page chosen before is
+  forgotten once, since saving any look stored the old one
+  (MickMarch/medialab#241).
+- A movie in the library offers only "Another version...", and a show "Download
+  more...", so neither is downloaded again by mistake (MickMarch/medialab#241).
+- What to search for (all titles, movies, shows or people) is one choice inside
+  the search bar (MickMarch/medialab#241).
+
 ## [0.37.0] - 2026-12-23
 
 ### Added

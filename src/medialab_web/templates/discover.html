@@ -5,14 +5,17 @@
 <section class="toolbar discover-bar">
   <div class="toggle" role="group" aria-label="Media type">
     {% for mt in media_types %}
-    <a href="/discover?media_type={{ mt.value }}" class="{{ 'active' if mt == media_type else '' }}"{% if mt == media_type %} aria-current="page"{% endif %}>{{ media_type_labels[mt] }}</a>
+    <a href="/discover?media_type={{ mt.value }}{% if kept_list %}&amp;genre={{ kept_list.value }}{% endif %}" class="{{ 'active' if mt == media_type else '' }}"{% if mt == media_type %} aria-current="page"{% endif %}>{{ media_type_labels[mt] }}</a>
     {% endfor %}
   </div>
   <form hx-get="/partials/discover" hx-target="#grid" hx-trigger="change" hx-indicator="#busy">
     <input type="hidden" name="media_type" value="{{ media_type.value }}">
     <label>Genre
-      <select name="genre">
-        <option value="">Trending this week</option>
+      <select name="genre" onchange="keepList(this)">
+        {% for l in lists %}
+        <option value="{{ l.value }}"{% if genre == l %} selected{% endif %}>{{ discover_list_labels[l] }}</option>
+        {% endfor %}
+        {% if genres %}<hr>{% endif %}
         {% for g in genres %}
         <option value="{{ g.id }}"{% if genre == g.id %} selected{% endif %}>{{ g.name }}</option>
         {% endfor %}
@@ -25,4 +28,15 @@
   {% include "partials/discover_items.html" %}
 </div>
 {% endblock %}
-{% block footer %}{% include "partials/tmdb_footer.html" %}{% endblock %}
+{% block footer %}<script>
+  // Movies and Shows share the lists but not the genres, whose value is a number.
+  function keepList(select) {
+    document.querySelectorAll(".discover-bar .toggle a").forEach(function (link) {
+      const url = new URL(link.href);
+      url.searchParams.delete("genre");
+      if (isNaN(select.value)) { url.searchParams.set("genre", select.value); }
+      link.href = url;
+    });
+  }
+</script>
+{% include "partials/tmdb_footer.html" %}{% endblock %}
