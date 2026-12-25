@@ -110,12 +110,14 @@ async def following_page(
     media_type: MediaType | None = None,
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
-    """Upcoming opens first when anything has a date."""
+    """Upcoming opens first when anything has a date or is in cinemas."""
     if tab is None and media_type is not None:
         tab = FollowingTab.ALL
     if tab is not FollowingTab.ALL:
         upcoming = await client.upcoming()
-        if tab is FollowingTab.UPCOMING or (upcoming and upcoming.releases):
+        if tab is FollowingTab.UPCOMING or (
+            upcoming and (upcoming.releases or upcoming.in_cinemas)
+        ):
             return render(
                 request,
                 "upcoming.html",

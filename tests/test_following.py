@@ -7,13 +7,14 @@ import pytest
 from medialab_contracts import (
     BestDownloadResult,
     EndedTitle,
-    FollowedTitle,
     FollowLevel,
     MediaType,
+    MovieInCinemas,
     MovieReleaseState,
     ReleaseKind,
     TitleDetail,
     TitleEnding,
+    UndatedTitle,
     UpcomingRelease,
     UpcomingResponse,
     WatchlistKind,
@@ -286,16 +287,16 @@ def _release(kind: ReleaseKind, days: int, title: str = "Dune", **kw) -> Upcomin
     return UpcomingRelease(tmdb_id=1, media_type=media_type, title=title, kind=kind, day=day, **kw)
 
 
-def _upcoming(*ahead: UpcomingRelease, undated: tuple[FollowedTitle, ...] = ()) -> AsyncMock:
+def _upcoming(*ahead: UpcomingRelease, undated: tuple[UndatedTitle, ...] = ()) -> AsyncMock:
     return AsyncMock(return_value=UpcomingResponse(releases=list(ahead), undated=list(undated)))
 
 
 async def test_upcoming_opens_first_and_groups_by_nearness(logged_in, mock_client):
     mock_client.upcoming = _upcoming(
-        _release(ReleaseKind.HOME, 3, in_cinemas=True, level=FollowLevel.UPDATES),
+        _release(ReleaseKind.HOME, 3, level=FollowLevel.UPDATES),
         _release(ReleaseKind.EPISODE, 7, "Stick", season=2, episode=10),
         _release(ReleaseKind.SEASON_START, 8, "Silo", season=4),
-        undated=(FollowedTitle(tmdb_id=9, media_type=MediaType.SHOW, title="Severance"),),
+        undated=(UndatedTitle(tmdb_id=9, media_type=MediaType.SHOW, title="Severance"),),
     )
     text = (await logged_in.get("/following")).text
     order = [
@@ -312,8 +313,50 @@ async def test_upcoming_opens_first_and_groups_by_nearness(logged_in, mock_clien
     ]
     places = [text.index(part) for part in order]
     assert places == sorted(places)
-    assert text.count(f">{SHOWTIMES_LABEL}<") == 1
+    assert SHOWTIMES_LABEL not in text
+    assert text.count('<span class="badge">Show</span>') == 3
+    assert text.count('<span class="badge">Movie</span>') == 1
     assert text.count(f"<title>{FOLLOW_LEVEL_LABELS[FollowLevel.UPDATES]}</title>") == 1
+
+
+async def test_what_is_in_cinemas_comes_first(logged_in, mock_client):
+    movie = {"tmdb_id": 1, "media_type": MediaType.MOVIE}
+    playing = [
+        MovieInCinemas(**movie, title="Dune", home_date=TODAY + timedelta(days=3)),
+        MovieInCinemas(**movie, title="Heat"),
+    ]
+    mock_client.upcoming = AsyncMock(
+        return_value=UpcomingResponse(
+            releases=[_release(ReleaseKind.HOME, 3)], in_cinemas=playing, undated=[]
+        )
+    )
+    text = (await logged_in.get("/following")).text
+    top = text.split(UPCOMING_SOON_LABEL)[0]
+    order = ["In cinemas now", ">Dune</a>", "Out at home, 28 December", ">Heat</a>", "No home rel"]
+    places = [top.index(part) for part in order]
+    assert places == sorted(places)
+    assert top.count(f">{SHOWTIMES_LABEL}<") == text.count(f">{SHOWTIMES_LABEL}<") == 2
+    mock_client.upcoming.return_value.releases = []
+    assert "In cinemas now" in (await logged_in.get("/following")).text
+
+
+@pytest.mark.parametrize(
+    ("known", "text"),
+    [
+        ({"awaited_season": 3, "last_episode_on": TODAY}, "Season 3 announced"),
+        ({"awaited_season": 2, "is_rest_of_season": True}, "More of season 2 to come"),
+        (
+            {"last_episode_on": date(2025, 7, 26)},
+            "No new season announced. Last episode 26 July 2025",
+        ),
+        ({}, "No season announced"),
+        ({"media_type": MediaType.MOVIE}, "No release date announced"),
+        ({"is_read": False}, "Dates not read yet"),
+    ],
+)
+def test_a_title_without_a_date_says_what_it_waits_for(known, text):
+    title = {"tmdb_id": 9, "media_type": MediaType.SHOW, "title": "Severance", "is_read": True}
+    assert releases.awaited(UndatedTitle(**(title | known))) == text
 
 
 async def test_cancelled_and_ended_shows_have_their_own_section(logged_in, mock_client):
