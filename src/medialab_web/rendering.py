@@ -180,6 +180,7 @@ from medialab_web.constants import (
     TRAILERS_PARTIAL_PATH,
     UNAIRED_LABEL,
     UNFOLLOW_LABEL,
+    UPCOMING_CINEMAS_LABEL,
     UPCOMING_ENDED_LABEL,
     UPCOMING_UNDATED_LABEL,
     WANTED_LABEL,
@@ -265,12 +266,15 @@ templates.env.globals["follow_now_partial_path"] = FOLLOW_NOW_PARTIAL_PATH
 templates.env.globals["follow_level_partial_path"] = FOLLOW_LEVEL_PARTIAL_PATH
 templates.env.globals["one_tap_label"] = ONE_TAP_LABEL
 templates.env.globals["showtimes_label"] = SHOWTIMES_LABEL
+templates.env.globals["cinemas_label"] = UPCOMING_CINEMAS_LABEL
 templates.env.globals["undated_label"] = UPCOMING_UNDATED_LABEL
 templates.env.globals["ended_label"] = UPCOMING_ENDED_LABEL
 templates.env.globals["ending_text"] = TITLE_ENDING_TEXT
 templates.env.filters["showtimes_url"] = releases.showtimes_url
 templates.env.filters["release_name"] = releases.release_name
 templates.env.filters["release_day"] = releases.release_day
+templates.env.filters["home_day"] = releases.home_day
+templates.env.filters["awaited"] = releases.awaited
 templates.env.filters["followed_buttons"] = releases.followed_buttons
 templates.env.filters["follow_actions_id"] = fmt.follow_actions_id
 templates.env.filters["follow_badge_id"] = fmt.follow_badge_id

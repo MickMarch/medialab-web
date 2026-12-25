@@ -8,8 +8,10 @@ from urllib.parse import quote_plus
 
 from medialab_contracts import (
     MediaType,
+    MovieInCinemas,
     MovieReleaseState,
     ReleaseKind,
+    UndatedTitle,
     UpcomingRelease,
     WatchlistItem,
 )
@@ -103,6 +105,24 @@ def release_day(release: UpcomingRelease) -> str:
     if release.kind is ReleaseKind.SEASON_START:
         return f"{text} {day}"
     return f"{text}, {day}" if text else day
+
+
+def home_day(movie: MovieInCinemas) -> str:
+    if movie.home_date is None:
+        return "No home release date yet"
+    return f"{RELEASE_KIND_TEXT[ReleaseKind.HOME]}, {day_text(movie.home_date)}"
+
+
+def awaited(title: UndatedTitle) -> str:
+    """What a title without a date waits for."""
+    if title.media_type is MediaType.MOVIE:
+        return "No release date announced"
+    if title.awaited_season is not None:
+        season = f"eason {title.awaited_season}"
+        return f"More of s{season} to come" if title.is_rest_of_season else f"S{season} announced"
+    if title.last_episode_on is None:
+        return "No season announced"
+    return f"No new season announced. Last episode {day_text(title.last_episode_on)}"
 
 
 def by_nearness(releases: Sequence[UpcomingRelease]) -> list[tuple[str, list[UpcomingRelease]]]:
