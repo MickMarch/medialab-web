@@ -151,6 +151,7 @@ from medialab_web.constants import (
     SEE_ALL_CREW_LABEL,
     SELECT_LABEL,
     SELECT_MODE_CLASS,
+    SERVICES_PARTIAL_PATH,
     SETTINGS_PATH,
     SHOWTIMES_LABEL,
     START_ALL_LABEL,
@@ -392,6 +393,10 @@ templates.env.globals["tidy_undo_path"] = TIDY_UNDO_PATH
 templates.env.globals["tidy_partial_path"] = TIDY_PARTIAL_PATH
 templates.env.globals["tidy_refresh_seconds"] = TIDY_REFRESH_SECONDS
 templates.env.globals["tidy_label"] = TIDY_LABEL
+templates.env.globals["services_partial_path"] = SERVICES_PARTIAL_PATH
+templates.env.globals["maintenance_path"] = (
+    f"{SETTINGS_PATH}?group={SettingsGroup.MAINTENANCE.value}"
+)
 templates.env.globals["library_kinds"] = LIBRARY_KINDS
 templates.env.globals["library_sort_labels"] = LIBRARY_SORT_LABELS
 templates.env.filters["runtime"] = fmt.runtime_text

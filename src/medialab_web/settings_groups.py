@@ -16,6 +16,7 @@ class SettingsGroup(StrEnum):
     DOWNLOADS = "downloads"
     FOLLOWING = "following"
     SYSTEM = "system"
+    MAINTENANCE = "maintenance"
 
 
 SETTINGS_GROUP_LABELS = {
@@ -24,6 +25,7 @@ SETTINGS_GROUP_LABELS = {
     SettingsGroup.DOWNLOADS: "Downloads",
     SettingsGroup.FOLLOWING: "Following",
     SettingsGroup.SYSTEM: "System",
+    SettingsGroup.MAINTENANCE: "Maintenance",
 }
 SETTING_SOURCE_LABELS = {
     SettingSource.DEFAULT: "default",
@@ -31,6 +33,8 @@ SETTING_SOURCE_LABELS = {
     SettingSource.OVERRIDE: "changed here",
 }
 DEFAULT_SETTINGS_GROUP = SettingsGroup.APPEARANCE
+# These have no settings of the gateway.
+GROUPS_WITHOUT_ROWS = frozenset({SettingsGroup.APPEARANCE, SettingsGroup.MAINTENANCE})
 
 _NAMES: dict[SettingsGroup, dict[str, str]] = {
     SettingsGroup.DISCORD: {

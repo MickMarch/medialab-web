@@ -8,6 +8,8 @@ from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
     APPEARANCE_COOKIE_SECONDS,
     APPEARANCE_PATH,
+    CREDENTIAL_TITLES,
+    SERVICES_PARTIAL_PATH,
     SETTINGS_PATH,
     START_PAGE_COOKIE,
     THEME_COOKIE,
@@ -20,6 +22,7 @@ from medialab_web.deps import get_client
 from medialab_web.rendering import failure_dialog, render
 from medialab_web.settings_groups import (
     DEFAULT_SETTINGS_GROUP,
+    GROUPS_WITHOUT_ROWS,
     SettingsGroup,
     group_rows,
     setting_name,
@@ -42,9 +45,15 @@ async def settings_page(
     """One group at a time; an unknown one shows the first."""
     shown = SettingsGroup(group) if group in SettingsGroup else DEFAULT_SETTINGS_GROUP
     rows = None
-    if shown is not SettingsGroup.APPEARANCE and (suite := await client.get_settings()):
+    if shown not in GROUPS_WITHOUT_ROWS and (suite := await client.get_settings()):
         rows = group_rows(suite.services, shown)
     return render(request, "settings.html", {"group": shown, "rows": rows})
+
+
+@router.get(SERVICES_PARTIAL_PATH, response_class=HTMLResponse)
+async def services(request: Request, client: OrchestratorClient = _CLIENT) -> HTMLResponse:
+    context = {"health": await client.health(), "credential_titles": CREDENTIAL_TITLES}
+    return render(request, "partials/services.html", context)
 
 
 @router.post(APPEARANCE_PATH)
