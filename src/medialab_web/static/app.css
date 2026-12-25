@@ -377,7 +377,7 @@ button.switch[aria-checked="true"] { background: var(--selected); border-color: 
   header.top { padding: 0 .5rem; }
   .brand { padding: .6rem .5rem; }
   header.top:has(nav) .brand { display: none; }
-  header.top nav { flex-wrap: nowrap; gap: 0; overflow-x: auto; }
+  header.top nav { flex: 1; min-width: 0; flex-wrap: nowrap; gap: 0; overflow-x: auto; }
   header.top nav a { padding: .75rem .38rem; font-size: .88rem; white-space: nowrap; }
   header.top nav .nav-search { margin-left: auto; padding: .5rem .6rem; }
 }
