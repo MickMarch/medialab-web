@@ -291,6 +291,7 @@ main > h1 { margin-bottom: 1rem; }
 .title-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
 /* The watchlist buttons join the same row as the others. */
 .title-actions .watchlist-actions { display: contents; }
+.owned-note { flex: 1 0 100%; color: var(--muted); }
 .title-actions button { flex: 1 1 40%; min-height: var(--control-height); }
 .title-actions > button.primary, .title-actions .follow-picker { flex: 1 0 100%; }
 .title-actions .follow-picker button { flex: 0 0 auto; }

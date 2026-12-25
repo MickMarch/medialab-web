@@ -26,6 +26,8 @@ from medialab_contracts import (
 from medialab_web import format as fmt
 from medialab_web.constants import (
     ACTION_FAILED_TITLE,
+    ALREADY_IN_LIBRARY_NOTE,
+    ANOTHER_VERSION_LABEL,
     APP_ICON,
     APPEARANCE_PATH,
     AUTO_LABEL,
@@ -59,6 +61,7 @@ from medialab_web.constants import (
     DISMISS_SELECTED_ID,
     DISMISS_SELECTED_LABEL,
     DOWNLOAD_LABEL,
+    DOWNLOAD_MORE_LABEL,
     DOWNLOAD_SLOT_CLASS,
     DOWNLOADS_PATH,
     EPISODE_BY_EPISODE_LABEL,
@@ -240,6 +243,9 @@ templates.env.globals["select_label"] = SELECT_LABEL
 templates.env.globals["delete_selected_label"] = DELETE_SELECTED_LABEL
 templates.env.globals["jobs_selected_text"] = JOBS_SELECTED_TEXT
 templates.env.globals["in_library_label"] = IN_LIBRARY_LABEL
+templates.env.globals["already_in_library_note"] = ALREADY_IN_LIBRARY_NOTE
+templates.env.globals["another_version_label"] = ANOTHER_VERSION_LABEL
+templates.env.globals["download_more_label"] = DOWNLOAD_MORE_LABEL
 templates.env.globals["watchlist_kind_labels"] = WATCHLIST_KIND_LABELS
 templates.env.globals["auto_label"] = AUTO_LABEL
 templates.env.globals["never_text"] = NEVER_TEXT

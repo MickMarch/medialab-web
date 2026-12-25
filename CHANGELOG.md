@@ -17,6 +17,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   magnifying glass at the end of the menu. A start page chosen before is
   forgotten once, since saving any look stored the old one
   (MickMarch/medialab#241).
+- A movie in the library offers only "Another version...", and a show "Download
+  more...", so neither is downloaded again by mistake (MickMarch/medialab#241).
 - What to search for (all titles, movies, shows or people) is one choice inside
   the search bar (MickMarch/medialab#241).
 
