@@ -351,11 +351,12 @@ async def test_what_is_in_cinemas_comes_first(logged_in, mock_client):
         ),
         ({}, "No season announced"),
         ({"media_type": MediaType.MOVIE}, "No release date announced"),
+        ({"is_read": False}, "Dates not read yet"),
     ],
 )
 def test_a_title_without_a_date_says_what_it_waits_for(known, text):
-    title = {"tmdb_id": 9, "media_type": MediaType.SHOW, "title": "Severance"} | known
-    assert releases.awaited(UndatedTitle(**title)) == text
+    title = {"tmdb_id": 9, "media_type": MediaType.SHOW, "title": "Severance", "is_read": True}
+    assert releases.awaited(UndatedTitle(**(title | known))) == text
 
 
 async def test_cancelled_and_ended_shows_have_their_own_section(logged_in, mock_client):

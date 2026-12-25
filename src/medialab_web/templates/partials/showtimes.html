@@ -1,2 +1,2 @@
 {#- A search in a new tab for ``showtimes_title``; nothing is sent until it is pressed. -#}
-<a class="button showtimes" href="{{ showtimes_title | showtimes_url }}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">{{ showtimes_label }}</a>
+<a class="button showtimes" href="{{ showtimes_title | showtimes_url }}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="{{ showtimes_label }}: {{ showtimes_title }}">{{ showtimes_label }}</a>
