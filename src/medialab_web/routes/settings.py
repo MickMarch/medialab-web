@@ -8,7 +8,6 @@ from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
     APPEARANCE_COOKIE_SECONDS,
     APPEARANCE_PATH,
-    DEFAULT_START_PAGE,
     SETTINGS_PATH,
     START_PAGE_COOKIE,
     THEME_COOKIE,
@@ -18,7 +17,7 @@ from medialab_web.constants import (
     ThemeMode,
 )
 from medialab_web.deps import get_client
-from medialab_web.rendering import failure_dialog, remembered, render
+from medialab_web.rendering import failure_dialog, render
 from medialab_web.settings_groups import (
     DEFAULT_SETTINGS_GROUP,
     SettingsGroup,
@@ -50,7 +49,6 @@ async def settings_page(
 
 @router.post(APPEARANCE_PATH)
 async def save_appearance(
-    request: Request,
     theme: Theme = _THEME_FORM,
     mode: ThemeMode = _MODE_FORM,
     start: StartPage | None = _START_FORM,
@@ -58,9 +56,7 @@ async def save_appearance(
     """Kept in this browser's cookies, so each person has their own look."""
     response = RedirectResponse(SETTINGS_PATH, status_code=status.HTTP_303_SEE_OTHER)
     choices = {THEME_COOKIE: theme.value, THEME_MODE_COOKIE: mode.value}
-    # The form sends every field, so one left alone is not a choice: a new default
-    # should still reach this browser.
-    if start is not None and start != remembered(request, START_PAGE_COOKIE, DEFAULT_START_PAGE):
+    if start is not None:  # the page leaves it out unless it was changed
         choices[START_PAGE_COOKIE] = start.value
     for name, value in choices.items():
         response.set_cookie(

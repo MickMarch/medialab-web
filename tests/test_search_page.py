@@ -154,7 +154,7 @@ async def test_no_movies_points_to_both_kinds(logged_in, mock_client):
     mock_client.search_tmdb = AsyncMock(return_value=_tmdb())
     params = {"query": "zzz", "mode": SearchMode.MOVIES.value}
     text = (await logged_in.get("/partials/search", params=params)).text
-    assert "No movies for" in text and "or All for both kinds" in text
+    assert "No movies for" in text and "or All titles for both kinds" in text
 
 
 async def test_tmdb_no_results(logged_in, mock_client):

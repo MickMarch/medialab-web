@@ -36,9 +36,18 @@ async def test_an_unknown_choice_opens_discover(logged_in):
 
 
 async def test_saving_only_the_look_chooses_no_start_page(logged_in):
-    form = {"theme": "slate", "mode": "system", "start": "discover"}
+    form = {"theme": "slate", "mode": "system"}
     saved = await logged_in.post("/settings/appearance", data=form)
     assert START_PAGE_COOKIE not in saved.cookies
+    text = (await logged_in.get("/settings")).text
+    assert 'if (changed !== form.elements.start) { body.delete("start"); }' in text
+
+
+async def test_the_default_can_be_chosen_again(logged_in):
+    form = {"theme": "slate", "mode": "system"}
+    for page in ("library", "discover"):
+        saved = await logged_in.post("/settings/appearance", data={**form, "start": page})
+        assert saved.cookies[START_PAGE_COOKIE] == page
 
 
 async def test_signed_out_goes_to_login(client):

@@ -195,6 +195,7 @@ async def test_a_show_in_the_library_offers_more_of_it(logged_in):
     params = _detail_params(**show, in_library=True)
     text = (await logged_in.get("/partials/discover/detail", params=params)).text
     assert IN_LIBRARY_LABEL in text and DOWNLOAD_MORE_LABEL in text
+    assert "/partials/search/scope" not in text and 'href="/shows/1396"' in text
     params = _detail_params(**show, in_library=False)
     text = (await logged_in.get("/partials/discover/detail", params=params)).text
     assert DOWNLOAD_MORE_LABEL not in text

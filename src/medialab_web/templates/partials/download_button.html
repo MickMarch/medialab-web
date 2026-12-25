@@ -1,11 +1,16 @@
 {#- Download and Choose for a movie; for a show, the season step, which has
     both. A movie in the library offers only the list, so nobody fetches it
     again by mistake. ``query`` is the typed search text when there is one; the title
-    stands in otherwise. -#}
+    stands in otherwise. A show in the library leads to its episodes, which
+    say one by one what is there. -#}
 {%- set dl = {"tmdb_id": item.tmdb_id, "title": item.title, "year": item.year or "", "query": query if query else item.title} -%}
 {% if item.media_type.value == "show" %}
-<button{% if not item.in_library %} class="primary"{% endif %} hx-get="/partials/search/scope" hx-vals='{{ dl | tojson }}'
-        hx-target="next .{{ download_slot_class }}" hx-swap="innerHTML" hx-indicator="#busy">{{ download_more_label if item.in_library else download_label }}</button>
+{%- if item.in_library %}
+<a class="button" href="{{ item | browse_url }}">{{ download_more_label }}</a>
+{%- else %}
+<button class="primary" hx-get="/partials/search/scope" hx-vals='{{ dl | tojson }}'
+        hx-target="next .{{ download_slot_class }}" hx-swap="innerHTML" hx-indicator="#busy">{{ download_label }}</button>
+{% endif %}
 {% elif item.in_library %}
 <span class="owned-note">{{ already_in_library_note }}</span>
 <button hx-get="/partials/search/torrents" hx-vals='{{ dict(dl, media_type="movie") | tojson }}' hx-target="next .{{ download_slot_class }}" hx-swap="innerHTML"
