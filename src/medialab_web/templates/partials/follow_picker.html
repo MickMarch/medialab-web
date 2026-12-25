@@ -1,4 +1,4 @@
-{#- The follow picker: start point, season and episode for a ``from`` start,
+{#- The follow picker: level, start point, season and episode for a ``from`` start,
     and resolution. Expects ``item`` (CardItem), ``seasons`` (number and
     episodes per season, specials excluded), and optionally
     ``episode_groups`` with ``auto_group_id`` for the numbering choice. The form
@@ -8,8 +8,9 @@
 <form class="follow-picker" hx-put="{{ follow_partial_path }}" hx-target="{{ target }}" hx-swap="innerHTML" hx-indicator="#busy">
   {% for name, value in (item | card_vals).items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">
   {% endfor %}
-  <fieldset>
-    <legend>{{ follow_label }}: {{ item.title }}</legend>
+  {% include "partials/level_fields.html" %}
+  <fieldset class="download-options">
+    <legend>Which episodes</legend>
     {% for mode in follow_start_modes %}
     <label class="radio"><input type="radio" name="mode" value="{{ mode.value }}"{% if loop.first %} checked{% endif %}> {{ follow_start_labels[mode] }}</label>
     {% if mode == start_mode_from %}
@@ -30,7 +31,7 @@
     {% endif %}
     {% endfor %}
   </fieldset>
-  <label>Resolution
+  <label class="download-options">Resolution
     <select name="resolution">
       {% for r in follow_resolutions %}<option value="{{ r }}"{% if r == default_resolution %} selected{% endif %}>{{ r }}</option>
       {% endfor %}
@@ -38,7 +39,7 @@
   </label>
   {% if episode_groups %}
   {%- set auto_group = episode_groups | selectattr("id", "equalto", auto_group_id) | first -%}
-  <label>Numbering
+  <label class="download-options">Numbering
     <select name="numbering">
       <option value="{{ numbering_auto }}" selected>Auto ({{ auto_group.name if auto_group else "TMDB" }})</option>
       <option value="{{ numbering_tmdb }}">TMDB</option>
@@ -47,7 +48,7 @@
     </select>
   </label>
   {% endif %}
-  <label class="checkbox"><input type="checkbox" name="prefer_multi_audio" value="true"> Prefer dual audio</label>
+  <label class="checkbox download-options"><input type="checkbox" name="prefer_multi_audio" value="true"> Prefer dual audio</label>
   <div class="picker-actions">
     <button type="submit" class="primary">{{ follow_label }}</button>
     <button type="button" class="link" hx-get="{{ follow_button_partial_path }}" hx-vals='{{ item | card_vals | tojson }}'

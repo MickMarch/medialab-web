@@ -145,7 +145,7 @@ async def test_the_plan_lists_the_files_and_asks(logged_in, gateway):
     assert response.headers["hx-retarget"] == "#dialog-slot"
     assert "Delete Barry?" in response.text and "cannot be undone" in response.text
     assert "&lt;b&gt;" in response.text and "<b>" not in response.text
-    assert "stop auto-download" in response.text
+    assert "stop following" in response.text
     gateway.delete_from_library.assert_not_awaited()
 
 

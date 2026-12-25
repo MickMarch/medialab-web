@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Watchlist - {% endblock %}
+{% block title %}Following - {% endblock %}
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
 <section class="toolbar">
-  <div class="toggle tabs" role="tablist" aria-label="Watchlist">
+  {% include "partials/following_tabs.html" %}
+  <div class="toggle tabs" role="tablist" aria-label="Kind">
     {% for kind, label in kinds %}
-    <a role="tab" href="{{ watchlist_path }}{% if kind %}?media_type={{ kind.value }}{% endif %}" class="{{ 'active' if kind == media_type else '' }}"{% if kind == media_type %} aria-selected="true" aria-current="page"{% endif %}>{{ label }}</a>
+    <a role="tab" href="{{ following_path }}?tab={{ tab.value }}{% if kind %}&amp;media_type={{ kind.value }}{% endif %}" class="{{ 'active' if kind == media_type else '' }}"{% if kind == media_type %} aria-selected="true" aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </div>
   <span id="busy" class="htmx-indicator muted">Working...</span>
@@ -13,14 +14,14 @@
 {% include "partials/searching.html" %}
 <section id="stage" class="{{ download_slot_class }}"></section>
 {% if items is none %}
-<p class="error">Could not load the watchlist from the gateway.</p>
+<p class="error">Could not load what you follow from the gateway.</p>
 {% elif not items %}
-<p class="muted">Nothing here yet. Press {{ follow_label }} on a title from <a href="{{ discover_path }}">Discover</a> or Search, and it is downloaded by itself.</p>
+<p class="muted">Nothing here yet. Press {{ follow_label }} on a title from <a href="{{ discover_path }}">Discover</a> or Search, and it shows here.</p>
 {% else %}
-{% if paused_movies %}
+{% if updates_only_movies %}
 <section class="card start-all">
-  <p>{{ paused_movies }} movie{{ " is" if paused_movies == 1 else "s are" }} paused. Nothing is downloaded until you start {{ "it" if paused_movies == 1 else "them" }}.</p>
-  <button class="primary" hx-post="{{ start_all_path }}" hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ start_all_label }}</button>
+  <p>{{ updates_only_movies }} movie{{ " has" if updates_only_movies == 1 else "s have" }} updates only.</p>
+  <button hx-post="{{ start_all_path }}" hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ start_all_label }}</button>
 </section>
 {% endif %}
 <div class="follows">

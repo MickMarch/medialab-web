@@ -2,6 +2,7 @@
 a credit or title opens the same detail card, so every page is a download
 entry point."""
 
+from asyncio import gather
 from collections import defaultdict
 from math import ceil
 
@@ -15,7 +16,6 @@ from medialab_contracts import (
     CrewMember,
     MediaType,
     PersonCredit,
-    TitleDetail,
 )
 
 from medialab_web.auth import require_session
@@ -35,6 +35,7 @@ from medialab_web.constants import (
     TITLE_PATH,
 )
 from medialab_web.deps import get_client
+from medialab_web.releases import buttons_for
 from medialab_web.rendering import render
 from medialab_web.routes.search import search_timeout_seconds
 from medialab_web.schemas.discover import CardItem
@@ -53,26 +54,6 @@ KIND_LABELS = {
     CreditKind.SHOW: SHOW_KIND_LABEL,
 }
 SORT_LABELS = {CreditSort.POPULAR: POPULAR_SORT_LABEL, CreditSort.NEWEST: NEWEST_SORT_LABEL}
-
-
-def title_card(title: TitleDetail) -> CardItem:
-    """The title as the card fields the download and watchlist partials expect."""
-    return CardItem.model_validate(
-        title.model_dump(
-            include={
-                "tmdb_id",
-                "media_type",
-                "title",
-                "year",
-                "overview",
-                "vote_average",
-                "poster_path",
-                "on_watchlist",
-                "watchlist_kind",
-                "in_library",
-            }
-        )
-    )
 
 
 def credit_card(credit: PersonCredit) -> CardItem:
@@ -101,13 +82,18 @@ async def title_page(
     title = await client.title_detail(media_type, tmdb_id)
     context: dict[str, object] = {"title": title}
     if title is not None:
+        item = CardItem.from_title(title)
+        buttons, search_timeout = await gather(
+            buttons_for(client, item), search_timeout_seconds(client)
+        )
         context |= {
-            "item": title_card(title),
+            "item": item,
+            "buttons": buttons,
             "query": title.title,
             "cast_strip": title.cast[:CAST_ROW_MAX],
             "key_crew": crew_by_job(title.key_crew),
             "departments": crew_by_department(title.crew),
-            "search_timeout": await search_timeout_seconds(client),
+            "search_timeout": search_timeout,
         }
     return render(request, "title.html", context)
 

@@ -2,6 +2,7 @@
 per panel; every fragment carries the card's fields forward as hx-vals, so
 the server keeps no state."""
 
+from asyncio import gather
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -13,6 +14,7 @@ from medialab_web.auth import require_session
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import DISCOVER_PATH, FIRST_PAGE, KIDS_SHOWS_GENRE
 from medialab_web.deps import get_client
+from medialab_web.releases import buttons_for
 from medialab_web.rendering import render
 from medialab_web.routes.search import search_timeout_seconds
 from medialab_web.schemas.discover import CardItem
@@ -64,7 +66,10 @@ def _not_listed(genres: list[Genre], offered: list[DiscoverList]) -> list[Genre]
 def _items_context(
     response: DiscoverResponse | None, media_type: MediaType, genre: int | DiscoverList
 ) -> dict[str, object]:
-    return {"discover": response, "media_type": media_type, "genre": genre}
+    cards = (
+        [CardItem.model_validate(item.model_dump()) for item in response.items] if response else []
+    )
+    return {"discover": response, "cards": cards, "media_type": media_type, "genre": genre}
 
 
 @router.get(DISCOVER_PATH, response_class=HTMLResponse)
@@ -116,12 +121,17 @@ async def discover_items(
 async def detail(
     request: Request, detail: DetailQuery, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
+    item = detail.card()
+    buttons, search_timeout = await gather(
+        buttons_for(client, item), search_timeout_seconds(client)
+    )
     return render(
         request,
         "partials/discover_detail.html",
         {
-            "item": detail.card(),
+            "item": item,
+            "buttons": buttons,
             "query": detail.query,
-            "search_timeout": await search_timeout_seconds(client),
+            "search_timeout": search_timeout,
         },
     )

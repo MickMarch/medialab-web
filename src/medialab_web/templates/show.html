@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/level.html" import level_badge %}
 {% block title %}{{ show.title if show else "Show" }} - {% endblock %}
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
@@ -17,7 +18,7 @@
     <p class="muted">
       {% if show.status %}<span class="badge">{{ show.status }}</span>{% endif %}
       {% if show.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
-      {% if show.watchlist_kind %}<span class="badge {{ show.watchlist_kind.value }}">{{ watchlist_kind_labels[show.watchlist_kind] }}</span>{% endif %}
+      {% if item.followed_level %}{{ level_badge(item.followed_level) }}{% endif %}
     </p>
     {% if show.overview %}<p class="overview full">{{ show.overview }}</p>{% endif %}
     <p class="show-actions">
@@ -26,7 +27,7 @@
       <span class="muted">whole series</span>
       <span id="busy" class="htmx-indicator muted">Working...</span>
     </p>
-    <div class="{{ watchlist_actions_class }}">{% include "partials/watchlist_actions.html" %}</div>
+    <div class="{{ watchlist_actions_class }}" id="{{ item | follow_actions_id }}">{% include "partials/watchlist_actions.html" %}</div>
   </div>
 </section>
 {% include "partials/searching.html" %}

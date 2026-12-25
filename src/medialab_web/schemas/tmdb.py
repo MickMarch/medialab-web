@@ -13,6 +13,7 @@ class TmdbSearchResult(BaseModel):
     poster_path: str | None
     on_watchlist: bool = False
     watchlist_kind: str | None = None
+    follow_level: str | None = None
     in_library: bool = False
 
 

@@ -1,0 +1,6 @@
+{#- The two tabs of the Following page. Expects ``tab`` and ``tabs``. -#}
+<div class="toggle tabs" role="tablist" aria-label="{{ following_label }}">
+  {% for value, label in tabs.items() %}
+  <a role="tab" href="{{ following_path }}?tab={{ value.value }}" class="{{ "active" if value == tab else "" }}"{% if value == tab %} aria-selected="true" aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</div>

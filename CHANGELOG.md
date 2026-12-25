@@ -6,6 +6,25 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Upcoming: the release dates ahead of everything followed, on the Following
+  page (MickMarch/medialab#242).
+- A movie in cinemas has a Showtimes link and says when it is out at home; one
+  not in cinemas yet says when it is (MickMarch/medialab#242).
+- When nothing is found for a movie, it can be followed from there and is
+  downloaded once a release appears. The download step of a show offers its new
+  episodes (MickMarch/medialab#242).
+
+### Changed
+
+- Auto-download is now Follow, with two levels: Download automatically, or
+  Updates only, which replaces Pause. The Watchlist page is now Following
+  (MickMarch/medialab#242).
+- Download is now "1-tap Download" and Choose is "Download...". A movie shows
+  only the buttons that fit it: no Follow once it is out at home, no download
+  before it is in cinemas (MickMarch/medialab#242).
+
 ## [0.38.0] - 2026-12-25
 
 ### Added

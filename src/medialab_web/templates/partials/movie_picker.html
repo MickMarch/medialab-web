@@ -7,13 +7,14 @@
   {% for name, value in (item | card_vals).items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">
   {% endfor %}<input type="hidden" name="view" value="{{ view }}">
   {% if item.in_library %}<p class="notice-muted">This movie is in your library already. It is downloaded again only if that copy is a cinema recording.</p>{% endif %}
-  <fieldset>
-    <legend>{{ follow_label }}: {{ item.title }}</legend>
+  {% if inline %}{% include "partials/level_fields.html" %}{% endif %}
+  <fieldset class="download-options">
+    <legend>{% if inline %}Which version{% else %}{{ options_label }}: {{ item.title }}{% endif %}</legend>
     {% for quality, label in movie_quality_labels.items() %}
     <label class="radio"><input type="radio" name="quality" value="{{ quality.value }}"{% if quality == options.quality %} checked{% endif %}> <span>{{ label }} <span class="muted">{{ movie_quality_hints[quality] }}</span></span></label>
     {% endfor %}
   </fieldset>
-  <label>Resolution
+  <label class="download-options">Resolution
     <select name="resolution">
       {% for r in follow_resolutions %}<option value="{{ r }}"{% if r == options.resolution %} selected{% endif %}>{{ r }}</option>
       {% endfor %}

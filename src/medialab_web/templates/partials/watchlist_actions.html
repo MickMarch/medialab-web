@@ -1,12 +1,21 @@
-{#- Start or stop the automatic download. Expects ``item`` (CardItem);
-    ``picker_seasons`` (the show page) renders the picker in place instead of
-    fetching it. Callers wrap this in an element with the
-    watchlist_actions_class; every button re-renders that element. -#}
+{#- Follow a title, or change how. Expects ``item`` (CardItem); ``buttons``
+    (MovieButtons) leaves Follow out for a movie that is out; ``picker_seasons``
+    (the show page) renders the picker in place instead of fetching it. Callers
+    wrap this in an element with the watchlist_actions_class; every button
+    re-renders that element. -#}
+{% from "partials/level.html" import level_choice, level_icon %}
 {%- set target = "closest ." ~ watchlist_actions_class -%}
+{%- set is_movie = item.media_type.value == "movie" -%}
 {% if item.following %}
-<span class="badge following">{{ auto_label }}</span>
-<button class="danger-outline" hx-delete="{{ watchlist_partial_path }}" hx-vals='{{ item | card_vals | tojson }}'
-        hx-target="{{ target }}" hx-swap="innerHTML">{{ unfollow_label }}</button>
+<details class="follow-inline">
+  <summary class="button">{{ level_icon(item.followed_level) }}{{ following_label }}</summary>
+  <div class="follow-picker">
+    {{ level_choice(item, view_inline, target, "innerHTML") }}
+    <button class="danger-outline" hx-delete="{{ watchlist_partial_path }}" hx-vals='{{ item | card_vals | tojson }}'
+            hx-target="{{ target }}" hx-swap="innerHTML">{{ unfollow_label }}</button>
+  </div>
+</details>
+{% elif is_movie and (item.in_library or (buttons is defined and not buttons.follow)) %}
 {% elif picker_seasons is defined and picker_seasons %}
 <details class="follow-inline">
   <summary class="button">{{ follow_label }}</summary>

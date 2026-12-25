@@ -14,7 +14,7 @@ class SettingsGroup(StrEnum):
     APPEARANCE = "appearance"
     DISCORD = "discord"
     DOWNLOADS = "downloads"
-    AUTO_DOWNLOAD = "auto-download"
+    FOLLOWING = "following"
     SYSTEM = "system"
 
 
@@ -22,7 +22,7 @@ SETTINGS_GROUP_LABELS = {
     SettingsGroup.APPEARANCE: "Appearance",
     SettingsGroup.DISCORD: "Discord",
     SettingsGroup.DOWNLOADS: "Downloads",
-    SettingsGroup.AUTO_DOWNLOAD: "Auto-download",
+    SettingsGroup.FOLLOWING: "Following",
     SettingsGroup.SYSTEM: "System",
 }
 SETTING_SOURCE_LABELS = {
@@ -46,7 +46,7 @@ _NAMES: dict[SettingsGroup, dict[str, str]] = {
         "minimum_seeders": "Fewest seeders",
         "search_timeout_seconds": "Longest search (seconds)",
     },
-    SettingsGroup.AUTO_DOWNLOAD: {
+    SettingsGroup.FOLLOWING: {
         "follow_delay_hours": "Wait after an episode airs (hours)",
         "follow_minimum_seeders": "Fewest seeders",
         "follow_poll_interval_seconds": "Time between checks (seconds)",

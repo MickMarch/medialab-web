@@ -177,7 +177,7 @@ async def test_pages_that_keep_a_stage_mark_it_as_the_slot(logged_in, mock_clien
     mock_client.browse_show = AsyncMock(return_value=_show())
     mock_client.search_torrents = _empty_torrents()
     mock_client.list_watchlist = AsyncMock(return_value=None)
-    for path in ("/jobs", SHOW_PATH, "/watchlist"):
+    for path in ("/jobs", SHOW_PATH, "/following?tab=all"):
         text = (await logged_in.get(path)).text
         assert f'id="stage" class="{DOWNLOAD_SLOT_CLASS}"' in text, path
 

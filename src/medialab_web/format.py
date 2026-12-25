@@ -8,6 +8,7 @@ from markupsafe import Markup, escape
 from medialab_contracts import (
     DiscoverItem,
     Episode,
+    FollowLevel,
     FollowStart,
     FollowStartMode,
     LibraryFile,
@@ -25,6 +26,8 @@ from medialab_web.constants import (
     DATETIME_FORMAT,
     ETA_UNDER_A_MINUTE_TEXT,
     ETA_UNKNOWN_TEXT,
+    FOLLOW_ACTIONS_ID_PREFIX,
+    FOLLOW_LEVEL_LABELS,
     FROM_BEGINNING_TEXT,
     JOB_ROW_ID_PREFIX,
     JOBS_PATH,
@@ -34,7 +37,6 @@ from medialab_web.constants import (
     NEVER_TEXT,
     NEW_EPISODES_TEXT,
     NOT_CHECKED_TEXT,
-    PAUSED_LABEL,
     PEOPLE_PATH,
     RELEASE_CODE_SEPARATOR,
     RELEASE_NAME_SEPARATORS,
@@ -79,7 +81,7 @@ def job_title(job: JobView) -> str:
 def movie_status(movie: MovieFollowState) -> str:
     """Where a movie stands, with the date it waits for when TMDB has one."""
     if movie.paused and movie.stage in (MovieStage.WAITING, MovieStage.SEARCHING):
-        return PAUSED_LABEL
+        return FOLLOW_LEVEL_LABELS[FollowLevel.UPDATES]
     if movie.stage is not MovieStage.WAITING:
         return MOVIE_STAGE_TEXT[movie.stage]
     if movie.last_checked_at is None:
@@ -242,6 +244,12 @@ def title_url(item: _Titled) -> str:
 
 def person_url(person_id: int) -> str:
     return f"{PEOPLE_PATH}/{person_id}"
+
+
+def follow_actions_id(item: _Titled) -> str:
+    """The element with a title's Follow buttons, wherever it is on the page."""
+    media_type, tmdb_id = title_url(item).split("/")[-2:]
+    return f"{FOLLOW_ACTIONS_ID_PREFIX}{media_type}-{tmdb_id}"
 
 
 def runtime_text(minutes: int | None) -> str:

@@ -1,5 +1,5 @@
-{#- Download and Choose for a movie; for a show, the season step, which has
-    both. A movie in the library offers only the list, so nobody fetches it
+{#- The two download buttons of a movie, as far as ``buttons`` (MovieButtons)
+    has them, its dates and showtimes; for a show, the season step. A movie in the library offers only the list, so nobody fetches it
     again by mistake. ``query`` is the typed search text when there is one; the title
     stands in otherwise. A show in the library leads to its episodes, which
     say one by one what is there. -#}
@@ -9,14 +9,16 @@
 <a class="button" href="{{ item | browse_url }}">{{ download_more_label }}</a>
 {%- else %}
 <button class="primary" hx-get="/partials/search/scope" hx-vals='{{ dl | tojson }}'
-        hx-target="next .{{ download_slot_class }}" hx-swap="innerHTML" hx-indicator="#busy">{{ download_label }}</button>
+        hx-target="next .{{ download_slot_class }}" hx-swap="innerHTML" hx-indicator="#busy">{{ choose_label }}</button>
 {% endif %}
 {% elif item.in_library %}
 <span class="owned-note">{{ already_in_library_note }}</span>
 <button hx-get="/partials/search/torrents" hx-vals='{{ dict(dl, media_type="movie") | tojson }}' hx-target="next .{{ download_slot_class }}" hx-swap="innerHTML"
         hx-indicator="next .{{ searching_class }}">{{ another_version_label }}</button>
 {% else %}
-{% with find = dict(dl, media_type="movie"), slot = "next ." ~ download_slot_class, slot_swap = "innerHTML", bar = "next ." ~ searching_class %}
-{% include "partials/download_pair.html" %}
+{% with find = dict(dl, media_type="movie"), slot = "next ." ~ download_slot_class, slot_swap = "innerHTML", bar = "next ." ~ searching_class, one_tap = buttons.one_tap %}
+{% if buttons.choose %}{% include "partials/download_pair.html" %}{% endif %}
 {% endwith %}
+{% if buttons.showtimes %}{% with showtimes_title = item.title %}{% include "partials/showtimes.html" %}{% endwith %}{% endif %}
+{% if buttons.dates %}<span class="owned-note">{{ buttons.dates }}</span>{% endif %}
 {% endif %}

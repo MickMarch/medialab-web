@@ -2,10 +2,10 @@
 {% if discover is none %}
 <p class="notice-muted">TMDB is not reachable right now, so there is nothing to discover. Try again in a minute.</p>
 {% else %}
-{% for item in discover.items %}
+{% for item in cards %}
 {{ title_row(item) }}
 {% endfor %}
-{% if not discover.items %}<p class="muted">Nothing here for that choice.</p>{% endif %}
+{% if not cards %}<p class="muted">Nothing here for that choice.</p>{% endif %}
 {% if discover.page < discover.total_pages %}
 {%- set next_page = {"media_type": media_type.value, "genre": genre, "page": discover.page + 1} -%}
 <button class="more" hx-get="/partials/discover" hx-vals='{{ next_page | tojson }}'

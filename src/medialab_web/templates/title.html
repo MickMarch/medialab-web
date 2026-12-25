@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/person_chip.html" import person_chip %}
+{% from "partials/level.html" import level_badge %}
 {% block title %}{{ title.title if title else "Title" }} - {% endblock %}
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
@@ -20,14 +21,14 @@
       <h1>{{ title.title }}</h1>
       <p class="muted">{{ facts | join(" \u00b7 ") }}</p>
       {% if title.genres %}<p class="muted">{{ title.genres | join(", ") }}</p>{% endif %}
-      {% if title.in_library or title.watchlist_kind %}<p>
+      {% if title.in_library or item.followed_level %}<p>
         {% if title.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
-        {% if title.watchlist_kind %}<span class="badge {{ title.watchlist_kind.value }}">{{ watchlist_kind_labels[title.watchlist_kind] }}</span>{% endif %}
+        {% if item.followed_level %}{{ level_badge(item.followed_level) }}{% endif %}
       </p>{% endif %}
     </div>
     <div class="title-actions">
       {% include "partials/download_button.html" %}
-      <div class="{{ watchlist_actions_class }}">{% include "partials/watchlist_actions.html" %}</div>
+      <div class="{{ watchlist_actions_class }}" id="{{ item | follow_actions_id }}">{% include "partials/watchlist_actions.html" %}</div>
       {% with trailer_vals = {"media_type": item.media_type.value, "tmdb_id": item.tmdb_id} %}
       {% include "partials/trailer_button.html" %}
       {% endwith %}

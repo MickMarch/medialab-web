@@ -10,6 +10,7 @@ from medialab_contracts import (
     DEFAULT_FOLLOW_RESOLUTION,
     PICK_RESOLUTIONS,
     DiscoverList,
+    FollowLevel,
     FollowStartMode,
     LeftoverKind,
     MediaType,
@@ -18,8 +19,8 @@ from medialab_contracts import (
     NoticeDetail,
     NoticeState,
     NoticeWarning,
+    ReleaseKind,
     TidyState,
-    WatchlistKind,
 )
 
 SESSION_COOKIE_NAME = "medialab_session"
@@ -44,19 +45,27 @@ SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR
 ETA_UNKNOWN_TEXT = "-"
 ETA_UNDER_A_MINUTE_TEXT = "<1m"
 IN_LIBRARY_LABEL = "In Jellyfin"
-AUTO_LABEL = "Auto"
-FOLLOW_LABEL = "Auto-download"
-UNFOLLOW_LABEL = "Stop auto-download"
+FOLLOW_LABEL = "Follow"
+FOLLOWING_LABEL = "Following"
+UNFOLLOW_LABEL = "Stop following"
+FOLLOW_LEVEL_LABELS = {
+    FollowLevel.DOWNLOAD: "Download automatically",
+    FollowLevel.UPDATES: "Updates only",
+}
+FOLLOW_LEVEL_HINTS = {
+    FollowLevel.DOWNLOAD: "as soon as it is out",
+    FollowLevel.UPDATES: "a message about release dates, no download",
+}
+FOLLOW_WHEN_OUT_LABEL = "Follow, and download it when one appears"
+FOLLOW_NEW_EPISODES_LABEL = "New episodes from now on"
+FOLLOWING_TITLE = "Following {title}"
+FOLLOWING_MESSAGES = {
+    MediaType.MOVIE: "It is downloaded by itself when a good release appears.",
+    MediaType.SHOW: "New episodes are downloaded by themselves.",
+}
 OPTIONS_LABEL = "Options"
 SAVE_OPTIONS_LABEL = "Save"
-START_ALL_LABEL = "Start all"
-PAUSE_LABEL = "Pause"
-RESUME_LABEL = "Resume"
-PAUSED_LABEL = "Paused"
-WATCHLIST_KIND_LABELS = {
-    WatchlistKind.SAVED: PAUSED_LABEL,
-    WatchlistKind.FOLLOWING: AUTO_LABEL,
-}
+START_ALL_LABEL = "Download all automatically"
 MOVIE_QUALITY_LABELS = {
     MovieQuality.HOME: "Home release",
     MovieQuality.CAM_FIRST: "Cam until then",
@@ -114,8 +123,10 @@ APP_ICON = "icons/icon.svg"
 TOUCH_ICON = "icons/apple-touch-icon.png"
 BROWSE_LABEL = "Browse episodes"
 DOWNLOAD_LABEL = "Download"
-CHOOSE_LABEL = "Choose"
-"""Opens the list of search results; Download picks by itself."""
+ONE_TAP_LABEL = "1-tap Download"
+"""Picks a release by itself."""
+CHOOSE_LABEL = "Download..."
+"""Opens the list of search results."""
 ANOTHER_VERSION_LABEL = "Another version..."
 DOWNLOAD_MORE_LABEL = "Download more..."
 """The download buttons of a movie and a show that are in the library."""
@@ -180,11 +191,15 @@ DISCOVER_LIST_LABELS = {
     DiscoverList.WINTER: "Winter",
     DiscoverList.KIDS: "Kids",
 }
+FOLLOWING_PATH = "/following"
 WATCHLIST_PATH = "/watchlist"
+"""The name of the page before; it leads to ``FOLLOWING_PATH``."""
 LEGACY_WISHLIST_PATH = "/wishlist"
 WATCHLIST_PARTIAL_PATH = "/partials/watchlist"
 FOLLOW_PARTIAL_PATH = WATCHLIST_PARTIAL_PATH + "/follow"
 FOLLOW_BUTTON_PARTIAL_PATH = FOLLOW_PARTIAL_PATH + "/button"
+FOLLOW_NOW_PARTIAL_PATH = FOLLOW_PARTIAL_PATH + "/now"
+FOLLOW_LEVEL_PARTIAL_PATH = FOLLOW_PARTIAL_PATH + "/level"
 WATCHLIST_SHOW_PARTIAL_PATH = WATCHLIST_PARTIAL_PATH + "/{tmdb_id}"
 START_ALL_PARTIAL_PATH = WATCHLIST_PARTIAL_PATH + "/start-all"
 EPISODES_SLOT_CLASS = "episodes-slot"
@@ -196,6 +211,7 @@ RETRY_SEEDERS_LABEL = "Retry, fewer seeders"
 EPISODE_BY_EPISODE_LABEL = "Episode by episode"
 RETRYING_PACK_LABEL = "Retrying pack"
 WATCHLIST_ACTIONS_CLASS = "watchlist-actions"
+FOLLOW_ACTIONS_ID_PREFIX = "follow-"
 FOLLOW_NOTICE_CLASS = "follow-notice"
 SHOWS_PATH = "/shows"
 SHOW_PATH = SHOWS_PATH + "/{tmdb_id}"
@@ -203,11 +219,34 @@ LIBRARY_PATH = "/library"
 SEARCH_LABEL = "Search"
 NAV_LINKS = (
     (DISCOVER_PATH, "Discover"),
-    (WATCHLIST_PATH, "Watchlist"),
+    (FOLLOWING_PATH, "Following"),
     (LIBRARY_PATH, "Library"),
     (JOBS_PATH, "Jobs"),
     (SETTINGS_PATH, "Settings"),
 )
+SHOWTIMES_LABEL = "Showtimes"
+SHOWTIMES_URL = "https://www.google.com/search?q={query}"
+SHOWTIMES_QUERY = "{title} showtimes near me"
+RELEASE_LOOKUP_TIMEOUT_SECONDS = 4.0
+"""A card does not wait longer for a movie's dates; it then shows every button."""
+UPCOMING_SOON_DAYS = 7
+UPCOMING_SOON_LABEL = f"Next {UPCOMING_SOON_DAYS} days"
+UPCOMING_LATER_LABEL = "Later"
+UPCOMING_UNDATED_LABEL = "No date yet"
+RELEASE_KIND_TEXT = {
+    ReleaseKind.CINEMA: "In cinemas",
+    ReleaseKind.HOME: "Out at home",
+    ReleaseKind.EPISODE: "",
+    ReleaseKind.SEASON_START: "Starts",
+}
+
+
+class FollowingTab(StrEnum):
+    UPCOMING = "upcoming"
+    ALL = "all"
+
+
+FOLLOWING_TAB_LABELS = {FollowingTab.UPCOMING: "Upcoming", FollowingTab.ALL: "All titles"}
 TRAILERS_PARTIAL_PATH = "/partials/trailers"
 TRAILER_PLAY_PATH = TRAILERS_PARTIAL_PATH + "/play"
 TRAILER_SLOT_CLASS = "trailer-slot"
@@ -233,12 +272,12 @@ LOWER_RESOLUTION_TITLE = "No {resolution} found"
 NOTHING_FOUND_TITLE = "Nothing found"
 NOTHING_FOUND_MESSAGE = "No release was good enough to pick by itself."
 NOT_OUT_YET_TITLE = "Not out at home yet"
-NOT_OUT_YET_MESSAGE = (
-    "Anything found now is a cinema recording or a fake. Auto-download gets it once it is out."
-)
+NOT_OUT_YET_MESSAGE = "Anything found now is a cinema recording or a fake."
 OFFER_REPLACES_TEXT = "It replaces the copy in the library, once it is in."
 SCOPE_NOT_A_NUMBER_MESSAGE = "The season and the episode must be whole numbers."
-WHOLE_SERIES_MESSAGE = "Download picks one season or episode. For the whole series, use Choose."
+WHOLE_SERIES_MESSAGE = (
+    "1-tap Download picks one season or episode. For the whole series, use Download..."
+)
 DOWNLOAD_FAILED_TITLE = "Download failed"
 REDO_STARTED_TITLE = "Replacement started"
 STOP_SEEDING_TITLE = "Stop seeding"
@@ -421,7 +460,7 @@ DEFAULT_START_PAGE = StartPage.DISCOVER
 START_PAGE_PATHS = {
     StartPage.SEARCH: SEARCH_PATH,
     StartPage.DISCOVER: DISCOVER_PATH,
-    StartPage.WATCHLIST: WATCHLIST_PATH,
+    StartPage.WATCHLIST: FOLLOWING_PATH,
     StartPage.LIBRARY: LIBRARY_PATH,
     StartPage.JOBS: JOBS_PATH,
 }

@@ -11,6 +11,7 @@ from fastapi.templating import Jinja2Templates
 from medialab_contracts import (
     BotPersonState,
     ExistingCopy,
+    FollowLevel,
     FollowStartMode,
     ImageSize,
     MediaType,
@@ -24,13 +25,13 @@ from medialab_contracts import (
 )
 
 from medialab_web import format as fmt
+from medialab_web import releases
 from medialab_web.constants import (
     ACTION_FAILED_TITLE,
     ALREADY_IN_LIBRARY_NOTE,
     ANOTHER_VERSION_LABEL,
     APP_ICON,
     APPEARANCE_PATH,
-    AUTO_LABEL,
     BEST_DOWNLOAD_PATH,
     BIOGRAPHY_PREVIEW_CHARS,
     BOT_PEOPLE_PARTIAL_PATH,
@@ -69,10 +70,18 @@ from medialab_web.constants import (
     EPISODES_SLOT_CLASS,
     FOLLOW_BUTTON_PARTIAL_PATH,
     FOLLOW_LABEL,
+    FOLLOW_LEVEL_HINTS,
+    FOLLOW_LEVEL_LABELS,
+    FOLLOW_LEVEL_PARTIAL_PATH,
+    FOLLOW_NEW_EPISODES_LABEL,
     FOLLOW_NOTICE_CLASS,
+    FOLLOW_NOW_PARTIAL_PATH,
     FOLLOW_PARTIAL_PATH,
     FOLLOW_RESOLUTIONS,
     FOLLOW_START_LABELS,
+    FOLLOW_WHEN_OUT_LABEL,
+    FOLLOWING_LABEL,
+    FOLLOWING_PATH,
     GATEWAY_DOWN_TEXT,
     GO_TO_JOBS_LABEL,
     IGNORED_LABEL,
@@ -110,12 +119,11 @@ from medialab_web.constants import (
     NUMBERING_GROUP_PREFIX,
     OFFER_REPLACES_TEXT,
     OFFICIAL_LABEL,
+    ONE_TAP_LABEL,
     OPEN_PAGE_LABEL,
     OPTIONS_LABEL,
     OTHER_RESULTS_LABEL,
     PACK_NOT_FOUND_TEXT,
-    PAUSE_LABEL,
-    PAUSED_LABEL,
     PEOPLE_CHANGED_EVENT,
     PEOPLE_PATH,
     QUEUED_LABEL,
@@ -126,7 +134,6 @@ from medialab_web.constants import (
     REDO_LABEL,
     REDO_NOTICE,
     REPLACE_LABEL,
-    RESUME_LABEL,
     RETRY_LABEL,
     RETRY_LONGER_LABEL,
     RETRY_SEEDERS_LABEL,
@@ -145,6 +152,7 @@ from medialab_web.constants import (
     SELECT_LABEL,
     SELECT_MODE_CLASS,
     SETTINGS_PATH,
+    SHOWTIMES_LABEL,
     START_ALL_LABEL,
     START_ALL_PARTIAL_PATH,
     START_PAGE_COOKIE,
@@ -171,12 +179,11 @@ from medialab_web.constants import (
     TRAILERS_PARTIAL_PATH,
     UNAIRED_LABEL,
     UNFOLLOW_LABEL,
+    UPCOMING_UNDATED_LABEL,
     WANTED_LABEL,
     WATCH_TRAILER_LABEL,
     WATCHLIST_ACTIONS_CLASS,
-    WATCHLIST_KIND_LABELS,
     WATCHLIST_PARTIAL_PATH,
-    WATCHLIST_PATH,
     WHOLE_SERIES,
 )
 from medialab_web.schemas.discover import CardItem
@@ -246,8 +253,22 @@ templates.env.globals["in_library_label"] = IN_LIBRARY_LABEL
 templates.env.globals["already_in_library_note"] = ALREADY_IN_LIBRARY_NOTE
 templates.env.globals["another_version_label"] = ANOTHER_VERSION_LABEL
 templates.env.globals["download_more_label"] = DOWNLOAD_MORE_LABEL
-templates.env.globals["watchlist_kind_labels"] = WATCHLIST_KIND_LABELS
-templates.env.globals["auto_label"] = AUTO_LABEL
+templates.env.globals["follow_levels"] = FOLLOW_LEVEL_LABELS
+templates.env.globals["follow_level_hints"] = FOLLOW_LEVEL_HINTS
+templates.env.globals["level_download"] = FollowLevel.DOWNLOAD
+templates.env.globals["following_label"] = FOLLOWING_LABEL
+templates.env.globals["follow_when_out_label"] = FOLLOW_WHEN_OUT_LABEL
+templates.env.globals["follow_new_episodes_label"] = FOLLOW_NEW_EPISODES_LABEL
+templates.env.globals["follow_now_partial_path"] = FOLLOW_NOW_PARTIAL_PATH
+templates.env.globals["follow_level_partial_path"] = FOLLOW_LEVEL_PARTIAL_PATH
+templates.env.globals["one_tap_label"] = ONE_TAP_LABEL
+templates.env.globals["showtimes_label"] = SHOWTIMES_LABEL
+templates.env.globals["undated_label"] = UPCOMING_UNDATED_LABEL
+templates.env.filters["showtimes_url"] = releases.showtimes_url
+templates.env.filters["release_name"] = releases.release_name
+templates.env.filters["release_day"] = releases.release_day
+templates.env.filters["followed_buttons"] = releases.followed_buttons
+templates.env.filters["follow_actions_id"] = fmt.follow_actions_id
 templates.env.globals["never_text"] = NEVER_TEXT
 templates.env.globals["options_label"] = OPTIONS_LABEL
 templates.env.globals["save_options_label"] = SAVE_OPTIONS_LABEL
@@ -270,7 +291,7 @@ templates.env.globals["view_inline"] = FollowView.INLINE.value
 templates.env.globals["view_card"] = FollowView.CARD.value
 templates.env.globals["submission_submitted"] = SubmissionState.SUBMITTED
 templates.env.globals["submission_ignored"] = SubmissionState.IGNORED
-templates.env.globals["watchlist_path"] = WATCHLIST_PATH
+templates.env.globals["following_path"] = FOLLOWING_PATH
 templates.env.globals["watchlist_partial_path"] = WATCHLIST_PARTIAL_PATH
 templates.env.globals["follow_partial_path"] = FOLLOW_PARTIAL_PATH
 templates.env.globals["follow_button_partial_path"] = FOLLOW_BUTTON_PARTIAL_PATH
@@ -286,9 +307,6 @@ templates.env.globals["retrying_pack_label"] = RETRYING_PACK_LABEL
 templates.env.globals["follow_notice_class"] = FOLLOW_NOTICE_CLASS
 templates.env.globals["follow_label"] = FOLLOW_LABEL
 templates.env.globals["unfollow_label"] = UNFOLLOW_LABEL
-templates.env.globals["pause_label"] = PAUSE_LABEL
-templates.env.globals["resume_label"] = RESUME_LABEL
-templates.env.globals["paused_label"] = PAUSED_LABEL
 templates.env.globals["check_now_label"] = CHECK_NOW_LABEL
 templates.env.globals["episodes_label"] = EPISODES_LABEL
 templates.env.globals["retry_label"] = RETRY_LABEL
