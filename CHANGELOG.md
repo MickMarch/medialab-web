@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The Following badge lines up with the badge beside it.
+- The buttons on a title's page have one size, also when it is followed or in the library.
+
 ## [0.40.0] - 2026-12-25
 
 ### Changed

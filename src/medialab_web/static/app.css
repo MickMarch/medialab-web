@@ -118,7 +118,8 @@ nav a[aria-current="page"] { color: var(--accent); }
 .no-poster .poster-text { display: flex; }
 .poster-badges { position: absolute; top: .4rem; left: .4rem; display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; }
 .title-badges:not(:has(.badge)) { display: none; }
-.badge.following { display: inline-flex; align-items: center; gap: .25rem; background: var(--fg); color: var(--bg); }
+.badge.following { background: var(--fg); color: var(--bg); }
+.badge.following .level-icon { margin-right: .25rem; }
 .level-icon { flex: none; width: 1.15em; height: 1.15em; vertical-align: -.2em; }
 summary.button .level-icon, .level-choice .level-icon { margin-right: .4rem; }
 .level-choice { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -303,11 +304,13 @@ main > h1 { margin-bottom: 1rem; }
 .title-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
 /* The watchlist buttons join the same row as the others. */
 .title-actions .watchlist-actions { display: contents; }
-.owned-note { flex: 1 0 100%; color: var(--muted); }
-.title-actions button { flex: 1 1 40%; min-height: var(--control-height); }
-.title-actions > button.primary, .title-actions .follow-picker { flex: 1 0 100%; }
+.owned-note { flex: 1 0 100%; order: -1; color: var(--muted); }
+.title-actions button, .title-actions > .button, .title-actions .follow-inline { flex: 1 1 40%; }
+.title-actions button, .title-actions .button { min-height: var(--control-height); border-radius: 10px; font-size: .95rem; }
+.title-actions .button { display: flex; align-items: center; justify-content: center; }
+.title-actions > button.primary, .title-actions > .button:not(.showtimes), .title-actions .follow-inline[open], .title-actions .follow-picker { flex: 1 0 100%; }
+.title-actions > .download-pair { display: flex; flex: 1 0 100%; }
 .title-actions .follow-picker button { flex: 0 0 auto; }
-.title-actions button { border-radius: 10px; }
 .title-actions > button.primary { font-weight: 600; }
 .title-actions .browse { color: var(--accent); padding: .6rem .25rem; }
 .title-about { max-width: 66ch; font-size: 1rem; }
@@ -371,7 +374,9 @@ button.switch[aria-checked="true"] { background: var(--selected); border-color: 
   .on-backdrop .title-poster { margin-top: -130px; }
   .title-actions, .title-about { grid-column: 2; }
   .no-poster .title-actions, .no-poster .title-about { grid-column: 1; }
-  .title-actions button, .title-actions > button.primary { flex: 0 0 auto; }
+  .title-actions button, .title-actions > button.primary, .title-actions > .button, .title-actions > .button:not(.showtimes), .title-actions .follow-inline:not([open]) { flex: 0 0 auto; }
+  .title-actions > .download-pair { flex: 0 0 auto; }
+  .title-actions .follow-inline > summary { width: fit-content; }
   .title-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.5rem; }
   .person-photo { width: 150px; }
   .credit-controls .chips, .credit-controls select, .credit-controls > .muted { flex: 0 0 auto; }
