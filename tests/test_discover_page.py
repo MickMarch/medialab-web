@@ -1,10 +1,12 @@
 import json
+import re
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock
 
 import pytest
 from medialab_contracts import (
     DiscoverItem,
+    DiscoverList,
     DiscoverResponse,
     Genre,
     GenresResponse,
@@ -95,7 +97,7 @@ async def test_discover_renders_rows_with_their_kind(logged_in, discover_client)
     assert "Posterless" in text
     assert text.count('loading="lazy"') == 1
     assert text.count('hx-target="closest .title-row" hx-swap="afterend"') == 2
-    discover_client.discover.assert_awaited_once_with(MediaType.MOVIE, genre=None, page=1)
+    discover_client.discover.assert_awaited_once_with(MediaType.MOVIE, page=1)
 
 
 async def test_discover_badge_only_when_in_library(logged_in, discover_client):
@@ -134,6 +136,57 @@ async def test_discover_genre_select_lists_genres(logged_in, discover_client):
     discover_client.discover_genres.assert_awaited_once_with(MediaType.SHOW)
 
 
+CHRISTMAS_LISTS = [DiscoverList.TRENDING, DiscoverList.CHRISTMAS, DiscoverList.KIDS]
+
+
+def _offering(*genres: Genre) -> AsyncMock:
+    return AsyncMock(return_value=GenresResponse(genres=list(genres), lists=CHRISTMAS_LISTS))
+
+
+async def test_lists_stand_above_the_genres(logged_in, discover_client):
+    discover_client.discover_genres = _offering(Genre(id=28, name="Action"))
+    text = (await logged_in.get("/discover")).text
+    select = re.search(r'<select name="genre">.*?</select>', text, re.S).group()
+    entries = re.findall(r'<option value="(\w+)"|(<hr>)', select)
+    assert [a or b for a, b in entries] == ["trending", "christmas", "kids", "<hr>", "28"]
+
+
+async def test_a_genre_named_like_a_list_is_not_there_twice(logged_in, discover_client):
+    discover_client.discover_genres = _offering(Genre(id=10762, name="Kids"))
+    text = (await logged_in.get("/discover", params={"media_type": "show"})).text
+    assert text.count(">Kids</option>") == 1
+
+
+async def test_a_list_in_the_address_is_chosen(logged_in, discover_client):
+    discover_client.discover_genres = _offering()
+    text = (await logged_in.get("/discover", params={"genre": "christmas"})).text
+    assert '<option value="christmas" selected>' in text
+    discover_client.discover.assert_awaited_once_with(
+        MediaType.MOVIE, page=1, listing=DiscoverList.CHRISTMAS
+    )
+    assert _vals(text, 'class="more"')["genre"] == "christmas"
+
+
+async def test_a_list_out_of_season_opens_trending(logged_in, discover_client):
+    discover_client.discover_genres = _offering()
+    text = (await logged_in.get("/discover", params={"genre": "halloween"})).text
+    assert '<option value="trending" selected>' in text
+    discover_client.discover.assert_awaited_once_with(MediaType.MOVIE, page=1)
+
+
+async def test_more_of_a_list(logged_in, discover_client):
+    params = {"media_type": "movie", "genre": "kids", "page": 2}
+    await logged_in.get("/partials/discover", params=params)
+    discover_client.discover.assert_awaited_once_with(
+        MediaType.MOVIE, page=2, listing=DiscoverList.KIDS
+    )
+
+
+async def test_an_empty_choice_is_trending(logged_in, discover_client):
+    await logged_in.get("/partials/discover", params={"media_type": "movie", "genre": ""})
+    discover_client.discover.assert_awaited_once_with(MediaType.MOVIE, page=1)
+
+
 async def test_discover_more_link_only_before_last_page(logged_in, discover_client):
     text = (await logged_in.get("/discover")).text
     assert "More" in text and '"page": 2' in text
@@ -144,7 +197,7 @@ async def test_discover_more_link_only_before_last_page(logged_in, discover_clie
         )
     ).text
     assert "Dune" in text and "More" not in text
-    discover_client.discover.assert_awaited_once_with(MediaType.MOVIE, genre=28, page=3)
+    discover_client.discover.assert_awaited_once_with(MediaType.MOVIE, page=3, genre=28)
 
 
 async def test_discover_tmdb_unavailable_shows_friendly_message(logged_in, discover_client):

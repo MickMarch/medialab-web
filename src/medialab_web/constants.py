@@ -9,6 +9,7 @@ from medialab_contracts import (
     CREDENTIAL_TMDB_API_KEY,
     DEFAULT_FOLLOW_RESOLUTION,
     PICK_RESOLUTIONS,
+    DiscoverList,
     FollowStartMode,
     LeftoverKind,
     MediaType,
@@ -164,6 +165,15 @@ DEFAULT_SEARCH_TIMEOUT_SECONDS = 15
 RELEASE_NAME_SEPARATORS = "._- "
 SETTINGS_PATH = "/settings"
 DISCOVER_PATH = "/discover"
+DISCOVER_LIST_LABELS = {
+    DiscoverList.TRENDING: "Trending this week",
+    DiscoverList.VALENTINES: "Valentine's",
+    DiscoverList.SUMMER: "Summer",
+    DiscoverList.HALLOWEEN: "Halloween",
+    DiscoverList.CHRISTMAS: "Christmas",
+    DiscoverList.WINTER: "Winter",
+    DiscoverList.KIDS: "Kids",
+}
 WATCHLIST_PATH = "/watchlist"
 LEGACY_WISHLIST_PATH = "/wishlist"
 WATCHLIST_PARTIAL_PATH = "/partials/watchlist"
@@ -184,8 +194,8 @@ FOLLOW_NOTICE_CLASS = "follow-notice"
 SHOWS_PATH = "/shows"
 SHOW_PATH = SHOWS_PATH + "/{tmdb_id}"
 LIBRARY_PATH = "/library"
+SEARCH_LABEL = "Search"
 NAV_LINKS = (
-    (SEARCH_PATH, "Search"),
     (DISCOVER_PATH, "Discover"),
     (WATCHLIST_PATH, "Watchlist"),
     (LIBRARY_PATH, "Library"),
@@ -402,7 +412,7 @@ class StartPage(StrEnum):
 
 
 START_PAGE_COOKIE = "medialab_start_page"
-DEFAULT_START_PAGE = StartPage.SEARCH
+DEFAULT_START_PAGE = StartPage.DISCOVER
 START_PAGE_PATHS = {
     StartPage.SEARCH: SEARCH_PATH,
     StartPage.DISCOVER: DISCOVER_PATH,
@@ -410,7 +420,8 @@ START_PAGE_PATHS = {
     StartPage.LIBRARY: LIBRARY_PATH,
     StartPage.JOBS: JOBS_PATH,
 }
-START_PAGE_LABELS = {page: dict(NAV_LINKS)[path] for page, path in START_PAGE_PATHS.items()}
+_PAGE_LABELS = {**dict(NAV_LINKS), SEARCH_PATH: SEARCH_LABEL}
+START_PAGE_LABELS = {page: _PAGE_LABELS[path] for page, path in START_PAGE_PATHS.items()}
 
 
 class LibrarySort(StrEnum):

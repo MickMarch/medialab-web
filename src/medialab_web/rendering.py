@@ -53,6 +53,7 @@ from medialab_web.constants import (
     DELETE_SELECTED_LABEL,
     DIALOG_DISMISS_LABEL,
     DIALOG_SLOT_ID,
+    DISCOVER_LIST_LABELS,
     DISCOVER_PATH,
     DISMISS_LABEL,
     DISMISS_SELECTED_ID,
@@ -128,6 +129,8 @@ from medialab_web.constants import (
     RETRY_SEEDERS_LABEL,
     RETRYING_PACK_LABEL,
     SAVE_OPTIONS_LABEL,
+    SEARCH_LABEL,
+    SEARCH_PATH,
     SEARCH_PROGRESS_ATTR,
     SEARCH_PROGRESS_PARTIAL_PATH,
     SEARCH_PROGRESS_POLL_SECONDS,
@@ -311,6 +314,9 @@ templates.env.globals["media_type_show"] = MediaType.SHOW
 templates.env.globals["discover_path"] = DISCOVER_PATH
 templates.env.globals["whole_series"] = WHOLE_SERIES
 templates.env.globals["nav_links"] = NAV_LINKS
+templates.env.globals["search_label"] = SEARCH_LABEL
+templates.env.globals["search_path"] = SEARCH_PATH
+templates.env.globals["discover_list_labels"] = DISCOVER_LIST_LABELS
 templates.env.globals["media_type_labels"] = MEDIA_TYPE_LABELS
 templates.env.globals["media_kind_labels"] = MEDIA_KIND_LABELS
 templates.env.globals["tmdb_attribution"] = TMDB_ATTRIBUTION

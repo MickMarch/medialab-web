@@ -12,7 +12,10 @@
     <input type="hidden" name="media_type" value="{{ media_type.value }}">
     <label>Genre
       <select name="genre">
-        <option value="">Trending this week</option>
+        {% for l in lists %}
+        <option value="{{ l.value }}"{% if genre == l %} selected{% endif %}>{{ discover_list_labels[l] }}</option>
+        {% endfor %}
+        {% if genres %}<hr>{% endif %}
         {% for g in genres %}
         <option value="{{ g.id }}"{% if genre == g.id %} selected{% endif %}>{{ g.name }}</option>
         {% endfor %}

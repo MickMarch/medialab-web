@@ -5,9 +5,9 @@
 {% for item in discover.items %}
 {{ title_row(item) }}
 {% endfor %}
-{% if not discover.items %}<p class="muted">Nothing here for that genre.</p>{% endif %}
+{% if not discover.items %}<p class="muted">Nothing here for that choice.</p>{% endif %}
 {% if discover.page < discover.total_pages %}
-{%- set next_page = {"media_type": media_type.value, "genre": "" if genre is none else genre, "page": discover.page + 1} -%}
+{%- set next_page = {"media_type": media_type.value, "genre": genre, "page": discover.page + 1} -%}
 <button class="more" hx-get="/partials/discover" hx-vals='{{ next_page | tojson }}'
         hx-swap="outerHTML" hx-indicator="#busy">More</button>
 {% endif %}

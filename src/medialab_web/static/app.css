@@ -76,6 +76,8 @@ table.settings td { padding: .6rem .4rem; border-bottom: 1px solid var(--line); 
 }
 p.muted a { color: var(--accent); margin-left: .5rem; }
 nav a { color: var(--fg); }
+nav .nav-search { display: grid; place-items: center; padding: .25rem; border-radius: 6px; }
+nav .nav-search[aria-current="page"] { background: var(--selected); color: var(--on-selected); }
 .searchbar { display: flex; gap: .5rem; align-items: flex-start; margin-bottom: 1rem; }
 .searchbar input { flex: 1; }
 .htmx-indicator { display: none; }
@@ -377,6 +379,7 @@ button.switch[aria-checked="true"] { background: var(--selected); border-color: 
   header.top:has(nav) .brand { display: none; }
   header.top nav { flex-wrap: nowrap; gap: 0; overflow-x: auto; }
   header.top nav a { padding: .75rem .38rem; font-size: .88rem; white-space: nowrap; }
+  header.top nav .nav-search { margin-left: auto; padding: .5rem .6rem; }
 }
 header.top nav a { text-decoration: none; }
 header.top nav a[aria-current="page"] { font-weight: 600; }

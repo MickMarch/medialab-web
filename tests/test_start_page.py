@@ -7,9 +7,9 @@ import pytest
 from medialab_web.constants import START_PAGE_COOKIE, START_PAGE_PATHS, StartPage
 
 
-async def test_opens_on_search_by_default(logged_in):
+async def test_opens_on_discover_by_default(logged_in):
     response = await logged_in.get("/")
-    assert (response.status_code, response.headers["location"]) == (303, "/search")
+    assert (response.status_code, response.headers["location"]) == (303, "/discover")
 
 
 @pytest.mark.parametrize("page", list(StartPage))
@@ -30,9 +30,9 @@ async def test_a_form_without_the_choice_keeps_it(logged_in):
     assert (await logged_in.get("/")).headers["location"] == "/jobs"
 
 
-async def test_an_unknown_choice_opens_search(logged_in):
+async def test_an_unknown_choice_opens_discover(logged_in):
     logged_in.cookies.set(START_PAGE_COOKIE, "https://elsewhere.example")
-    assert (await logged_in.get("/")).headers["location"] == "/search"
+    assert (await logged_in.get("/")).headers["location"] == "/discover"
 
 
 async def test_signed_out_goes_to_login(client):
@@ -42,4 +42,6 @@ async def test_signed_out_goes_to_login(client):
 async def test_jobs_is_near_the_end_of_the_menu(logged_in):
     nav = re.search(r"<nav>.*?</nav>", (await logged_in.get("/jobs")).text, re.S).group()
     labels = re.findall(r">([A-Z]\w+)</a>", nav)
-    assert labels == ["Search", "Discover", "Watchlist", "Library", "Jobs", "Settings"]
+    assert labels == ["Discover", "Watchlist", "Library", "Jobs", "Settings"]
+    assert re.findall(r'<a href="([^"]+)"', nav)[-1] == "/search"
+    assert 'aria-label="Search"' in nav
