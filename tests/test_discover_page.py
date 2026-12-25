@@ -8,6 +8,7 @@ from medialab_contracts import (
     DiscoverItem,
     DiscoverList,
     DiscoverResponse,
+    FollowLevel,
     Genre,
     GenresResponse,
     MediaType,
@@ -19,10 +20,10 @@ from medialab_contracts import (
 )
 
 from medialab_web.constants import (
-    AUTO_LABEL,
     FOLLOW_LABEL,
+    FOLLOW_LEVEL_LABELS,
+    FOLLOWING_LABEL,
     MEDIA_KIND_LABELS,
-    PAUSED_LABEL,
     TMDB_ATTRIBUTION,
     UNFOLLOW_LABEL,
 )
@@ -112,10 +113,16 @@ async def test_discover_badge_of_a_listed_title(logged_in, discover_client):
     text = (await logged_in.get("/discover")).text
     assert 'class="badge' not in text
     discover_client.discover = AsyncMock(
-        return_value=_page(_item(on_watchlist=True, watchlist_kind=WatchlistKind.SAVED))
+        return_value=_page(
+            _item(
+                on_watchlist=True,
+                watchlist_kind=WatchlistKind.FOLLOWING,
+                follow_level=FollowLevel.UPDATES,
+            )
+        )
     )
     text = (await logged_in.get("/discover")).text
-    assert 'class="badge saved"' in text and PAUSED_LABEL in text
+    assert 'class="badge following"' in text and FOLLOW_LEVEL_LABELS[FollowLevel.UPDATES] in text
     discover_client.discover = AsyncMock(
         return_value=_page(
             _item(
@@ -126,7 +133,7 @@ async def test_discover_badge_of_a_listed_title(logged_in, discover_client):
         )
     )
     text = (await logged_in.get("/discover")).text
-    assert f'class="badge following">{AUTO_LABEL}<' in text
+    assert FOLLOW_LEVEL_LABELS[FollowLevel.DOWNLOAD] in text
 
 
 async def test_discover_genre_select_lists_genres(logged_in, discover_client):
@@ -240,10 +247,10 @@ async def test_discover_footer_has_tmdb_attribution(logged_in, discover_client):
 
 async def test_nav_has_discover_and_watchlist_on_every_page(logged_in, discover_client):
     discover_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[]))
-    for path in ("/jobs", "/search", "/settings", "/discover", "/watchlist"):
+    for path in ("/jobs", "/search", "/settings", "/discover", "/following"):
         text = (await logged_in.get(path)).text
         assert 'href="/discover"' in text, path
-        assert 'href="/watchlist"' in text and ">Watchlist</a>" in text, path
+        assert 'href="/following"' in text and ">Following</a>" in text, path
         assert "wishlist" not in text.lower(), path
 
 
@@ -281,5 +288,5 @@ async def test_detail_offers_auto_download_or_stop(logged_in, media_type, tmdb_i
     params |= {"on_watchlist": True, "watchlist_kind": "following"}
     text = (await logged_in.get("/partials/discover/detail", params=params)).text
     assert 'hx-delete="/partials/watchlist"' in text and f">{UNFOLLOW_LABEL}<" in text
-    assert f">{AUTO_LABEL}<" in text
+    assert f"{FOLLOWING_LABEL}</summary>" in text
     assert 'hx-get="/partials/watchlist/follow"' not in text

@@ -117,8 +117,21 @@ nav a[aria-current="page"] { color: var(--accent); }
 .no-poster .poster img { display: none; }
 .no-poster .poster-text { display: flex; }
 .poster-badges { position: absolute; top: .4rem; left: .4rem; display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; }
-.badge.saved { background: var(--warn); color: var(--on-warn); }
-.badge.following { background: var(--fg); color: var(--bg); }
+.title-badges:not(:has(.badge)) { display: none; }
+.badge.following { display: inline-flex; align-items: center; gap: .25rem; background: var(--fg); color: var(--bg); }
+.level-icon { flex: none; width: 1.15em; height: 1.15em; vertical-align: -.2em; }
+summary.button .level-icon, .level-choice .level-icon { margin-right: .4rem; }
+.level-choice { display: flex; flex-wrap: wrap; gap: .5rem; }
+.level-choice button[aria-pressed="true"] { opacity: 1; background: var(--selected); color: var(--on-selected); border-color: var(--selected); cursor: default; }
+.follow-picker:has([name="level"][value="updates"]:checked) .download-options { display: none; }
+.upcoming { margin-bottom: 1rem; }
+.upcoming li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; padding: .5rem 0; border-top: 1px solid var(--line); }
+.upcoming li:first-child { border-top: none; }
+.upcoming li > a:not(.button) { color: var(--fg); overflow-wrap: anywhere; min-width: 0; flex: 1 1 12rem; }
+.upcoming-day { color: var(--muted); }
+.upcoming.undated ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.upcoming.undated li { border-top: none; }
+.upcoming.undated li > a:not(.button) { flex: 0 1 auto; }
 .detail { position: relative; margin-bottom: 1rem; }
 .detail .download-slot:empty { display: none; }
 .detail .download-slot { margin-top: .75rem; }
@@ -210,7 +223,6 @@ td.title a { color: var(--fg); }
 :root { --follow-poster-width: 90px; }
 .toggle.tabs a[aria-selected="true"] { font-weight: 600; }
 .watchlist-actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; min-width: 0; }
-.badge.paused { background: var(--warn); color: var(--on-warn); }
 .badge.submitted { background: var(--ok); color: var(--on-ok); }
 .badge.ignored { background: var(--line); text-decoration: line-through; }
 .badge.wanted { background: var(--warn); color: var(--on-warn); }

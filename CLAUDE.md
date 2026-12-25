@@ -33,7 +33,8 @@ src/medialab_web/
 ├── deps.py         request-scoped gateway client
 ├── format.py       presentation helpers (show, browse and job URLs, episode codes, follow start text)
 ├── client/         OrchestratorClient mixins (copied from medialab-bot); _shows.py and
-│                   _watchlist.py (start, stop, pause, check, episodes, retry) are web-only
+│                   _watchlist.py (start, stop, level, dates, check, episodes, retry) are web-only
+├── releases.py     which buttons a movie gets by its release dates, and how dates read
 ├── schemas/        gateway response models; CardItem (a poster card's hx-vals);
 │                   watchlist.py (FollowCard / FollowForm: the picker's fields, FollowView)
 ├── routes/         pages (/ opens the start page, /jobs, /login, /logout), jobs (partials + actions; a flagged row's actions follow
@@ -45,10 +46,11 @@ src/medialab_web/
 │                   people section of Settings: approve, remove, forget), messages (the Discord
 │                   messages section of Settings: states, send again, send test), system (/health),
 │                   discover (/discover grid and detail partial),
-│                   watchlist (/watchlist with its type toggle, /wishlist redirect, the
-│                   pickers and start, stop, start all, pause/resume/check, episodes and retry,
+│                   watchlist (/following with its Upcoming and All titles tabs, redirects from
+│                   /watchlist and /wishlist, the pickers and start, stop, start all, follow now,
+│                   level, check, episodes and retry,
 │                   the season pack decision),
-│                   shows (/shows/{tmdb_id}: seasons and episodes, Download and Choose per level;
+│                   shows (/shows/{tmdb_id}: seasons and episodes, 1-tap Download and Download... per level;
 │                   episode_list_context and picker_seasons shared with watchlist),
 │                   trailers (/partials/trailers: player, list or notice; /play; nothing on render),
 │                   tidy (/library/tidy: preview of the documented names, start, continue, undo;
@@ -58,7 +60,7 @@ src/medialab_web/
 │                   /people/{id} with its credits partial); search's /partials/search
 │                   dispatches titles or people and remembers the mode in a cookie
 ├── media.py        TMDB media type -> contracts MediaType
-├── templates/      base, login, index, search, discover, watchlist, show, settings, partials/
+├── templates/      base, login, index, search, discover, upcoming, watchlist (All titles), show, settings, partials/
 │                   (title_row macro shared by search, discover and person credits, opening
 │                   discover_detail in place; the card hosts the download flow in a .download-slot
 │                   and the trailer in a .trailer-slot; scope and torrents target
@@ -66,7 +68,7 @@ src/medialab_web/
 │                   watchlist_actions is wrapped in a .watchlist-actions element that its
 │                   buttons re-render; episode_list is shared by the show page and the
 │                   watchlist card; follow_picker (shows), movie_picker, follow_card; download_pair is
-│                   Download beside Choose, copy_choice and download_offer are its questions)
+│                   1-tap Download beside Download..., level.html the icons and switch of the two levels, copy_choice and download_offer are its questions)
 └── static/         app.css (layout; colours only through variables), themes.css (the palettes)
 ```
 

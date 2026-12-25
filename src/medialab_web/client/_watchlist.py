@@ -3,8 +3,10 @@ from medialab_contracts import (
     FollowRequest,
     MediaType,
     MovieFollowRequest,
+    MovieReleaseState,
     SeasonFollowMode,
     SeasonFollowState,
+    UpcomingResponse,
     WatchlistAddRequest,
     WatchlistItem,
     WatchlistKind,
@@ -12,7 +14,7 @@ from medialab_contracts import (
 )
 
 from medialab_web.client._base import _BaseClient
-from medialab_web.constants import CHECK_TIMEOUT_SECONDS
+from medialab_web.constants import CHECK_TIMEOUT_SECONDS, RELEASE_LOOKUP_TIMEOUT_SECONDS
 from medialab_web.schemas.watchlist import FollowCheckResponse, FollowedShowView
 
 _WATCHLIST = f"{API_PREFIX}/watchlist"
@@ -37,6 +39,18 @@ class _WatchlistMixin(_BaseClient):
             params["kind"] = kind.value
         data = await self._get(_WATCHLIST, params=params)
         return self._parse(WatchlistResponse, data)
+
+    async def upcoming(self) -> UpcomingResponse | None:
+        """The release dates ahead of everything followed."""
+        return self._parse(UpcomingResponse, await self._get(f"{_WATCHLIST}/upcoming"))
+
+    async def movie_release(self, tmdb_id: int) -> MovieReleaseState | None:
+        """Whether a movie is in cinemas or out at home now."""
+        data = await self._get(
+            f"{_title_path(MediaType.MOVIE, tmdb_id)}/release",
+            timeout=RELEASE_LOOKUP_TIMEOUT_SECONDS,
+        )
+        return self._parse(MovieReleaseState, data)
 
     async def add_to_watchlist(
         self, media_type: MediaType, tmdb_id: int, item: WatchlistAddRequest

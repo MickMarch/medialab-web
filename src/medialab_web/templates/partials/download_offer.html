@@ -1,6 +1,7 @@
 {#- One-tap Download found nothing at the preferred resolution: the best lower
     one in ``offer`` with its request ``fields``, or nothing at all. ``pair`` is
-    the download_pair that asked, whose Choose opens the list. -#}
+    the download_pair that asked, whose list it opens. ``follow_item``
+    is a movie that can be followed instead. -#}
 <dialog class="card" aria-labelledby="dialog-title" hx-on::load="this.showModal()" onclose="refocusPressed()">
   <h2 id="dialog-title">{{ title }}</h2>
   <p class="release-name"><strong>{{ subject }}</strong></p>
@@ -10,6 +11,7 @@
   {% if fields.existing == existing_copy.REPLACE.value %}<p>{{ offer_replaces_text }}</p>{% endif %}
   {% else %}
   <p>{{ message }}</p>
+  {% if follow_item %}<p>{% with offer_label = follow_when_out_label %}{% include "partials/follow_offer.html" %}{% endwith %}</p>{% endif %}
   {% endif %}
   <form class="dialog-actions" method="dialog">
     <button>{{ cancel_label }}</button>

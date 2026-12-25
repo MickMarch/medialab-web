@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "partials/level.html" import level_icon %}
+{% block title %}Following - {% endblock %}
+{% block nav %}{% include "partials/nav.html" %}{% endblock %}
+{% block content %}
+<section class="toolbar">{% include "partials/following_tabs.html" %}</section>
+{% if upcoming is none %}
+<p class="error">Could not load the release dates from the gateway.</p>
+{% else %}
+{% for label, releases in groups %}
+<section class="card upcoming">
+  <h2>{{ label }}</h2>
+  <ul class="plain">
+    {% for release in releases %}
+    <li>{{ level_icon(release.level) }}<a href="{{ release | title_url }}">{{ release | release_name }}</a>
+      {% if release.in_cinemas %}{% with showtimes_title = release.title %}{% include "partials/showtimes.html" %}{% endwith %}{% endif %}
+      <span class="upcoming-day">{{ release | release_day }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% if upcoming.undated %}
+<section class="card upcoming undated">
+  <h2>{{ undated_label }}</h2>
+  <ul class="plain">
+    {% for title in upcoming.undated %}
+    <li>{{ level_icon(title.level) }}<a href="{{ title | title_url }}">{{ title.title }}</a>
+      {% if title.in_cinemas %}{% with showtimes_title = title.title %}{% include "partials/showtimes.html" %}{% endwith %}{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% if upcoming.ended %}
+<section class="card upcoming">
+  <h2>{{ ended_label }}</h2>
+  <ul class="plain">
+    {% for title in upcoming.ended %}
+    <li>{{ level_icon(title.level) }}<a href="{{ title | title_url }}">{{ title.title }}</a>
+      <span class="upcoming-day">{{ ending_text[title.ending] }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% if not groups and not upcoming.undated and not upcoming.ended %}
+<p class="muted">Nothing is on its way. Press {{ follow_label }} on a title from <a href="{{ discover_path }}">Discover</a> or Search, and its dates show here.</p>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block footer %}{% include "partials/tmdb_footer.html" %}{% endblock %}

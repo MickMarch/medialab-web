@@ -2,6 +2,7 @@
 Each step is one gateway call rendered as a fragment; no state on the server:
 every fragment carries what the next one needs as query or form fields."""
 
+from asyncio import gather
 from typing import Any
 
 from fastapi import APIRouter, Depends, Form, Request, status
@@ -12,6 +13,7 @@ from medialab_contracts import (
     BestDownloadRequest,
     BestDownloadResult,
     ExistingCopy,
+    FollowLevel,
     MediaType,
     SearchProgressState,
     SuggestKind,
@@ -212,7 +214,9 @@ async def show_scope(
     query: str = "",
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
-    detail = await client.search_tmdb_show(tmdb_id)
+    detail, item = await gather(
+        client.search_tmdb_show(tmdb_id), _title_card(client, MediaType.SHOW, tmdb_id, title, year)
+    )
     raw: list[dict[str, Any]] = (detail.data or {}).get(_SEASONS_KEY, []) if detail else []
     # Season 0 is Specials; not targetable by an S0N tag, so it is dropped.
     seasons = [
@@ -226,8 +230,35 @@ async def show_scope(
     return render(
         request,
         "partials/scope.html",
-        {"tmdb_id": tmdb_id, "title": title, "year": year, "seasons": seasons, "query": query},
+        {
+            "tmdb_id": tmdb_id,
+            "title": title,
+            "year": year,
+            "seasons": seasons,
+            "query": query,
+            "follow_item": None if item.following else item,
+        },
     )
+
+
+async def _title_card(
+    client: OrchestratorClient, media_type: MediaType, tmdb_id: int, title: str, year: str
+) -> CardItem:
+    """The title as the gateway knows it now, or from the fields at hand."""
+    detail = await client.title_detail(media_type, tmdb_id)
+    if detail is not None:
+        return CardItem.from_title(detail)
+    return CardItem(media_type=media_type, tmdb_id=tmdb_id, title=title, year=year)
+
+
+async def _follow_when_out(
+    client: OrchestratorClient, media_type: MediaType, tmdb_id: int, title: str, year: str
+) -> CardItem | None:
+    """The movie to offer Follow for, after a search found nothing."""
+    if media_type is not MediaType.MOVIE:
+        return None
+    item = await _title_card(client, media_type, tmdb_id, title, year)
+    return None if item.in_library or item.followed_level is FollowLevel.DOWNLOAD else item
 
 
 def _top_per_resolution(
@@ -346,12 +377,16 @@ async def render_torrents(
         return _error(request, "Torrent search failed at the gateway.")
     cfg = request.app.state.config
     limit = cfg.torrent_results_per_resolution
+    groups = _top_per_resolution(response.data, limit, matching=True)
     other_groups = _top_per_resolution(response.data, limit, matching=False)
+    follow_item = None
+    if not groups and redo_job_id is None:
+        follow_item = await _follow_when_out(client, media_type, tmdb_id, title, year)
     return render(
         request,
         "partials/torrents.html",
         {
-            "groups": _top_per_resolution(response.data, limit, matching=True),
+            "groups": groups,
             "other_groups": other_groups,
             "other_count": sum(len(results) for _, results in other_groups),
             "title": title,
@@ -364,6 +399,7 @@ async def render_torrents(
             "query": query,
             "redo_job_id": redo_job_id,
             "redo_notice": redo_notice,
+            "follow_item": follow_item,
         },
     )
 
@@ -514,6 +550,7 @@ async def download_best(
             NOT_OUT_YET_TITLE if result.not_out_yet else NOTHING_FOUND_TITLE,
             template=_OFFER_TEMPLATE,
             message=NOT_OUT_YET_MESSAGE if result.not_out_yet else NOTHING_FOUND_MESSAGE,
+            follow_item=await _follow_when_out(client, media_type, tmdb_id, title, year),
             **asked,
         )
     fields = {**scope, "source_url": offer.source_url, "file_name": offer.release_name}

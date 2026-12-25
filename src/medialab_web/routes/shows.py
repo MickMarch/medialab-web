@@ -83,6 +83,7 @@ def show_card(show: ShowBrowseResponse) -> CardItem:
         poster_path=show.poster_path,
         on_watchlist=show.on_watchlist,
         watchlist_kind=show.watchlist_kind,
+        follow_level=show.follow_level,
         in_library=show.in_library,
     )
 

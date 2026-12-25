@@ -1,0 +1,9 @@
+{#- The level in a picker, first and with its icon. The options that follow only
+    count for a download, so app.css hides .download-options for the other. -#}
+{% from "partials/level.html" import level_icon %}
+  <fieldset>
+    <legend>{{ follow_label }}: {{ item.title }}</legend>
+    {% for level, label in follow_levels.items() %}
+    <label class="radio"><input type="radio" name="level" value="{{ level.value }}"{% if loop.first %} checked{% endif %}> {{ level_icon(level, is_named=false) }} <span>{{ label }} <span class="muted">{{ follow_level_hints[level] }}</span></span></label>
+    {% endfor %}
+  </fieldset>

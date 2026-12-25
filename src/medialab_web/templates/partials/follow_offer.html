@@ -1,0 +1,4 @@
+{#- Follow ``follow_item`` (CardItem) at once and download it when it can be
+    had; ``offer_label`` says what for. -#}
+<button type="button" hx-post="{{ follow_now_partial_path }}" hx-vals='{{ follow_item | card_vals | tojson }}'
+        hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ offer_label }}</button>

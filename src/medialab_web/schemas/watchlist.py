@@ -4,6 +4,7 @@ from enum import Enum
 
 from medialab_contracts import (
     DEFAULT_FOLLOW_RESOLUTION,
+    FollowLevel,
     FollowRequest,
     FollowStart,
     FollowStartMode,
@@ -52,12 +53,20 @@ class FollowCard(CardItem):
 
     @property
     def card(self) -> CardItem:
-        return CardItem.model_validate(self.model_dump(exclude={"view"}))
+        return CardItem.model_validate(self.model_dump(include=set(CardItem.model_fields)))
+
+
+class LevelForm(FollowCard):
+    """The other level picked for a followed title."""
+
+    level: FollowLevel
 
 
 class FollowForm(FollowCard):
     """The picker as submitted: the card, the view, and the options of its kind."""
 
+    level: FollowLevel | None = None
+    """``None`` keeps the level of a followed title."""
     quality: MovieQuality = MovieQuality.HOME
     mode: FollowStartMode = FollowStartMode.NEW_ONLY
     season: int | None = None
@@ -73,7 +82,9 @@ class FollowForm(FollowCard):
         return value or None
 
     def movie_request(self) -> MovieFollowRequest:
-        return MovieFollowRequest(quality=self.quality, resolution=self.resolution)
+        return MovieFollowRequest(
+            quality=self.quality, resolution=self.resolution, level=self.level
+        )
 
     def follow_request(self) -> FollowRequest:
         """The gateway body; season and episode only count for a ``from`` start."""
@@ -87,6 +98,7 @@ class FollowForm(FollowCard):
             resolution=self.resolution,
             **self._numbering_fields(),
             prefer_multi_audio=self.prefer_multi_audio,
+            level=self.level,
         )
 
     def _numbering_fields(self) -> dict[str, object]:

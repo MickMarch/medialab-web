@@ -84,7 +84,7 @@ async def test_nothing_found_offers_the_list(logged_in, mock_client):
     _best(mock_client, BestDownloadResult(resolution="1080p"))
     text = (await logged_in.post(BEST, data=MOVIE)).text
     assert "Nothing found" in text and CHOOSE_FROM_LIST_LABEL in text
-    assert "hx-post" not in text
+    assert 'hx-post="/downloads' not in text
 
 
 async def test_a_copy_in_the_library_asks(logged_in, mock_client):

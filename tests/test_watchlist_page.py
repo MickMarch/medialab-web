@@ -3,6 +3,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from medialab_contracts import (
+    FollowLevel,
     FollowRequest,
     FollowStart,
     FollowStartMode,
@@ -19,15 +20,13 @@ from medialab_contracts import (
 )
 
 from medialab_web.constants import (
-    AUTO_LABEL,
     CHECK_NOW_LABEL,
     EPISODES_LABEL,
     FOLLOW_LABEL,
+    FOLLOW_LEVEL_LABELS,
+    FOLLOWING_LABEL,
     IGNORED_LABEL,
     NOTHING_SUBMITTED_NOTICE,
-    PAUSE_LABEL,
-    PAUSED_LABEL,
-    RESUME_LABEL,
     RETRY_LABEL,
     START_ALL_LABEL,
     SUBMITTED_LABEL,
@@ -40,6 +39,10 @@ from tests.test_show_page import SHOW_ID, _episode, _show
 
 CHECKED = datetime(2026, 9, 27, 14, 3, tzinfo=UTC)
 FOLLOW_PATH = "/partials/watchlist/follow"
+LEVEL_PATH = FOLLOW_PATH + "/level"
+ALL_TITLES = "/following?tab=all"
+UPDATES_LABEL = FOLLOW_LEVEL_LABELS[FollowLevel.UPDATES]
+DOWNLOAD_LEVEL_LABEL = FOLLOW_LEVEL_LABELS[FollowLevel.DOWNLOAD]
 MOVIE_ID = 5
 MOVIE_FORM = _item(tmdb_id=MOVIE_ID, title="Heat").model_dump(mode="json") | {"year": "1995"}
 SHOW_FORM = {
@@ -108,33 +111,35 @@ def watchlist_client(mock_client):
 # --- page and tabs ---
 
 
-async def test_old_wishlist_path_redirects_permanently(logged_in):
-    response = await logged_in.get("/wishlist")
+@pytest.mark.parametrize("old", ["/wishlist", "/watchlist"])
+@pytest.mark.parametrize("query", ["", "?media_type=movie"])
+async def test_old_addresses_lead_to_the_page(logged_in, old, query):
+    response = await logged_in.get(old + query)
     assert response.status_code == 308
-    assert response.headers["location"] == "/watchlist"
+    assert response.headers["location"] == f"/following{query}"
 
 
 async def test_one_list_with_a_toggle(logged_in, watchlist_client):
-    text = (await logged_in.get("/watchlist")).text
+    text = (await logged_in.get(ALL_TITLES)).text
     watchlist_client.list_watchlist.assert_awaited_once_with(media_type=None)
-    assert 'href="/watchlist?media_type=movie"' in text
-    assert 'href="/watchlist?media_type=show"' in text
+    assert 'href="/following?tab=all&amp;media_type=movie"' in text
+    assert 'href="/following?tab=all&amp;media_type=show"' in text
     assert 'aria-selected="true" aria-current="page">All</a>' in text
     assert "Nothing here yet" in text and START_ALL_LABEL not in text
 
 
 async def test_the_toggle_filters_by_media_type(logged_in, watchlist_client):
-    text = (await logged_in.get("/watchlist", params={"media_type": "movie"})).text
+    text = (await logged_in.get("/following", params={"media_type": "movie"})).text
     watchlist_client.list_watchlist.assert_awaited_once_with(media_type=MediaType.MOVIE)
     assert 'aria-selected="true" aria-current="page">Movies</a>' in text
 
 
-async def test_paused_movies_offer_start_all(logged_in, watchlist_client):
+async def test_movies_with_updates_only_offer_to_download_all(logged_in, watchlist_client):
     watchlist_client.list_watchlist = AsyncMock(
         return_value=WatchlistResponse(items=[_movie(paused=True), _movie(paused=True), _movie()])
     )
-    text = (await logged_in.get("/watchlist")).text
-    assert "2 movies are paused" in text and f">{START_ALL_LABEL}<" in text
+    text = (await logged_in.get(ALL_TITLES)).text
+    assert "2 movies have updates only" in text and f">{START_ALL_LABEL}<" in text
     response = await logged_in.post("/partials/watchlist/start-all")
     assert response.headers["HX-Refresh"] == "true"
     watchlist_client.start_all_movies.assert_awaited_once_with()
@@ -144,7 +149,7 @@ async def test_paused_movies_offer_start_all(logged_in, watchlist_client):
 
 async def test_watchlist_unreachable(logged_in, watchlist_client):
     watchlist_client.list_watchlist = AsyncMock(return_value=None)
-    assert "Could not load the watchlist" in (await logged_in.get("/watchlist")).text
+    assert "Could not load what you follow" in (await logged_in.get(ALL_TITLES)).text
 
 
 async def test_stop_calls_delete(logged_in, watchlist_client):
@@ -169,7 +174,7 @@ async def test_stop_calls_delete(logged_in, watchlist_client):
             "Waiting for the home release on 2027-02-01",
         ),
         ({"stage": MovieStage.SEARCHING}, "Searching"),
-        ({"stage": MovieStage.SEARCHING, "paused": True}, "<dd>Paused</dd>"),
+        ({"stage": MovieStage.SEARCHING, "paused": True}, "<dd>Updates only</dd>"),
         ({"stage": MovieStage.DOWNLOADING, "paused": True}, "<dd>Downloading</dd>"),
         ({"stage": MovieStage.HAS_CAM}, "Cinema recording in the library"),
         ({"stage": MovieStage.REPLACING}, "Downloading the home release"),
@@ -180,12 +185,11 @@ async def test_movie_card_says_where_it_stands(logged_in, watchlist_client, stat
     watchlist_client.list_watchlist = AsyncMock(
         return_value=WatchlistResponse(items=[_movie(**state)])
     )
-    page = (await logged_in.get("/watchlist")).text
+    page = (await logged_in.get(ALL_TITLES)).text
     assert text in page
     assert "Home release, 1080p" in page
     retry = f'hx-post="/partials/watchlist/movie/{MOVIE_ID}/retry"'
     assert (retry in page) is (state.get("stage") is MovieStage.STOPPED)
-    assert 'hx-post="/downloads/best"' in page and 'hx-get="/partials/search/torrents"' in page
     assert _vals(page, f'hx-get="{FOLLOW_PATH}"')["view"] == "card"
 
 
@@ -193,8 +197,6 @@ async def test_movie_card_actions(logged_in, watchlist_client):
     base = f"/partials/watchlist/movie/{MOVIE_ID}"
     assert 'follow-card"' in (await logged_in.post(f"{base}/retry")).text
     watchlist_client.retry_movie.assert_awaited_once_with(MOVIE_ID)
-    await logged_in.post(f"{base}/follow/pause")
-    watchlist_client.pause_follow.assert_awaited_once_with(MediaType.MOVIE, MOVIE_ID)
     watchlist_client.retry_movie = AsyncMock(return_value=None)
     assert (await logged_in.post(f"{base}/retry")).status_code == 502
 
@@ -229,7 +231,7 @@ async def test_starting_a_movie_adds_it_with_its_options(logged_in, watchlist_cl
     watchlist_client.follow_movie.assert_awaited_once_with(
         MOVIE_ID, MovieFollowRequest(quality=MovieQuality.CAM_FIRST, resolution="720p")
     )
-    assert f">{AUTO_LABEL}<" in text and f">{UNFOLLOW_LABEL}<" in text
+    assert f"{FOLLOWING_LABEL}</summary>" in text and f">{UNFOLLOW_LABEL}<" in text
 
 
 async def test_a_title_that_could_not_start_is_not_left_on_the_list(logged_in, watchlist_client):
@@ -241,18 +243,17 @@ async def test_a_title_that_could_not_start_is_not_left_on_the_list(logged_in, w
 # --- show card ---
 
 
-async def test_following_card_shows_state_and_the_four_actions(logged_in, watchlist_client):
+async def test_following_card_shows_state_and_the_actions(logged_in, watchlist_client):
     watchlist_client.list_watchlist = AsyncMock(
         return_value=WatchlistResponse(items=[_following()])
     )
-    text = (await logged_in.get("/watchlist")).text
+    text = (await logged_in.get(ALL_TITLES)).text
     assert 'follow-card"' in text and "Breaking Bad" in text
     assert "From S02E03" in text and "1080p" in text
     assert "2026-09-27 14:03" in text and "S02E05" in text
-    assert PAUSED_LABEL not in text
     follow = f"/partials/watchlist/show/{SHOW_ID}/follow"
-    assert f'hx-post="{follow}/pause"' in text and f">{PAUSE_LABEL}<" in text
-    assert RESUME_LABEL + "<" not in text
+    assert _vals(text, f'hx-post="{LEVEL_PATH}"')["level"] == "updates"
+    assert text.count(f'hx-post="{LEVEL_PATH}"') == 1
     assert f'hx-post="{follow}/check"' in text and f">{CHECK_NOW_LABEL}<" in text
     assert 'hx-delete="/partials/watchlist"' in text and f">{UNFOLLOW_LABEL}<" in text
     assert _vals(text, 'hx-delete="/partials/watchlist"')["tmdb_id"] == SHOW_ID
@@ -283,33 +284,52 @@ async def test_following_card_start_texts(logged_in, watchlist_client):
                 ]
             )
         )
-        text = (await logged_in.get("/watchlist")).text
+        text = (await logged_in.get(ALL_TITLES)).text
         assert expected in text
         assert text.count("never") == 2
 
 
-async def test_paused_card_offers_resume(logged_in, watchlist_client):
+async def test_a_card_with_updates_only_offers_the_download(logged_in, watchlist_client):
     watchlist_client.list_watchlist = AsyncMock(
         return_value=WatchlistResponse(items=[_following(follow=_follow(paused=True))])
     )
-    text = (await logged_in.get("/watchlist")).text
-    assert PAUSED_LABEL in text
-    assert f">{RESUME_LABEL}<" in text and f">{PAUSE_LABEL}<" not in text
+    text = (await logged_in.get(ALL_TITLES)).text
+    assert _vals(text, f'hx-post="{LEVEL_PATH}"')["level"] == "download"
+    assert f">{CHECK_NOW_LABEL}<" not in text
 
 
-async def test_pause_and_resume_re_render_the_card(logged_in, watchlist_client):
-    text = (await logged_in.post(f"/partials/watchlist/show/{SHOW_ID}/follow/pause")).text
+@pytest.mark.parametrize("view", ["card", "inline"])
+async def test_changing_the_level(logged_in, watchlist_client, view):
+    form = SHOW_FORM | {"on_watchlist": "true", "watchlist_kind": "following", "view": view}
+    text = (await logged_in.post(LEVEL_PATH, data=form | {"level": "updates"})).text
     watchlist_client.pause_follow.assert_awaited_once_with(MediaType.SHOW, SHOW_ID)
-    assert 'follow-card"' in text and f">{RESUME_LABEL}<" in text
-    text = (await logged_in.post(f"/partials/watchlist/show/{SHOW_ID}/follow/resume")).text
+    assert ('follow-card"' in text) is (view == "card")
+    assert _vals(text, f'hx-post="{LEVEL_PATH}"')["level"] == "download"
+    text = (await logged_in.post(LEVEL_PATH, data=form | {"level": "download"})).text
     watchlist_client.resume_follow.assert_awaited_once_with(MediaType.SHOW, SHOW_ID)
-    assert f">{PAUSE_LABEL}<" in text
+    assert _vals(text, f'hx-post="{LEVEL_PATH}"')["level"] == "updates"
+    watchlist_client.resume_follow = AsyncMock(return_value=None)
+    failed = await logged_in.post(LEVEL_PATH, data=form | {"level": "download"})
+    assert failed.status_code == 502
 
 
-async def test_pause_failure_renders_error(logged_in, watchlist_client):
-    watchlist_client.pause_follow = AsyncMock(return_value=None)
-    response = await logged_in.post(f"/partials/watchlist/show/{SHOW_ID}/follow/pause")
-    assert response.status_code == 502
+@pytest.mark.parametrize("level", list(FollowLevel))
+@pytest.mark.parametrize("form", [MOVIE_FORM, SHOW_FORM])
+async def test_the_picker_starts_with_the_level(logged_in, watchlist_client, form, level):
+    text = (await logged_in.get(FOLLOW_PATH, params=form)).text
+    assert 'name="level" value="download" checked' in text and 'value="updates">' in text
+    assert text.index('name="level"') < text.index('class="download-options"')
+    await logged_in.put(FOLLOW_PATH, data=form | {"level": level.value})
+    call = watchlist_client.follow_movie if form is MOVIE_FORM else watchlist_client.follow_show
+    assert call.await_args.args[1].level is level
+
+
+async def test_the_options_of_a_card_leave_the_level_alone(logged_in, watchlist_client):
+    watchlist_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[_movie()]))
+    params = MOVIE_FORM | {"on_watchlist": "true", "watchlist_kind": "following", "view": "card"}
+    assert 'name="level"' not in (await logged_in.get(FOLLOW_PATH, params=params)).text
+    await logged_in.put(FOLLOW_PATH, data=params)
+    assert watchlist_client.follow_movie.await_args.args[1].level is None
 
 
 async def test_check_now_reports_what_was_submitted(logged_in, watchlist_client):
@@ -406,7 +426,9 @@ async def test_follow_from_saves_first_then_posts_season_and_episode(logged_in, 
             start=FollowStart(mode=FollowStartMode.FROM, season=2, episode=3), resolution="720p"
         ),
     )
-    assert AUTO_LABEL in response.text and f">{UNFOLLOW_LABEL}<" in response.text
+    assert (
+        f"{FOLLOWING_LABEL}</summary>" in response.text and f">{UNFOLLOW_LABEL}<" in response.text
+    )
     assert f">{FOLLOW_LABEL}<" not in response.text
 
 
@@ -451,11 +473,11 @@ async def test_follow_failures_render_errors(logged_in, watchlist_client):
     watchlist_client.add_to_watchlist = AsyncMock(return_value=_saved())
     watchlist_client.follow_show = AsyncMock(return_value=None)
     response = await logged_in.put(FOLLOW_PATH, data=form)
-    assert response.status_code == 502 and "Could not start" in response.text
+    assert response.status_code == 502 and "Could not follow it" in response.text
 
 
 async def test_watchlist_requires_login(client):
-    assert (await client.get("/watchlist")).status_code == 303
+    assert (await client.get("/following")).status_code == 303
     assert (await client.put(FOLLOW_PATH, data={})).status_code == 303
 
 
@@ -629,8 +651,8 @@ async def test_options_that_cannot_be_read_are_not_shown_as_defaults(
 
 async def test_stopping_from_a_card_asks_first(logged_in, watchlist_client):
     watchlist_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[_movie()]))
-    text = (await logged_in.get("/watchlist")).text
-    assert 'hx-confirm="Stop the automatic download of ' in text
+    text = (await logged_in.get(ALL_TITLES)).text
+    assert 'hx-confirm="Stop following ' in text
 
 
 async def test_cam_until_then_names_the_cinema_date_before_it(logged_in, watchlist_client):
@@ -639,4 +661,4 @@ async def test_cam_until_then_names_the_cinema_date_before_it(logged_in, watchli
     movie.movie.last_checked_at = datetime(2026, 1, 1, tzinfo=UTC)
     movie.movie.availability = MovieAvailability(cinema_date=date(2999, 5, 1))
     watchlist_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[movie]))
-    assert "Waiting for cinemas on 2999-05-01" in (await logged_in.get("/watchlist")).text
+    assert "Waiting for cinemas on 2999-05-01" in (await logged_in.get(ALL_TITLES)).text

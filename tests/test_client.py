@@ -713,7 +713,11 @@ async def test_movie_calls_put_and_post_to_the_movie_routes(client):
         assert isinstance(await client.retry_movie(7), WatchlistItem)
         await client.start_all_movies()
     assert mock_put.call_args.args[0].endswith("/api/v1/watchlist/movie/7/follow")
-    assert mock_put.call_args.kwargs["json"] == {"quality": "home", "resolution": "1080p"}
+    assert mock_put.call_args.kwargs["json"] == {
+        "quality": "home",
+        "resolution": "1080p",
+        "level": None,
+    }
     paths = [call.args[0].split("/api/v1")[1] for call in mock_post.call_args_list]
     assert paths == ["/watchlist/movie/7/retry", "/watchlist/movie/resume-all"]
 

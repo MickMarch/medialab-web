@@ -3,9 +3,9 @@
     card in place under the row; the link itself is the title's page, so a
     modified click is kept from htmx and opens a tab as usual. ``query`` is the
     text typed on Search, carried on to the torrent search. -#}
+{% from "partials/level.html" import level_badge %}
 {% macro title_row(item, note="", query="") -%}
 {% set src = item.poster_path | poster_url %}
-{% set kind = item.watchlist_kind if item.on_watchlist else none %}
 {% set vals = dict(item | card_vals, query=query) if query else item | card_vals %}
 <article class="title-row">
   <a href="{{ item | title_url }}" hx-get="/partials/discover/detail" hx-vals='{{ vals | tojson }}'
@@ -16,9 +16,9 @@
       <span class="person-name">{{ item.title }}</span>
       <span class="person-role"><span class="media-kind">{{ media_kind_labels[item.media_type] }}</span>{% for part in [item.year, note] | select %} · {{ part }}{% endfor %}</span>
     </span>
-    {% if item.in_library or kind %}<span class="row-badges">
+    {% if item.in_library or item.followed_level %}<span class="row-badges">
       {%- if item.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
-      {%- if kind %}<span class="badge {{ kind.value }}">{{ watchlist_kind_labels[kind] }}</span>{% endif -%}
+      {%- if item.followed_level %}{{ level_badge(item.followed_level) }}{% endif -%}
     </span>{% endif %}
   </a>
 </article>

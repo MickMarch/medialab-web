@@ -1,16 +1,18 @@
-{#- One title on the watchlist. Expects ``item`` (WatchlistItem). A show has its
-    episodes, a movie its own Download and Choose. -#}
+{#- One followed title. Expects ``item`` (WatchlistItem). A show has its
+    episodes, a movie its own download buttons. ``oob`` replaces the card where
+    it is on the page. -#}
+{% from "partials/level.html" import level_badge, level_choice %}
 {%- set card = item | watchlist_card -%}
 {%- set src = item.poster_path | poster_url -%}
 {%- set options = item.follow or item.movie -%}
 {%- set follow_path = watchlist_partial_path ~ "/" ~ item.media_type.value ~ "/" ~ item.tmdb_id ~ "/follow" -%}
-<article class="card follow-card">
+<article class="card follow-card" id="{{ card | follow_actions_id }}-card"{% if oob is defined and oob %} hx-swap-oob="true"{% endif %}>
   <div class="follow-poster">{% if src %}<img src="{{ src }}" alt="{{ item.title }} poster" loading="lazy">{% endif %}</div>
   <div class="follow-body">
     <h3><a href="{{ card | title_url }}">{{ item.title }}</a>{% if item.year %} <span class="muted">({{ item.year }})</span>{% endif %}</h3>
     <p class="muted">
       <span class="media-kind">{{ media_kind_labels[item.media_type] }}</span>
-      {% if options and not options.paused %}<span class="badge following">{{ auto_label }}</span>{% else %}<span class="badge paused">{{ paused_label }}</span>{% endif %}
+      {% if card.followed_level %}{{ level_badge(card.followed_level) }}{% endif %}
       {% if item.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
     </p>
     {% if item.follow %}
@@ -32,10 +34,8 @@
       <button class="primary" hx-post="{{ watchlist_partial_path }}/movie/{{ item.tmdb_id }}/retry" hx-target="closest .follow-card" hx-swap="outerHTML">{{ retry_label }}</button>
       {% endif %}
       {% if options %}
-      {% if options.paused %}
-      <button hx-post="{{ follow_path }}/resume" hx-target="closest .follow-card" hx-swap="outerHTML">{{ resume_label }}</button>
-      {% else %}
-      <button hx-post="{{ follow_path }}/pause" hx-target="closest .follow-card" hx-swap="outerHTML">{{ pause_label }}</button>
+      {{ level_choice(card, view_card, "closest .follow-card", "outerHTML") }}
+      {% if not options.paused %}
       <button hx-post="{{ follow_path }}/check" hx-target="next .{{ follow_notice_class }}" hx-swap="innerHTML"
               hx-indicator="#busy" hx-disabled-elt="this">{{ check_now_label }}</button>
       {% endif %}
@@ -45,12 +45,12 @@
               hx-target="next .{{ follow_notice_class }}" hx-swap="innerHTML">{{ options_label }}</button>
       {% endif %}
       <button class="danger-outline" hx-delete="{{ watchlist_partial_path }}" hx-vals='{{ card | card_vals | tojson }}'
-              hx-target="closest .follow-card" hx-swap="delete" hx-confirm="Stop the automatic download of {{ item.title }}?">{{ unfollow_label }}</button>
+              hx-target="closest .follow-card" hx-swap="delete" hx-confirm="Stop following {{ item.title }}?">{{ unfollow_label }}</button>
       {% if item.follow %}<a class="browse" href="{{ item.tmdb_id | show_url }}">{{ browse_label }}</a>{% endif %}
     </div>
     <div class="{{ follow_notice_class }}"></div>
     {% if item.movie %}
-    <div class="follow-actions">{% with item = card, query = "" %}{% include "partials/download_button.html" %}{% endwith %}</div>
+    <div class="follow-actions">{% with item = card, query = "", buttons = item | followed_buttons %}{% include "partials/download_button.html" %}{% endwith %}</div>
     {% endif %}
   </div>
   {% if item.follow %}

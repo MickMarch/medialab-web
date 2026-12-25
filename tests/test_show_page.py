@@ -17,9 +17,9 @@ from medialab_contracts import (
 )
 
 from medialab_web.constants import (
-    AUTO_LABEL,
     BROWSE_LABEL,
     FOLLOW_LABEL,
+    FOLLOWING_LABEL,
     IGNORED_LABEL,
     IN_LIBRARY_LABEL,
     MEDIA_KIND_LABELS,
@@ -147,12 +147,15 @@ async def test_show_page_buttons_target_the_stage_with_the_searching_indicator(
 
 async def test_show_page_series_badges(logged_in, show_client):
     text = (await logged_in.get(SHOW_PATH)).text
-    assert IN_LIBRARY_LABEL not in text and 'class="badge saved"' not in text
+    assert IN_LIBRARY_LABEL not in text and 'class="badge following"' not in text
     show_client.browse_show = AsyncMock(
-        return_value=_show(in_library=True, on_watchlist=True, watchlist_kind=WatchlistKind.SAVED)
+        return_value=_show(
+            in_library=True, on_watchlist=True, watchlist_kind=WatchlistKind.FOLLOWING
+        )
     )
+    show_client.watchlist_episodes = AsyncMock(return_value=None)
     text = (await logged_in.get(SHOW_PATH)).text
-    assert IN_LIBRARY_LABEL in text and 'class="badge saved"' in text
+    assert IN_LIBRARY_LABEL in text and 'class="badge following"' in text
 
 
 async def test_show_page_header_has_an_inline_picker(logged_in, show_client):
@@ -185,13 +188,13 @@ async def test_show_page_following_reads_the_watchlist_episodes(logged_in, show_
     )
     text = (await logged_in.get(SHOW_PATH)).text
     show_client.watchlist_episodes.assert_awaited_once_with(SHOW_ID)
-    assert 'class="badge following"' in text and AUTO_LABEL in text
+    assert 'class="badge following"' in text and FOLLOWING_LABEL in text
     assert text.count(SUBMITTED_LABEL) == 1 and text.count(IGNORED_LABEL) == 1
     assert text.count(WANTED_LABEL) == 1
     assert text.count(f">{RETRY_LABEL}<") == 2
     assert f'hx-delete="/partials/watchlist/{SHOW_ID}/episodes/1/1/submission"' in text
     assert 'hx-delete="/partials/watchlist"' in text and UNFOLLOW_LABEL in text
-    assert "follow-inline" not in text
+    assert 'hx-put="/partials/watchlist/follow"' not in text
 
 
 async def test_show_page_not_following_hides_follow_badges(logged_in, show_client):
@@ -260,7 +263,7 @@ async def test_browse_link_on_watchlist_show_cards(logged_in, mock_client):
             items=[_following(), _saved(tmdb_id=5, media_type=MediaType.MOVIE, title="Heat")]
         )
     )
-    text = (await logged_in.get("/watchlist")).text
+    text = (await logged_in.get("/following?tab=all")).text
     for label in MEDIA_KIND_LABELS.values():
         assert text.count(f'class="media-kind">{label}<') == 1
     assert text.count('hx-target="closest .follow-card" hx-swap="delete"') == 2

@@ -18,6 +18,7 @@
 {% else %}
 <p class="muted">No torrents found for that scope. Try a wider scope or another title.</p>
 {% endif %}
+{% if follow_item %}<p>{% with offer_label = follow_when_out_label %}{% include "partials/follow_offer.html" %}{% endwith %}</p>{% endif %}
 {% if other_groups %}
 <details class="other-results"{% if not groups %} open{% endif %}>
   <summary>{{ other_results_label }} ({{ other_count }})</summary>

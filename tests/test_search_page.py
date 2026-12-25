@@ -6,15 +6,14 @@ from medialab_contracts import ExistingCopy, MediaType, PosterSize, poster_url
 
 from medialab_web.config import AppConfig
 from medialab_web.constants import (
-    AUTO_LABEL,
     DIALOG_DISMISS_LABEL,
     DIALOG_SLOT_ID,
     FOLLOW_LABEL,
+    FOLLOW_LEVEL_LABELS,
     GO_TO_JOBS_LABEL,
     IN_LIBRARY_LABEL,
     MEDIA_KIND_LABELS,
     OTHER_RESULTS_LABEL,
-    PAUSED_LABEL,
     REDO_NOTICE,
     SEARCH_MODE_COOKIE,
     TMDB_RESULTS_MAX,
@@ -82,11 +81,11 @@ async def test_tmdb_results_are_cards_for_movies_and_shows_only(logged_in, mock_
 async def test_tmdb_results_badge_from_watchlist_kind_and_library(logged_in, mock_client):
     mock_client.search_tmdb = AsyncMock(return_value=_tmdb(_result()))
     text = (await logged_in.get("/partials/search/tmdb", params={"query": "x"})).text
-    assert 'class="badge saved"' not in text and 'class="badge following"' not in text
+    assert 'class="badge following"' not in text
     assert IN_LIBRARY_LABEL not in text
     mock_client.search_tmdb = AsyncMock(
         return_value=_tmdb(
-            _result(on_watchlist=True, watchlist_kind="saved"),
+            _result(on_watchlist=True, watchlist_kind="following", follow_level="updates"),
             _result(
                 tmdb_id=2,
                 title="Lost",
@@ -98,8 +97,8 @@ async def test_tmdb_results_badge_from_watchlist_kind_and_library(logged_in, moc
         )
     )
     text = (await logged_in.get("/partials/search/tmdb", params={"query": "x"})).text
-    assert text.count(f'class="badge saved">{PAUSED_LABEL}<') == 1
-    assert text.count(f'class="badge following">{AUTO_LABEL}<') == 1
+    for label in FOLLOW_LEVEL_LABELS.values():
+        assert text.count(f"<title>{label}</title>") == 1
     assert text.count(IN_LIBRARY_LABEL) == 1
 
 

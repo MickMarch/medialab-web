@@ -331,11 +331,11 @@ async def test_history_restore_gets_the_full_page(logged_in, people_client):
 
 async def test_person_credits_show_watchlist_badge(logged_in, people_client):
     saved = _credit(13, "Forrest Gump").model_copy(
-        update={"on_watchlist": True, "watchlist_kind": WatchlistKind.SAVED}
+        update={"on_watchlist": True, "watchlist_kind": WatchlistKind.FOLLOWING}
     )
     people_client.person_page.return_value = _person_page(credits=[saved])
     text = (await logged_in.get(f"/people/{PERSON_ID}")).text
-    assert 'class="badge saved"' in text
+    assert 'class="badge following"' in text
 
 
 async def test_person_credits_are_rows_with_the_role(logged_in, people_client):
