@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% from "partials/level.html" import level_badge %}
 {% block title %}{{ show.title if show else "Show" }} - {% endblock %}
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
@@ -18,7 +17,7 @@
     <p class="muted">
       {% if show.status %}<span class="badge">{{ show.status }}</span>{% endif %}
       {% if show.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
-      {% if item.followed_level %}{{ level_badge(item.followed_level) }}{% endif %}
+      {% include "partials/follow_badge.html" %}
     </p>
     {% if show.overview %}<p class="overview full">{{ show.overview }}</p>{% endif %}
     <p class="show-actions">

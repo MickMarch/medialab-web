@@ -1,0 +1,4 @@
+{#- How a title is followed, beside its name. Empty when it is not, so a change
+    can fill it: ``oob`` replaces it from the answer to a button. -#}
+{% from "partials/level.html" import level_badge %}
+<span class="follow-badge" id="{{ item | follow_badge_id }}"{% if oob is defined and oob %} hx-swap-oob="true"{% endif %}>{% if item.followed_level %}{{ level_badge(item.followed_level) }}{% endif %}</span>

@@ -273,6 +273,7 @@ templates.env.filters["release_name"] = releases.release_name
 templates.env.filters["release_day"] = releases.release_day
 templates.env.filters["followed_buttons"] = releases.followed_buttons
 templates.env.filters["follow_actions_id"] = fmt.follow_actions_id
+templates.env.filters["follow_badge_id"] = fmt.follow_badge_id
 templates.env.globals["never_text"] = NEVER_TEXT
 templates.env.globals["options_label"] = OPTIONS_LABEL
 templates.env.globals["save_options_label"] = SAVE_OPTIONS_LABEL

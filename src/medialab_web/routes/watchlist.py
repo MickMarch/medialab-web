@@ -81,7 +81,7 @@ def _error(request: Request, message: str) -> HTMLResponse:
 
 
 async def _actions(request: Request, client: OrchestratorClient, item: CardItem) -> HTMLResponse:
-    context: dict[str, object] = {"item": item}
+    context: dict[str, object] = {"item": item, "swap_badge": True}
     if not item.following:
         context["buttons"] = await buttons_for(client, item)
     return render(request, _ACTIONS_FRAGMENT, context)
@@ -252,6 +252,7 @@ async def follow_now(
         FOLLOWING_TITLE.format(title=item.title),
         message=FOLLOWING_MESSAGES[item.media_type],
         followed_item=item.as_listed(followed),
+        followed_card=followed,
     )
 
 

@@ -8,11 +8,10 @@ from urllib.parse import quote_plus
 
 from medialab_contracts import (
     MediaType,
-    MovieFollowState,
     MovieReleaseState,
-    MovieStage,
     ReleaseKind,
     UpcomingRelease,
+    WatchlistItem,
 )
 
 from medialab_web.client import OrchestratorClient
@@ -81,19 +80,9 @@ async def buttons_for(client: OrchestratorClient, item: CardItem) -> MovieButton
     return movie_buttons(await client.movie_release(item.tmdb_id), item.year)
 
 
-def followed_buttons(movie: MovieFollowState | None) -> MovieButtons:
-    """From what the last check of a followed movie found, without a lookup."""
-    if movie is None or movie.last_checked_at is None:
-        return ALL_BUTTONS
-    today = local_today()
-    cinema, home = movie.availability.cinema_date, movie.availability.home_date
-    is_due = home is not None and home > today
-    if not is_due and (movie.paused or movie.stage is not MovieStage.WAITING):
-        return ALL_BUTTONS
-    in_cinemas = cinema is not None and cinema <= today
-    return movie_buttons(
-        MovieReleaseState(cinema_date=cinema, home_date=home, in_cinemas=in_cinemas)
-    )
+def followed_buttons(item: WatchlistItem) -> MovieButtons:
+    """From the daily reading of its dates, without a lookup."""
+    return movie_buttons(item.movie.release if item.movie is not None else None, item.year)
 
 
 def showtimes_url(title: str) -> str:

@@ -117,6 +117,7 @@ nav a[aria-current="page"] { color: var(--accent); }
 .no-poster .poster img { display: none; }
 .no-poster .poster-text { display: flex; }
 .poster-badges { position: absolute; top: .4rem; left: .4rem; display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; }
+.title-badges:not(:has(.badge)) { display: none; }
 .badge.following { display: inline-flex; align-items: center; gap: .25rem; background: var(--fg); color: var(--bg); }
 .level-icon { flex: none; width: 1.15em; height: 1.15em; vertical-align: -.2em; }
 summary.button .level-icon, .level-choice .level-icon { margin-right: .4rem; }

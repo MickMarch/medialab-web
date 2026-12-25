@@ -21,7 +21,8 @@
 {% if updates_only_movies %}
 <section class="card start-all">
   <p>{{ updates_only_movies }} movie{{ " has" if updates_only_movies == 1 else "s have" }} updates only.</p>
-  <button hx-post="{{ start_all_path }}" hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ start_all_label }}</button>
+  <button hx-post="{{ start_all_path }}" hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="this"
+          hx-confirm="Download {{ updates_only_movies }} movie{{ "" if updates_only_movies == 1 else "s" }} automatically? Each one now has updates only.">{{ start_all_label }}</button>
 </section>
 {% endif %}
 <div class="follows">

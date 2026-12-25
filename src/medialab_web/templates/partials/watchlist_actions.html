@@ -2,7 +2,7 @@
     (MovieButtons) leaves Follow out for a movie that is out; ``picker_seasons``
     (the show page) renders the picker in place instead of fetching it. Callers
     wrap this in an element with the watchlist_actions_class; every button
-    re-renders that element. -#}
+    re-renders that element, and with ``swap_badge`` the badge by the name. -#}
 {% from "partials/level.html" import level_choice, level_icon %}
 {%- set target = "closest ." ~ watchlist_actions_class -%}
 {%- set is_movie = item.media_type.value == "movie" -%}
@@ -25,3 +25,4 @@
 <button hx-get="{{ follow_partial_path }}" hx-vals='{{ item | card_vals | tojson }}'
         hx-target="{{ target }}" hx-swap="innerHTML" hx-indicator="#busy">{{ follow_label }}</button>
 {% endif %}
+{% if swap_badge is defined and swap_badge %}{% with oob = true %}{% include "partials/follow_badge.html" %}{% endwith %}{% endif %}

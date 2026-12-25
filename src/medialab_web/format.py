@@ -246,6 +246,10 @@ def person_url(person_id: int) -> str:
     return f"{PEOPLE_PATH}/{person_id}"
 
 
+def follow_badge_id(item: _Titled) -> str:
+    return f"{follow_actions_id(item)}-badge"
+
+
 def follow_actions_id(item: _Titled) -> str:
     """The element with a title's Follow buttons, wherever it is on the page."""
     media_type, tmdb_id = title_url(item).split("/")[-2:]

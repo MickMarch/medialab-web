@@ -10,9 +10,7 @@ from medialab_contracts import (
     FollowedTitle,
     FollowLevel,
     MediaType,
-    MovieAvailability,
     MovieReleaseState,
-    MovieStage,
     ReleaseKind,
     TitleDetail,
     TitleEnding,
@@ -146,17 +144,16 @@ async def test_showtimes_is_a_plain_search_link(logged_in, mock_client):
 @pytest.mark.parametrize(
     ("state", "labels"),
     [
-        ({"availability": AHEAD}, set()),
-        ({"availability": IN_CINEMAS}, {CHOOSE_LABEL, SHOWTIMES_LABEL}),
-        ({"availability": IN_CINEMAS, "paused": True}, {CHOOSE_LABEL, SHOWTIMES_LABEL}),
-        ({"stage": MovieStage.SEARCHING}, {ONE_TAP_LABEL, CHOOSE_LABEL}),
-        ({"last_checked_at": None}, {ONE_TAP_LABEL, CHOOSE_LABEL}),
+        ({"release": AHEAD}, set()),
+        ({"release": AHEAD, "paused": True, "last_checked_at": None}, set()),
+        ({"release": IN_CINEMAS}, {CHOOSE_LABEL, SHOWTIMES_LABEL}),
+        ({"release": IN_CINEMAS, "paused": True}, {CHOOSE_LABEL, SHOWTIMES_LABEL}),
+        ({"release": OUT}, {ONE_TAP_LABEL, CHOOSE_LABEL}),
+        ({"release": MovieReleaseState()}, {ONE_TAP_LABEL, CHOOSE_LABEL}),
+        ({"release": None}, {ONE_TAP_LABEL, CHOOSE_LABEL}),
     ],
 )
 async def test_the_card_of_a_followed_movie_fits_too(logged_in, mock_client, state, labels):
-    if "availability" in state:
-        dates = state["availability"].model_dump(include=set(MovieAvailability.model_fields))
-        state = state | {"availability": MovieAvailability(**dates)}
     mock_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[_movie(**state)]))
     mock_client.get_settings = AsyncMock(return_value=None)
     assert _labels((await logged_in.get("/following?tab=all")).text) == labels
@@ -228,11 +225,37 @@ async def test_the_download_step_of_a_show_offers_new_episodes(logged_in, mock_c
 
 async def test_follow_now_downloads_and_updates_the_page(logged_in, mock_client):
     mock_client.add_to_watchlist = AsyncMock(return_value=_movie())
-    mock_client.follow_movie = AsyncMock(return_value=_movie())
+    followed = _movie().model_copy(update={"tmdb_id": 1})
+    mock_client.follow_movie = AsyncMock(return_value=followed)
     text = (await logged_in.post(FOLLOW_NOW_PARTIAL_PATH, data=MOVIE)).text
     assert mock_client.follow_movie.await_args.args[1].level is FollowLevel.DOWNLOAD
     assert "Following Dune" in text
     assert 'id="follow-movie-1" hx-swap-oob="innerHTML"' in text
+    assert 'id="follow-movie-1-badge" hx-swap-oob="true"' in text
+    assert 'id="follow-movie-1-card" hx-swap-oob="true"' in text
+
+
+async def test_the_badge_follows_every_change(logged_in, mock_client):
+    page = (await logged_in.get(DETAIL, params=_detail_params(tmdb_id=1))).text
+    assert page.count('id="follow-movie-1-badge"') == 1 and "hx-swap-oob" not in page
+    mock_client.pause_follow = AsyncMock(return_value=_movie(paused=True))
+    form = _detail_params(tmdb_id=1, **FOLLOWED, follow_level="download") | {"level": "updates"}
+    text = (await logged_in.post("/partials/watchlist/follow/level", data=form)).text
+    badge = text.split('id="follow-movie-1-badge" hx-swap-oob="true">')[1].split("</svg>")[0]
+    assert FOLLOW_LEVEL_LABELS[FollowLevel.UPDATES] in badge
+    mock_client.remove_from_watchlist = AsyncMock(return_value=True)
+    mock_client.movie_release = AsyncMock(return_value=OUT)
+    text = (await logged_in.delete("/partials/watchlist", params=form)).text
+    assert 'id="follow-movie-1-badge" hx-swap-oob="true"></span>' in text
+
+
+async def test_downloading_everything_asks_first(logged_in, mock_client):
+    mock_client.list_watchlist = AsyncMock(
+        return_value=WatchlistResponse(items=[_movie(paused=True), _movie(paused=True)])
+    )
+    mock_client.get_settings = AsyncMock(return_value=None)
+    text = (await logged_in.get("/following?tab=all")).text
+    assert 'hx-confirm="Download 2 movies automatically?' in text
 
 
 async def test_follow_now_of_a_show_takes_new_episodes(logged_in, mock_client):

@@ -1,11 +1,12 @@
 {#- One followed title. Expects ``item`` (WatchlistItem). A show has its
-    episodes, a movie its own download buttons. -#}
+    episodes, a movie its own download buttons. ``oob`` replaces the card where
+    it is on the page. -#}
 {% from "partials/level.html" import level_badge, level_choice %}
 {%- set card = item | watchlist_card -%}
 {%- set src = item.poster_path | poster_url -%}
 {%- set options = item.follow or item.movie -%}
 {%- set follow_path = watchlist_partial_path ~ "/" ~ item.media_type.value ~ "/" ~ item.tmdb_id ~ "/follow" -%}
-<article class="card follow-card">
+<article class="card follow-card" id="{{ card | follow_actions_id }}-card"{% if oob is defined and oob %} hx-swap-oob="true"{% endif %}>
   <div class="follow-poster">{% if src %}<img src="{{ src }}" alt="{{ item.title }} poster" loading="lazy">{% endif %}</div>
   <div class="follow-body">
     <h3><a href="{{ card | title_url }}">{{ item.title }}</a>{% if item.year %} <span class="muted">({{ item.year }})</span>{% endif %}</h3>
@@ -49,7 +50,7 @@
     </div>
     <div class="{{ follow_notice_class }}"></div>
     {% if item.movie %}
-    <div class="follow-actions">{% with item = card, query = "", buttons = item.movie | followed_buttons %}{% include "partials/download_button.html" %}{% endwith %}</div>
+    <div class="follow-actions">{% with item = card, query = "", buttons = item | followed_buttons %}{% include "partials/download_button.html" %}{% endwith %}</div>
     {% endif %}
   </div>
   {% if item.follow %}

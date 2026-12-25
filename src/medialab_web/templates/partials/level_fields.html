@@ -4,6 +4,6 @@
   <fieldset>
     <legend>{{ follow_label }}: {{ item.title }}</legend>
     {% for level, label in follow_levels.items() %}
-    <label class="radio"><input type="radio" name="level" value="{{ level.value }}"{% if loop.first %} checked{% endif %}> {{ level_icon(level) }} <span>{{ label }} <span class="muted">{{ follow_level_hints[level] }}</span></span></label>
+    <label class="radio"><input type="radio" name="level" value="{{ level.value }}"{% if loop.first %} checked{% endif %}> {{ level_icon(level, is_named=false) }} <span>{{ label }} <span class="muted">{{ follow_level_hints[level] }}</span></span></label>
     {% endfor %}
   </fieldset>

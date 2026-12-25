@@ -1,7 +1,8 @@
 {#- The outcome of an action, opened over the page so it is seen wherever the
     action was taken. ``title`` always; ``message``, ``release_name``,
     ``failures`` (bulk results with their reasons) and ``job`` when they apply.
-    ``followed_item`` re-renders the Follow buttons of a title elsewhere on the page.
+    ``followed_item`` re-renders the Follow buttons of a title elsewhere on the page,
+    ``followed_card`` its card on the Following page.
     ``removed_id`` takes an element off the page.
     ``library_row`` re-renders a library title, open at what was changed.
     ``clear_stage`` empties the torrent step and ``table`` re-renders the jobs
@@ -19,7 +20,9 @@
     <button class="primary" autofocus>{{ dialog_dismiss_label }}</button>
   </form>
 </dialog>
-{% if followed_item %}<div id="{{ followed_item | follow_actions_id }}" hx-swap-oob="innerHTML">{% with item = followed_item %}{% include "partials/watchlist_actions.html" %}{% endwith %}</div>{% endif %}
+{% if followed_item %}<div id="{{ followed_item | follow_actions_id }}" hx-swap-oob="innerHTML">{% with item = followed_item %}{% include "partials/watchlist_actions.html" %}{% endwith %}</div>
+{% with item = followed_item, oob = true %}{% include "partials/follow_badge.html" %}{% endwith %}{% endif %}
+{% if followed_card %}{% with item = followed_card, oob = true %}{% include "partials/follow_card.html" %}{% endwith %}{% endif %}
 {% if removed_id %}<div id="{{ removed_id }}" hx-swap-oob="delete"></div>{% endif %}
 {% if library_row %}{% with title = library_row.title, seasons = library_row.seasons, versions = library_row.versions, open_season = library_row.open_season %}{% include "partials/library_row.html" %}{% endwith %}{% endif %}
 {% if clear_stage %}<div id="stage" hx-swap-oob="innerHTML"></div>{% endif %}

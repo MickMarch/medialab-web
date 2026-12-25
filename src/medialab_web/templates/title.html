@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "partials/person_chip.html" import person_chip %}
-{% from "partials/level.html" import level_badge %}
 {% block title %}{{ title.title if title else "Title" }} - {% endblock %}
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
@@ -21,10 +20,10 @@
       <h1>{{ title.title }}</h1>
       <p class="muted">{{ facts | join(" \u00b7 ") }}</p>
       {% if title.genres %}<p class="muted">{{ title.genres | join(", ") }}</p>{% endif %}
-      {% if title.in_library or item.followed_level %}<p>
+      <p class="title-badges">
         {% if title.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
-        {% if item.followed_level %}{{ level_badge(item.followed_level) }}{% endif %}
-      </p>{% endif %}
+        {% include "partials/follow_badge.html" %}
+      </p>
     </div>
     <div class="title-actions">
       {% include "partials/download_button.html" %}
