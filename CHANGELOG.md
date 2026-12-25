@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-25
+
 ### Changed
 
 - Upcoming starts with what is in cinemas now, with its home date and Showtimes. A title without a date has its own row with what it waits for, and every row says Movie or Show (MickMarch/medialab#247).
