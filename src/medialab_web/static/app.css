@@ -390,7 +390,6 @@ button.switch[aria-checked="true"] { background: var(--selected); border-color: 
   .discover-bar .toggle a { flex: 1; display: grid; place-items: center; min-height: var(--control-height); }
   .library-bar .toggle { flex: 1 0 100%; }
   .library-bar .toggle a { flex: 1; }
-  .library-bar form { order: 1; }
   .discover-bar label { display: flex; }
   .discover-bar select { width: 100%; min-height: var(--control-height); }
   .search-field select { max-width: 6.2rem; padding: .5rem .3rem; }

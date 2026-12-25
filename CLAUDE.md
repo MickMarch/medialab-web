@@ -42,7 +42,7 @@ src/medialab_web/
 │                   and bulk dismiss),
 │                   search (/search, tmdb/scope/torrents partials, /downloads, /downloads/best, the progress
 │                   partial the searching bar polls while a search runs),
-│                   settings (/settings page, save and reset rows), bot_people (the Discord
+│                   settings (/settings page, save and reset rows, the services partial), bot_people (the Discord
 │                   people section of Settings: approve, remove, forget), messages (the Discord
 │                   messages section of Settings: states, send again, send test), system (/health),
 │                   discover (/discover grid and detail partial),

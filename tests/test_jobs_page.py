@@ -471,3 +471,20 @@ async def test_pages_poll_the_banner_but_login_does_not(client, logged_in):
     assert 'hx-get="/partials/credentials"' in home
     login = (await client.get("/login")).text
     assert 'hx-get="/partials/credentials"' not in login
+
+
+async def test_a_downloader_that_is_down_says_nothing_about_the_vpn(logged_in, mock_client):
+    down = DownstreamHealth(torrent_downloader=False, medialab_jellyfin=True)
+    mock_client.health.return_value = mock_client.health.return_value.model_copy(
+        update={"downstream": down, "vpn_interface_bound": False}
+    )
+    text = (await logged_in.get("/partials/storage")).text
+    assert "torrent-downloader is down" in text and "VPN" not in text
+    services = (await logged_in.get("/partials/services")).text
+    assert "unknown" in services and "not bound" not in services
+
+
+async def test_storage_shows_without_the_gateways_health(logged_in, mock_client):
+    mock_client.health = AsyncMock(return_value=None)
+    text = (await logged_in.get("/partials/storage")).text
+    assert "600 GB free" in text and MAINTENANCE_URL not in text

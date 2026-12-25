@@ -9,14 +9,14 @@
     <a href="{{ link(kind, sort) }}" class="{{ 'active' if kind == media_type else '' }}"{% if kind == media_type %} aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </div>
+  <input type="search" class="library-filter" placeholder="Filter by name" aria-label="Filter by name"
+         oninput="filterLibrary(this.value)" autocomplete="off">
   <form action="{{ library_path }}" onchange="this.submit()">
     {% if media_type %}<input type="hidden" name="media_type" value="{{ media_type.value }}">{% endif %}
     <select name="sort" aria-label="Sort">
       {% for order, label in library_sort_labels.items() %}<option value="{{ order.value }}"{% if order == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
     </select>
   </form>
-  <input type="search" class="library-filter" placeholder="Filter by name" aria-label="Filter by name"
-         oninput="filterLibrary(this.value)" autocomplete="off">
 </section>
 {% if titles is none %}
 <p class="error">Could not load the library. Jellyfin or the gateway is not reachable.</p>
