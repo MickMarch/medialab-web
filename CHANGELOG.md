@@ -14,7 +14,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Opens on Discover unless another start page was chosen, and Search is a
-  magnifying glass at the end of the menu (MickMarch/medialab#241).
+  magnifying glass at the end of the menu. A start page chosen before is
+  forgotten once, since saving any look stored the old one
+  (MickMarch/medialab#241).
+- What to search for (all titles, movies, shows or people) is one choice inside
+  the search bar (MickMarch/medialab#241).
 
 ## [0.37.0] - 2026-12-23
 

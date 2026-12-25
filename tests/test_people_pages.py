@@ -300,7 +300,7 @@ async def test_search_page_has_toggle_and_remembers_mode(logged_in, people_clien
     assert 'name="mode"' in text and 'value="people"' in text
     logged_in.cookies.set(SEARCH_MODE_COOKIE, SearchMode.PEOPLE.value)
     text = (await logged_in.get("/search")).text
-    assert 'value="people" checked' in text
+    assert 'value="people" selected' in text
 
 
 async def test_people_search_failure_shows_error(logged_in, people_client):

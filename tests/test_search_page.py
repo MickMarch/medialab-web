@@ -1,3 +1,4 @@
+import re
 from unittest.mock import AsyncMock
 
 import pytest
@@ -130,27 +131,15 @@ async def test_search_modes_keep_one_kind_of_title(logged_in, mock_client, mode,
 async def test_search_page_remembers_the_kind(logged_in, cookie, checked):
     logged_in.cookies.set(SEARCH_MODE_COOKIE, cookie)
     text = (await logged_in.get("/search")).text
-    assert f'value="{checked.value}" checked' in text
-    assert 'hx-trigger="submit, change from:find .modes"' in text
+    assert f'value="{checked.value}" selected' in text
+    assert 'hx-trigger="submit, change from:find select"' in text
 
 
-@pytest.mark.parametrize(
-    ("mode", "kind", "kept"),
-    [("titles", "shows", "shows"), ("titles", "titles", "titles"), ("people", "shows", "people")],
-)
-async def test_the_kind_of_title_counts_only_under_titles(logged_in, mock_client, mode, kind, kept):
-    mock_client.search_tmdb = AsyncMock(return_value=_tmdb())
-    mock_client.search_people = AsyncMock(return_value=None)
-    params = {"query": "x", "mode": mode, "kind": kind}
-    response = await logged_in.get("/partials/search", params=params)
-    assert response.cookies.get(SEARCH_MODE_COOKIE) == kept
-
-
-async def test_movies_and_shows_are_a_second_choice(logged_in):
-    logged_in.cookies.set(SEARCH_MODE_COOKIE, SearchMode.SHOWS.value)
+async def test_what_to_search_for_is_one_choice_inside_the_bar(logged_in):
     text = (await logged_in.get("/search")).text
-    assert 'name="mode" value="titles" checked' in text and 'name="mode" value="shows"' not in text
-    assert 'name="kind" value="shows" checked' in text
+    field = re.search(r'<span class="search-field">.*?</button>', text, re.S).group()
+    assert re.findall(r'<option value="(\w+)"', field) == ["titles", "movies", "shows", "people"]
+    assert field.index("<input") < field.index("<select") < field.index("<button")
 
 
 async def test_one_kind_is_picked_before_the_result_cap(logged_in, mock_client):

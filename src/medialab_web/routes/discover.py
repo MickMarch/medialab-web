@@ -11,7 +11,7 @@ from pydantic import BeforeValidator
 
 from medialab_web.auth import require_session
 from medialab_web.client import OrchestratorClient
-from medialab_web.constants import DISCOVER_LIST_LABELS, DISCOVER_PATH, FIRST_PAGE
+from medialab_web.constants import DISCOVER_PATH, FIRST_PAGE, KIDS_SHOWS_GENRE
 from medialab_web.deps import get_client
 from medialab_web.rendering import render
 from medialab_web.routes.search import search_timeout_seconds
@@ -55,9 +55,10 @@ async def _titles(
 
 
 def _not_listed(genres: list[Genre], offered: list[DiscoverList]) -> list[Genre]:
-    """Without a genre that has the name of a list, as Kids does for shows."""
-    names = {DISCOVER_LIST_LABELS[listing] for listing in offered}
-    return [genre for genre in genres if genre.name not in names]
+    """Without the genre that is there as the Kids list."""
+    if DiscoverList.KIDS not in offered:
+        return genres
+    return [genre for genre in genres if genre.id != KIDS_SHOWS_GENRE]
 
 
 def _items_context(
@@ -75,10 +76,15 @@ async def discover_page(
 ) -> HTMLResponse:
     genres = await client.discover_genres(media_type)
     offered = genres.lists if genres else [DiscoverList.TRENDING]
-    # Switching between Movies and Shows, or an old address, can ask for a list
-    # that is not there.
+    if genre == KIDS_SHOWS_GENRE and DiscoverList.KIDS in offered:
+        genre = DiscoverList.KIDS
+    # Movies have seasons that shows do not, and an old address may be out of
+    # season. When the genres could not be read, the list may still answer.
     if isinstance(genre, DiscoverList) and genre not in offered:
-        genre = DiscoverList.TRENDING
+        if genres is None:
+            offered = [*offered, genre]
+        else:
+            genre = DiscoverList.TRENDING
     response = await _titles(client, media_type, genre, FIRST_PAGE)
     return render(
         request,
@@ -88,6 +94,7 @@ async def discover_page(
             "lists": offered,
             "genres": _not_listed(genres.genres if genres else [], offered),
             "media_types": list(MediaType),
+            "kept_list": genre if genre in offered[1:] else None,
         },
     )
 

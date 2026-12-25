@@ -35,6 +35,12 @@ async def test_an_unknown_choice_opens_discover(logged_in):
     assert (await logged_in.get("/")).headers["location"] == "/discover"
 
 
+async def test_saving_only_the_look_chooses_no_start_page(logged_in):
+    form = {"theme": "slate", "mode": "system", "start": "discover"}
+    saved = await logged_in.post("/settings/appearance", data=form)
+    assert START_PAGE_COOKIE not in saved.cookies
+
+
 async def test_signed_out_goes_to_login(client):
     assert (await client.get("/")).headers["location"].startswith("/login")
 
@@ -45,3 +51,8 @@ async def test_jobs_is_near_the_end_of_the_menu(logged_in):
     assert labels == ["Discover", "Watchlist", "Library", "Jobs", "Settings"]
     assert re.findall(r'<a href="([^"]+)"', nav)[-1] == "/search"
     assert 'aria-label="Search"' in nav
+
+
+async def test_the_search_icon_is_marked_on_its_page(logged_in):
+    text = (await logged_in.get("/search")).text
+    assert re.search(r'class="nav-search"[^>]*aria-current="page"', text)

@@ -146,7 +146,7 @@ def _offering(*genres: Genre) -> AsyncMock:
 async def test_lists_stand_above_the_genres(logged_in, discover_client):
     discover_client.discover_genres = _offering(Genre(id=28, name="Action"))
     text = (await logged_in.get("/discover")).text
-    select = re.search(r'<select name="genre">.*?</select>', text, re.S).group()
+    select = re.search(r'<select name="genre".*?</select>', text, re.S).group()
     entries = re.findall(r'<option value="(\w+)"|(<hr>)', select)
     assert [a or b for a, b in entries] == ["trending", "christmas", "kids", "<hr>", "28"]
 
@@ -172,6 +172,32 @@ async def test_a_list_out_of_season_opens_trending(logged_in, discover_client):
     text = (await logged_in.get("/discover", params={"genre": "halloween"})).text
     assert '<option value="trending" selected>' in text
     discover_client.discover.assert_awaited_once_with(MediaType.MOVIE, page=1)
+
+
+async def test_the_kids_genre_of_shows_is_the_kids_list(logged_in, discover_client):
+    discover_client.discover_genres = _offering(Genre(id=10762, name="Kids"))
+    params = {"media_type": "show", "genre": 10762}
+    assert (
+        '<option value="kids" selected>' in (await logged_in.get("/discover", params=params)).text
+    )
+
+
+async def test_a_list_is_kept_between_movies_and_shows(logged_in, discover_client):
+    discover_client.discover_genres = _offering()
+    text = (await logged_in.get("/discover", params={"genre": "kids"})).text
+    assert "/discover?media_type=show&amp;genre=kids" in text
+    assert "genre=" not in (await logged_in.get("/discover")).text
+
+
+async def test_a_list_answers_when_the_genres_do_not(logged_in, discover_client):
+    discover_client.discover_genres = AsyncMock(return_value=None)
+    text = (await logged_in.get("/discover", params={"genre": "kids"})).text
+    assert '<option value="kids" selected>' in text
+
+
+async def test_a_gateway_without_lists_offers_trending(logged_in, discover_client):
+    text = (await logged_in.get("/discover")).text
+    assert re.findall(r'<option value="([a-z]+)"', text) == ["trending"]
 
 
 async def test_more_of_a_list(logged_in, discover_client):

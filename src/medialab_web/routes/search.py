@@ -51,7 +51,6 @@ from medialab_web.constants import (
     SHOWN_ERROR_CODES,
     SUGGEST_PARTIAL_PATH,
     SUGGEST_PAUSE_MS,
-    TITLE_KIND_LABELS,
     TITLE_PATH,
     TMDB_RESULTS_MAX,
     WHOLE_SERIES,
@@ -109,11 +108,6 @@ def _remembered_mode(request: Request, mode: SearchMode | None) -> SearchMode:
         return SearchMode.TITLES
 
 
-def _chosen_mode(mode: SearchMode, kind: SearchMode | None) -> SearchMode:
-    """The page's two choices as one; the kind of title counts only under Titles."""
-    return kind if mode is SearchMode.TITLES and kind in TITLE_KIND_LABELS else mode
-
-
 def _remember(response: HTMLResponse, mode: SearchMode) -> HTMLResponse:
     """Keep the choice for the next visit to the Search page."""
     response.set_cookie(SEARCH_MODE_COOKIE, mode.value, httponly=True, samesite="lax")
@@ -131,8 +125,6 @@ async def search_page(
             "query": query or "",
             "mode": _remembered_mode(request, mode),
             "search_modes": SEARCH_MODE_LABELS,
-            "title_kinds": TITLE_KIND_LABELS,
-            "first_mode": SearchMode.TITLES,
             "suggest_path": SUGGEST_PARTIAL_PATH,
             "suggest_pause_ms": SUGGEST_PAUSE_MS,
             "suggest_min_length": SUGGEST_QUERY_MIN_LENGTH,
@@ -146,13 +138,11 @@ async def search_results(
     request: Request,
     query: str,
     mode: SearchMode = SearchMode.TITLES,
-    kind: SearchMode | None = None,
     page: int = FIRST_PAGE,
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
     """Titles, one kind of title, or people for the search bar; the mode is remembered for the
     next visit to the Search page."""
-    mode = _chosen_mode(mode, kind)
     if mode is SearchMode.PEOPLE:
         response = await people_results(request, query, max(page, FIRST_PAGE), client)
     else:
@@ -165,11 +155,10 @@ async def suggestions(
     request: Request,
     query: str = "",
     mode: SearchMode = SearchMode.TITLES,
-    kind: SearchMode | None = None,
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
     """Names for a half-typed text; nothing when it is short or the gateway fails."""
-    mode, text = _chosen_mode(mode, kind), query.strip()
+    text = query.strip()
     found = None
     if SUGGEST_QUERY_MIN_LENGTH <= len(text) <= SUGGEST_QUERY_MAX_LENGTH:
         found = await client.suggest(text, SuggestKind(mode.value))

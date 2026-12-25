@@ -56,7 +56,7 @@ src/medialab_web/
 │                   leftovers (/library/leftovers: what belongs to nothing anymore, remove),
 │                   people (/titles/{media_type}/{tmdb_id}, the card's cast row partial,
 │                   /people/{id} with its credits partial); search's /partials/search
-│                   dispatches Titles or People and remembers the mode in a cookie
+│                   dispatches titles or people and remembers the mode in a cookie
 ├── media.py        TMDB media type -> contracts MediaType
 ├── templates/      base, login, index, search, discover, watchlist, show, settings, partials/
 │                   (title_row macro shared by search, discover and person credits, opening

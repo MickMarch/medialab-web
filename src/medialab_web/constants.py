@@ -165,6 +165,8 @@ DEFAULT_SEARCH_TIMEOUT_SECONDS = 15
 RELEASE_NAME_SEPARATORS = "._- "
 SETTINGS_PATH = "/settings"
 DISCOVER_PATH = "/discover"
+KIDS_SHOWS_GENRE = 10762
+"""TMDB's genre behind the Kids list of shows."""
 DISCOVER_LIST_LABELS = {
     DiscoverList.TRENDING: "Trending this week",
     DiscoverList.VALENTINES: "Valentine's",
@@ -306,14 +308,12 @@ class SearchMode(StrEnum):
     PEOPLE = "people"
 
 
-SEARCH_MODE_LABELS = {SearchMode.TITLES: "Titles", SearchMode.PEOPLE: "People"}
-"""The first choice on the Search page."""
-TITLE_KIND_LABELS = {
-    SearchMode.TITLES: "All",
+SEARCH_MODE_LABELS = {
+    SearchMode.TITLES: "All titles",
     SearchMode.MOVIES: MEDIA_TYPE_LABELS[MediaType.MOVIE],
     SearchMode.SHOWS: MEDIA_TYPE_LABELS[MediaType.SHOW],
+    SearchMode.PEOPLE: "People",
 }
-"""The second choice, under Titles."""
 SEARCH_MODE_MEDIA_TYPES = {
     SearchMode.MOVIES: MediaType.MOVIE,
     SearchMode.SHOWS: MediaType.SHOW,
@@ -411,7 +411,8 @@ class StartPage(StrEnum):
     JOBS = "jobs"
 
 
-START_PAGE_COOKIE = "medialab_start_page"
+# Not the first name it had: every saved look stored the old default under it.
+START_PAGE_COOKIE = "medialab_opens_on"
 DEFAULT_START_PAGE = StartPage.DISCOVER
 START_PAGE_PATHS = {
     StartPage.SEARCH: SEARCH_PATH,
