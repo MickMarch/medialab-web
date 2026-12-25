@@ -379,7 +379,8 @@ button.switch[aria-checked="true"] { background: var(--selected); border-color: 
   header.top:has(nav) .brand { display: none; }
   header.top nav { flex: 1; min-width: 0; flex-wrap: nowrap; gap: 0; overflow-x: auto; }
   header.top nav a { padding: .75rem .38rem; font-size: .88rem; white-space: nowrap; }
-  header.top nav .nav-search { margin-left: auto; padding: .5rem .6rem; }
+  header.top nav .nav-search { position: sticky; right: 0; margin-left: auto; padding: .5rem .6rem; }
+  header.top nav .nav-search:not([aria-current]) { background: var(--bg); }
 }
 header.top nav a { text-decoration: none; }
 header.top nav a[aria-current="page"] { font-weight: 600; }

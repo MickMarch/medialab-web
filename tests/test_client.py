@@ -601,9 +601,7 @@ async def test_discover_asks_for_a_list_by_name(client):
     from medialab_contracts import DiscoverList
 
     mock_get = AsyncMock(return_value=_mock_response(200, _DISCOVER))
-    with patch.object(
-        client._http, "get", new=AsyncMock(return_value=_mock_response(200, _DISCOVER))
-    ) as mock_get:
+    with patch.object(client._http, "get", new=mock_get):
         await client.discover(MediaType.MOVIE, listing=DiscoverList.CHRISTMAS)
     assert mock_get.call_args.kwargs["params"] == {"page": 1, "list": "christmas"}
 
