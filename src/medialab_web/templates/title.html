@@ -20,6 +20,10 @@
       <h1>{{ title.title }}</h1>
       <p class="muted">{{ facts | join(" \u00b7 ") }}</p>
       {% if title.genres %}<p class="muted">{{ title.genres | join(", ") }}</p>{% endif %}
+      <p class="review-links">
+        {% for site, url in title | review_links %}<a href="{{ url }}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">{{ site }}</a>
+        {% endfor %}
+      </p>
       <p class="title-badges">
         {% if title.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
         {% include "partials/follow_badge.html" %}

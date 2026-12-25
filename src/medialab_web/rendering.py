@@ -221,6 +221,7 @@ templates.env.globals["stylesheet_urls"] = [
     static_url(STYLESHEET_NAME),
 ]
 templates.env.globals["suggest_script_url"] = static_url(SUGGEST_SCRIPT_NAME)
+templates.env.filters["review_links"] = fmt.review_links
 templates.env.filters["job_title"] = fmt.job_title
 templates.env.filters["short_date"] = fmt.short_date
 templates.env.filters["format_size"] = fmt.format_size
