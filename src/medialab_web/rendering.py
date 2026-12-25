@@ -170,6 +170,7 @@ from medialab_web.constants import (
     TIDY_PATH,
     TIDY_REFRESH_SECONDS,
     TIDY_UNDO_PATH,
+    TITLE_ENDING_TEXT,
     TITLES_PATH,
     TMDB_ATTRIBUTION,
     TOUCH_ICON,
@@ -179,6 +180,7 @@ from medialab_web.constants import (
     TRAILERS_PARTIAL_PATH,
     UNAIRED_LABEL,
     UNFOLLOW_LABEL,
+    UPCOMING_ENDED_LABEL,
     UPCOMING_UNDATED_LABEL,
     WANTED_LABEL,
     WATCH_TRAILER_LABEL,
@@ -264,6 +266,8 @@ templates.env.globals["follow_level_partial_path"] = FOLLOW_LEVEL_PARTIAL_PATH
 templates.env.globals["one_tap_label"] = ONE_TAP_LABEL
 templates.env.globals["showtimes_label"] = SHOWTIMES_LABEL
 templates.env.globals["undated_label"] = UPCOMING_UNDATED_LABEL
+templates.env.globals["ended_label"] = UPCOMING_ENDED_LABEL
+templates.env.globals["ending_text"] = TITLE_ENDING_TEXT
 templates.env.filters["showtimes_url"] = releases.showtimes_url
 templates.env.filters["release_name"] = releases.release_name
 templates.env.filters["release_day"] = releases.release_day

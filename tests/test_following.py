@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock
 import pytest
 from medialab_contracts import (
     BestDownloadResult,
+    EndedTitle,
     FollowedTitle,
     FollowLevel,
     MediaType,
@@ -14,6 +15,7 @@ from medialab_contracts import (
     MovieStage,
     ReleaseKind,
     TitleDetail,
+    TitleEnding,
     UpcomingRelease,
     UpcomingResponse,
     WatchlistKind,
@@ -33,6 +35,7 @@ from medialab_web.constants import (
     FOLLOWING_LABEL,
     ONE_TAP_LABEL,
     SHOWTIMES_LABEL,
+    UPCOMING_ENDED_LABEL,
     UPCOMING_LATER_LABEL,
     UPCOMING_SOON_LABEL,
     UPCOMING_UNDATED_LABEL,
@@ -288,6 +291,24 @@ async def test_upcoming_opens_first_and_groups_by_nearness(logged_in, mock_clien
     assert places == sorted(places)
     assert text.count(f">{SHOWTIMES_LABEL}<") == 1
     assert text.count(f"<title>{FOLLOW_LEVEL_LABELS[FollowLevel.UPDATES]}</title>") == 1
+
+
+async def test_cancelled_and_ended_shows_have_their_own_section(logged_in, mock_client):
+    over = [
+        EndedTitle(tmdb_id=n, media_type=MediaType.SHOW, title=title, ending=ending)
+        for n, title, ending in (
+            (7, "Stick", TitleEnding.CANCELLED),
+            (8, "Dark", TitleEnding.ENDED),
+        )
+    ]
+    mock_client.upcoming = AsyncMock(
+        return_value=UpcomingResponse(releases=[], undated=[], ended=over)
+    )
+    text = (await logged_in.get("/following?tab=upcoming")).text
+    order = [UPCOMING_ENDED_LABEL, ">Stick</a>", ">Cancelled<", ">Dark</a>", ">Ended<"]
+    places = [text.index(part) for part in order]
+    assert places == sorted(places)
+    assert "Nothing is on its way" not in text
 
 
 async def test_without_dates_all_titles_opens_first(logged_in, mock_client):

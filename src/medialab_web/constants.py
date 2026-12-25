@@ -21,6 +21,7 @@ from medialab_contracts import (
     NoticeWarning,
     ReleaseKind,
     TidyState,
+    TitleEnding,
 )
 
 SESSION_COOKIE_NAME = "medialab_session"
@@ -233,6 +234,8 @@ UPCOMING_SOON_DAYS = 7
 UPCOMING_SOON_LABEL = f"Next {UPCOMING_SOON_DAYS} days"
 UPCOMING_LATER_LABEL = "Later"
 UPCOMING_UNDATED_LABEL = "No date yet"
+UPCOMING_ENDED_LABEL = "Cancelled or ended"
+TITLE_ENDING_TEXT = {TitleEnding.CANCELLED: "Cancelled", TitleEnding.ENDED: "Ended"}
 RELEASE_KIND_TEXT = {
     ReleaseKind.CINEMA: "In cinemas",
     ReleaseKind.HOME: "Out at home",

@@ -9,7 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Upcoming: the release dates ahead of everything followed, on the Following
-  page (MickMarch/medialab#242).
+  page, with a section for what was cancelled or has ended
+  (MickMarch/medialab#242).
 - A movie in cinemas has a Showtimes link and says when it is out at home; one
   not in cinemas yet says when it is (MickMarch/medialab#242).
 - When nothing is found for a movie, it can be followed from there and is
