@@ -228,6 +228,9 @@ NAV_LINKS = (
 SHOWTIMES_LABEL = "Showtimes"
 SHOWTIMES_URL = "https://www.google.com/search?q={query}"
 SHOWTIMES_QUERY = "{title} showtimes near me"
+IMDB_TITLE_URL = "https://www.imdb.com/title/{imdb_id}/"
+IMDB_SEARCH_URL = "https://www.imdb.com/find/?q={query}"
+ROTTEN_TOMATOES_SEARCH_URL = "https://www.rottentomatoes.com/search?search={query}"
 RELEASE_LOOKUP_TIMEOUT_SECONDS = 4.0
 """A card does not wait longer for a movie's dates; it then shows every button."""
 UPCOMING_SOON_DAYS = 7

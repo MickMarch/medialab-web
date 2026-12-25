@@ -3,6 +3,7 @@
 import re
 from datetime import UTC, date, datetime
 from typing import Protocol
+from urllib.parse import quote, quote_plus
 
 from markupsafe import Markup, escape
 from medialab_contracts import (
@@ -18,6 +19,7 @@ from medialab_contracts import (
     MovieQuality,
     MovieStage,
     PosterSize,
+    TitleDetail,
     poster_url,
 )
 
@@ -29,6 +31,8 @@ from medialab_web.constants import (
     FOLLOW_ACTIONS_ID_PREFIX,
     FOLLOW_LEVEL_LABELS,
     FROM_BEGINNING_TEXT,
+    IMDB_SEARCH_URL,
+    IMDB_TITLE_URL,
     JOB_ROW_ID_PREFIX,
     JOBS_PATH,
     LIBRARY_ROW_ID_PREFIX,
@@ -40,6 +44,7 @@ from medialab_web.constants import (
     PEOPLE_PATH,
     RELEASE_CODE_SEPARATOR,
     RELEASE_NAME_SEPARATORS,
+    ROTTEN_TOMATOES_SEARCH_URL,
     SECONDS_PER_DAY,
     SECONDS_PER_HOUR,
     SECONDS_PER_MINUTE,
@@ -240,6 +245,17 @@ def title_url(item: _Titled) -> str:
     raw = item.media_type.value if isinstance(item.media_type, MediaType) else item.media_type
     media_type = from_tmdb_media_type(raw) or MediaType(raw)
     return f"{TITLES_PATH}/{media_type.value}/{item.tmdb_id}"
+
+
+def review_links(title: TitleDetail) -> list[tuple[str, str]]:
+    """Where else to read about a title. TMDB knows no Rotten Tomatoes id, so
+    that one is a search, like IMDb for a title without an id."""
+    query = quote_plus(title.title)
+    if title.imdb_id:
+        imdb = IMDB_TITLE_URL.format(imdb_id=quote(title.imdb_id, safe=""))
+    else:
+        imdb = IMDB_SEARCH_URL.format(query=query)
+    return [("IMDb", imdb), ("Rotten Tomatoes", ROTTEN_TOMATOES_SEARCH_URL.format(query=query))]
 
 
 def person_url(person_id: int) -> str:

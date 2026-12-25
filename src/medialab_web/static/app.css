@@ -299,6 +299,8 @@ main > h1 { margin-bottom: 1rem; }
 .on-backdrop .title-poster { margin-top: -80px; }
 .title-head.no-poster { grid-template-columns: minmax(0, 1fr); }
 .title-poster { width: 100%; aspect-ratio: var(--poster-ratio); object-fit: cover; border: 1px solid var(--line); border-radius: 10px; }
+.title-text .review-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.review-links a { color: var(--accent); display: inline-flex; align-items: center; min-height: var(--control-height); }
 .title-text p { margin: .15rem 0 0; font-size: .9rem; }
 .title-actions, .title-about { grid-column: 1 / -1; }
 .title-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }

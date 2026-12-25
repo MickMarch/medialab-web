@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A title's page links to IMDb and to a Rotten Tomatoes search (MickMarch/medialab#252).
+
 ## [0.41.0] - 2026-12-25
 
 ### Added
