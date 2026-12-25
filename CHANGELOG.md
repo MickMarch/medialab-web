@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-25
+
 ### Added
 
 - Upcoming: the release dates ahead of everything followed, on the Following
