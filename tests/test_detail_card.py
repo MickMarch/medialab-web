@@ -4,13 +4,13 @@ the grid and hosts the download flow in its own slot, like the trailer."""
 from unittest.mock import AsyncMock
 
 from medialab_web.constants import (
-    ALREADY_IN_LIBRARY_NOTE,
-    ANOTHER_VERSION_LABEL,
+    ADD_SHOW_PARTIAL_PATH,
     BEST_DOWNLOAD_PATH,
+    CHOOSE_LABEL,
     DIALOG_SLOT_ID,
-    DOWNLOAD_MORE_LABEL,
     DOWNLOAD_SLOT_CLASS,
     IN_LIBRARY_LABEL,
+    KEEP_ADDING_PARTIAL_PATH,
     SEARCHING_CLASS,
 )
 from medialab_web.schemas.tmdb import TmdbMediaDetailResponse
@@ -185,17 +185,13 @@ async def test_pages_that_keep_a_stage_mark_it_as_the_slot(logged_in, mock_clien
 async def test_a_movie_in_the_library_is_not_offered_as_a_new_download(logged_in):
     params = _detail_params(in_library=True)
     text = (await logged_in.get("/partials/discover/detail", params=params)).text
-    assert IN_LIBRARY_LABEL in text and ALREADY_IN_LIBRARY_NOTE in text
+    assert IN_LIBRARY_LABEL in text
     assert BEST_DOWNLOAD_PATH not in text
-    assert ANOTHER_VERSION_LABEL in text and NEXT_SLOT_TARGET in text and NEXT_SEARCHING in text
+    assert f">{CHOOSE_LABEL}<" in text and NEXT_SLOT_TARGET in text and NEXT_SEARCHING in text
 
 
-async def test_a_show_in_the_library_offers_more_of_it(logged_in):
-    show = {"media_type": "show", "tmdb_id": 1396}
-    params = _detail_params(**show, in_library=True)
+async def test_a_show_in_the_library_leads_to_its_episodes(logged_in):
+    params = _detail_params(media_type="show", tmdb_id=1396, in_library=True)
     text = (await logged_in.get("/partials/discover/detail", params=params)).text
-    assert IN_LIBRARY_LABEL in text and DOWNLOAD_MORE_LABEL in text
-    assert "/partials/search/scope" not in text and 'href="/shows/1396"' in text
-    params = _detail_params(**show, in_library=False)
-    text = (await logged_in.get("/partials/discover/detail", params=params)).text
-    assert DOWNLOAD_MORE_LABEL not in text
+    assert IN_LIBRARY_LABEL in text and 'href="/shows/1396"' in text
+    assert ADD_SHOW_PARTIAL_PATH not in text and KEEP_ADDING_PARTIAL_PATH in text

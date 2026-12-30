@@ -55,6 +55,8 @@ def mock_client():
     client.upcoming = AsyncMock(return_value=None)
     client.movie_release = AsyncMock(return_value=None)
     client.title_detail = AsyncMock(return_value=None)
+    client.title_jobs = AsyncMock(return_value=None)
+    client.list_watchlist = AsyncMock(return_value=None)
     client.list_jobs = AsyncMock(
         return_value=JobsResponse(
             status="success",

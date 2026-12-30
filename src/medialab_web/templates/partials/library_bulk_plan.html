@@ -17,11 +17,11 @@
     <p>{{ "This one stays" if refused | length == 1 else "These stay" }}:</p>
     <ul class="bulk-refused">{% for plan in refused %}<li>{{ plan.title }}: {{ plan.refused }}</li>{% endfor %}</ul>
     {% endif %}
-    {% if gone %}<p class="muted">{{ gone }} of them {{ "is" if gone == 1 else "are" }} no longer in Jellyfin.</p>{% endif %}
+    {% if gone %}<p class="muted">{{ gone }} of them {{ "is" if gone == 1 else "are" }} no longer in the library.</p>{% endif %}
     <form data-url="{{ library_delete_path }}" onsubmit="event.preventDefault()">
       {% if plans | selectattr("following") | list %}
       <label class="check"><input type="checkbox" name="stop_following" value="true"> Also stop adding new episodes of these shows</label>
-      <p class="muted">What you delete is not downloaded again by itself.</p>
+      <p class="muted">What you delete is not added again by itself.</p>
       {% endif %}
       <div class="dialog-actions">
         <button type="button" autofocus onclick="this.closest('dialog').close()">{{ cancel_label if plans else dialog_dismiss_label }}</button>

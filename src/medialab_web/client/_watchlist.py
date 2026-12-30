@@ -64,15 +64,18 @@ class _WatchlistMixin(_BaseClient):
         return await self._delete_no_content(f"{_WATCHLIST}/{media_type.value}/{tmdb_id}")
 
     async def follow_show(self, tmdb_id: int, request: FollowRequest) -> WatchlistItem | None:
-        """The gateway answers 404 for a show that is not on the list first."""
+        """The gateway answers 404 for a show that is not on the list first, and
+        fills in the resolution when none was asked for."""
         data = await self._put(
-            f"{_show_path(tmdb_id)}/follow", json=request.model_dump(mode="json")
+            f"{_show_path(tmdb_id)}/follow",
+            json=request.model_dump(mode="json", exclude_unset=True),
         )
         return self._parse(WatchlistItem, data)
 
     async def follow_movie(self, tmdb_id: int, request: MovieFollowRequest) -> WatchlistItem | None:
         data = await self._put(
-            f"{_title_path(MediaType.MOVIE, tmdb_id)}/follow", json=request.model_dump(mode="json")
+            f"{_title_path(MediaType.MOVIE, tmdb_id)}/follow",
+            json=request.model_dump(mode="json", exclude_unset=True),
         )
         return self._parse(WatchlistItem, data)
 

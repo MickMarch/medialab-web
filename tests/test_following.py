@@ -23,23 +23,19 @@ from medialab_contracts import (
 
 from medialab_web import releases
 from medialab_web.constants import (
-    ANOTHER_VERSION_LABEL,
+    ADD_LABEL,
+    ADD_WHEN_FOUND_LABEL,
     BEST_DOWNLOAD_PATH,
     CHOOSE_LABEL,
-    FOLLOW_LABEL,
-    FOLLOW_LEVEL_LABELS,
-    FOLLOW_NEW_EPISODES_LABEL,
+    FOLLOW_BADGE_LABELS,
     FOLLOW_NOW_PARTIAL_PATH,
-    FOLLOW_WHEN_OUT_LABEL,
-    FOLLOWING_LABEL,
-    ONE_TAP_LABEL,
+    KEEP_POSTED_LABEL,
     SHOWTIMES_LABEL,
     UPCOMING_ENDED_LABEL,
     UPCOMING_LATER_LABEL,
     UPCOMING_SOON_LABEL,
     UPCOMING_UNDATED_LABEL,
 )
-from medialab_web.schemas.tmdb import TmdbMediaDetailResponse
 from medialab_web.schemas.torrents import TorrentSearchResponse
 from tests.test_discover_page import _detail_params, _vals
 from tests.test_watchlist_page import _following, _movie
@@ -61,7 +57,7 @@ def _today(monkeypatch):
 
 
 def _labels(text: str) -> set[str]:
-    shown = (ONE_TAP_LABEL, CHOOSE_LABEL, FOLLOW_LABEL, SHOWTIMES_LABEL, ANOTHER_VERSION_LABEL)
+    shown = (ADD_LABEL, CHOOSE_LABEL, KEEP_POSTED_LABEL, SHOWTIMES_LABEL)
     return {label for label in shown if f">{label}<" in text}
 
 
@@ -71,14 +67,18 @@ def _labels(text: str) -> set[str]:
 @pytest.mark.parametrize(
     ("release", "labels", "dates"),
     [
-        (OUT, {ONE_TAP_LABEL, CHOOSE_LABEL}, ""),
+        (OUT, {ADD_LABEL, CHOOSE_LABEL}, ""),
         (
             IN_CINEMAS,
-            {CHOOSE_LABEL, FOLLOW_LABEL, SHOWTIMES_LABEL},
+            {ADD_LABEL, CHOOSE_LABEL, KEEP_POSTED_LABEL, SHOWTIMES_LABEL},
             ">Out at home 3 February 2027.<",
         ),
-        (AHEAD, {FOLLOW_LABEL}, ">In cinemas 30 December. Out at home 3 February 2027.<"),
-        (None, {ONE_TAP_LABEL, CHOOSE_LABEL, FOLLOW_LABEL}, ""),
+        (
+            AHEAD,
+            {ADD_LABEL, KEEP_POSTED_LABEL},
+            ">In cinemas 30 December. Out at home 3 February 2027.<",
+        ),
+        (None, {ADD_LABEL, CHOOSE_LABEL, KEEP_POSTED_LABEL}, ""),
     ],
 )
 @pytest.mark.parametrize("page", ["card", "title"])
@@ -99,7 +99,10 @@ async def test_a_movie_has_the_buttons_that_fit(
 
 @pytest.mark.parametrize(
     ("year", "labels"),
-    [("1987", {ONE_TAP_LABEL, CHOOSE_LABEL, FOLLOW_LABEL}), ("2027", {FOLLOW_LABEL})],
+    [
+        ("1987", {ADD_LABEL, CHOOSE_LABEL, KEEP_POSTED_LABEL}),
+        ("2027", {ADD_LABEL, KEEP_POSTED_LABEL}),
+    ],
 )
 async def test_without_any_date_the_year_decides(logged_in, mock_client, year, labels):
     mock_client.movie_release = AsyncMock(return_value=MovieReleaseState())
@@ -109,29 +112,8 @@ async def test_without_any_date_the_year_decides(logged_in, mock_client, year, l
 
 async def test_a_movie_in_the_library_has_only_another_version(logged_in, mock_client):
     text = (await logged_in.get(DETAIL, params=_detail_params(in_library=True))).text
-    assert _labels(text) == {ANOTHER_VERSION_LABEL}
+    assert _labels(text) == {CHOOSE_LABEL}
     mock_client.movie_release.assert_not_awaited()
-
-
-@pytest.mark.parametrize("level", list(FollowLevel))
-async def test_a_followed_title_shows_its_level(logged_in, mock_client, level):
-    params = _detail_params(**FOLLOWED, follow_level=level.value, in_library=True)
-    text = (await logged_in.get(DETAIL, params=params)).text
-    assert f"{FOLLOWING_LABEL}</summary>" in text and FOLLOW_LABEL not in _labels(text)
-    assert f'aria-label="{FOLLOW_LEVEL_LABELS[level]}"' in text
-    other = _vals(text, 'hx-post="/partials/watchlist/follow/level"')
-    assert other["level"] != level.value and other["follow_level"] == level.value
-
-
-async def test_stopping_brings_back_only_what_fits(logged_in, mock_client):
-    mock_client.remove_from_watchlist = AsyncMock(return_value=True)
-    mock_client.movie_release = AsyncMock(return_value=OUT)
-    params = _detail_params(**FOLLOWED)
-    text = (await logged_in.delete("/partials/watchlist", params=params)).text
-    assert _labels(text) == set() and FOLLOWING_LABEL not in text
-    mock_client.movie_release = AsyncMock(return_value=AHEAD)
-    text = (await logged_in.delete("/partials/watchlist", params=params)).text
-    assert _labels(text) == {FOLLOW_LABEL}
 
 
 async def test_showtimes_is_a_plain_search_link(logged_in, mock_client):
@@ -149,15 +131,16 @@ async def test_showtimes_is_a_plain_search_link(logged_in, mock_client):
         ({"release": AHEAD, "paused": True, "last_checked_at": None}, set()),
         ({"release": IN_CINEMAS}, {CHOOSE_LABEL, SHOWTIMES_LABEL}),
         ({"release": IN_CINEMAS, "paused": True}, {CHOOSE_LABEL, SHOWTIMES_LABEL}),
-        ({"release": OUT}, {ONE_TAP_LABEL, CHOOSE_LABEL}),
-        ({"release": MovieReleaseState()}, {ONE_TAP_LABEL, CHOOSE_LABEL}),
-        ({"release": None}, {ONE_TAP_LABEL, CHOOSE_LABEL}),
+        ({"release": OUT}, {CHOOSE_LABEL}),
+        ({"release": MovieReleaseState()}, {CHOOSE_LABEL}),
+        ({"release": None}, {CHOOSE_LABEL}),
     ],
 )
 async def test_the_card_of_a_followed_movie_fits_too(logged_in, mock_client, state, labels):
     mock_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[_movie(**state)]))
     mock_client.get_settings = AsyncMock(return_value=None)
-    assert _labels((await logged_in.get("/following?tab=all")).text) == labels
+    text = (await logged_in.get("/following?tab=all")).text
+    assert _labels(text) - {KEEP_POSTED_LABEL, ADD_LABEL} == labels
 
 
 # --- follow from an offer ---
@@ -182,7 +165,7 @@ async def _searches(logged_in) -> list[str]:
 async def test_an_empty_search_offers_to_follow(logged_in, mock_client):
     _nothing_found(mock_client)
     for text in await _searches(logged_in):
-        assert f">{FOLLOW_WHEN_OUT_LABEL}<" in text
+        assert f">{ADD_WHEN_FOUND_LABEL}<" in text
         assert _vals(text, f'hx-post="{FOLLOW_NOW_PARTIAL_PATH}"')["tmdb_id"] == 1
 
 
@@ -200,28 +183,14 @@ async def test_the_offer_fits_what_the_title_is(logged_in, mock_client, flags, o
         return_value=TitleDetail(media_type=MediaType.MOVIE, tmdb_id=1, title="Dune", **flags)
     )
     for text in await _searches(logged_in):
-        assert (FOLLOW_WHEN_OUT_LABEL in text) is offered
+        assert (ADD_WHEN_FOUND_LABEL in text) is offered
 
 
 async def test_a_show_season_not_found_offers_nothing(logged_in, mock_client):
     _nothing_found(mock_client)
     params = MOVIE | {"media_type": "show", "season": "1"}
     text = (await logged_in.get("/partials/search/torrents", params=params)).text
-    assert FOLLOW_WHEN_OUT_LABEL not in text
-
-
-async def test_the_download_step_of_a_show_offers_new_episodes(logged_in, mock_client):
-    mock_client.search_tmdb_show = AsyncMock(
-        return_value=TmdbMediaDetailResponse(status="success", message="", data={"seasons": []})
-    )
-    params = {"tmdb_id": 2, "title": "Lost", "year": "2004"}
-    text = (await logged_in.get("/partials/search/scope", params=params)).text
-    assert f">{FOLLOW_NEW_EPISODES_LABEL}<" in text
-    mock_client.title_detail = AsyncMock(
-        return_value=TitleDetail(media_type=MediaType.SHOW, tmdb_id=2, title="Lost", **FOLLOWED)
-    )
-    text = (await logged_in.get("/partials/search/scope", params=params)).text
-    assert FOLLOW_NEW_EPISODES_LABEL not in text
+    assert ADD_WHEN_FOUND_LABEL not in text
 
 
 async def test_follow_now_downloads_and_updates_the_page(logged_in, mock_client):
@@ -230,24 +199,18 @@ async def test_follow_now_downloads_and_updates_the_page(logged_in, mock_client)
     mock_client.follow_movie = AsyncMock(return_value=followed)
     text = (await logged_in.post(FOLLOW_NOW_PARTIAL_PATH, data=MOVIE)).text
     assert mock_client.follow_movie.await_args.args[1].level is FollowLevel.DOWNLOAD
-    assert "Following Dune" in text
+    assert "Dune is on its way" in text
     assert 'id="follow-movie-1" hx-swap-oob="innerHTML"' in text
-    assert 'id="follow-movie-1-badge" hx-swap-oob="true"' in text
     assert 'id="follow-movie-1-card" hx-swap-oob="true"' in text
 
 
-async def test_the_badge_follows_every_change(logged_in, mock_client):
-    page = (await logged_in.get(DETAIL, params=_detail_params(tmdb_id=1))).text
-    assert page.count('id="follow-movie-1-badge"') == 1 and "hx-swap-oob" not in page
-    mock_client.pause_follow = AsyncMock(return_value=_movie(paused=True))
-    form = _detail_params(tmdb_id=1, **FOLLOWED, follow_level="download") | {"level": "updates"}
-    text = (await logged_in.post("/partials/watchlist/follow/level", data=form)).text
-    badge = text.split('id="follow-movie-1-badge" hx-swap-oob="true">')[1].split("</svg>")[0]
-    assert FOLLOW_LEVEL_LABELS[FollowLevel.UPDATES] in badge
-    mock_client.remove_from_watchlist = AsyncMock(return_value=True)
-    mock_client.movie_release = AsyncMock(return_value=OUT)
-    text = (await logged_in.delete("/partials/watchlist", params=form)).text
-    assert 'id="follow-movie-1-badge" hx-swap-oob="true"></span>' in text
+async def test_only_news_can_be_chosen(logged_in, mock_client):
+    mock_client.add_to_watchlist = AsyncMock(return_value=_movie())
+    mock_client.follow_movie = AsyncMock(return_value=_movie(paused=True))
+    form = MOVIE | {"level": "updates"}
+    text = (await logged_in.post(FOLLOW_NOW_PARTIAL_PATH, data=form)).text
+    assert mock_client.follow_movie.await_args.args[1].level is FollowLevel.UPDATES
+    assert "Keeping you posted about Dune" in text and "Nothing is added" in text
 
 
 async def test_downloading_everything_asks_first(logged_in, mock_client):
@@ -256,7 +219,7 @@ async def test_downloading_everything_asks_first(logged_in, mock_client):
     )
     mock_client.get_settings = AsyncMock(return_value=None)
     text = (await logged_in.get("/following?tab=all")).text
-    assert 'hx-confirm="Download 2 movies automatically?' in text
+    assert 'hx-confirm="Add 2 movies to the library?' in text
 
 
 async def test_follow_now_of_a_show_takes_new_episodes(logged_in, mock_client):
@@ -316,7 +279,7 @@ async def test_upcoming_opens_first_and_groups_by_nearness(logged_in, mock_clien
     assert SHOWTIMES_LABEL not in text
     assert text.count('<span class="badge">Show</span>') == 3
     assert text.count('<span class="badge">Movie</span>') == 1
-    assert text.count(f"<title>{FOLLOW_LEVEL_LABELS[FollowLevel.UPDATES]}</title>") == 1
+    assert text.count(f"<title>{FOLLOW_BADGE_LABELS[FollowLevel.UPDATES]}</title>") == 1
 
 
 async def test_what_is_in_cinemas_comes_first(logged_in, mock_client):

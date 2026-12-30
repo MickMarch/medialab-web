@@ -12,7 +12,7 @@
 {% if groups is none %}
 <p class="error">Could not load the notifications. The gateway is not reachable.</p>
 {% elif not groups %}
-<p class="muted">Nothing yet. News about titles you follow, and everything that finished downloading, shows here.</p>
+<p class="muted">Nothing yet. News about titles you added, and everything that is ready to watch, shows here.</p>
 {% else %}
 {% for heading, updates in groups %}
 <h2 class="notification-day">{{ heading }}</h2>

@@ -1,13 +1,10 @@
 """Watchlist forms and the gateway responses medialab-contracts does not model."""
 
-from enum import Enum
-
 from medialab_contracts import (
     DEFAULT_FOLLOW_RESOLUTION,
     FollowLevel,
     FollowRequest,
     FollowStart,
-    FollowStartMode,
     MovieFollowRequest,
     MovieQuality,
     NumberingMode,
@@ -16,7 +13,12 @@ from medialab_contracts import (
 )
 from pydantic import BaseModel, field_validator
 
-from medialab_web.constants import NUMBERING_CHOICE_AUTO, NUMBERING_GROUP_PREFIX
+from medialab_web.constants import (
+    NUMBERING_CHOICE_AUTO,
+    NUMBERING_GROUP_PREFIX,
+    SHOW_PART_STARTS,
+    ShowPart,
+)
 from medialab_web.schemas.discover import CardItem
 
 
@@ -37,68 +39,61 @@ class FollowedShowView(ShowBrowseResponse):
         return {state.season: state for state in self.seasons_follow}
 
 
-class FollowView(str, Enum):
-    """Where the picker was opened: inline in a title's actions, or on a card
-    of the watchlist page. Either one re-renders."""
-
-    INLINE = "inline"
-    CARD = "card"
-
-
-class FollowCard(CardItem):
-    """A card plus where its follow picker lives; the picker and its Cancel
-    carry both."""
-
-    view: FollowView = FollowView.INLINE
+class TitleForm(CardItem):
+    """A card's fields plus what was chosen for it."""
 
     @property
     def card(self) -> CardItem:
         return CardItem.model_validate(self.model_dump(include=set(CardItem.model_fields)))
 
 
-class LevelForm(FollowCard):
-    """The other level picked for a followed title."""
+class LevelForm(TitleForm):
+    """The level picked for a title, on the list or not."""
 
-    level: FollowLevel
+    level: FollowLevel = FollowLevel.DOWNLOAD
 
 
-class FollowForm(FollowCard):
-    """The picker as submitted: the card, the view, and the options of its kind."""
+class KeepAddingForm(TitleForm):
+    on: bool = False
+    """A switch that is off sends nothing."""
 
-    level: FollowLevel | None = None
-    """``None`` keeps the level of a followed title."""
+
+class MovieOptionsForm(TitleForm):
     quality: MovieQuality = MovieQuality.HOME
-    mode: FollowStartMode = FollowStartMode.NEW_ONLY
-    season: int | None = None
-    episode: int | None = None
     resolution: str = DEFAULT_FOLLOW_RESOLUTION
+
+    def request(self) -> MovieFollowRequest:
+        """Without a level, which stays."""
+        return MovieFollowRequest(quality=self.quality, resolution=self.resolution)
+
+
+class AddShowForm(TitleForm):
+    """What to add of a show, as submitted."""
+
+    part: ShowPart = ShowPart.WHOLE
+    seasons: list[int] = []
+    keep_adding: bool = False
+    resolution: str | None = None
+    """``None`` leaves it to the settings."""
     numbering: str = NUMBERING_CHOICE_AUTO
     """``auto``, ``tmdb`` or ``group:<episode group id>``."""
     prefer_multi_audio: bool = False
 
-    @field_validator("season", "episode", mode="before")
+    @field_validator("resolution", mode="before")
     @classmethod
-    def _blank_scope_is_none(cls, value: object) -> object:
+    def _blank_resolution_is_none(cls, value: object) -> object:
         return value or None
 
-    def movie_request(self) -> MovieFollowRequest:
-        return MovieFollowRequest(
-            quality=self.quality, resolution=self.resolution, level=self.level
-        )
-
-    def follow_request(self) -> FollowRequest:
-        """The gateway body; season and episode only count for a ``from`` start."""
-        scoped = self.mode is FollowStartMode.FROM
+    def request(self) -> FollowRequest:
+        chosen = self.seasons if self.part is ShowPart.SEASONS else []
+        options: dict[str, object] = {"resolution": self.resolution} if self.resolution else {}
         return FollowRequest(
-            start=FollowStart(
-                mode=self.mode,
-                season=self.season if scoped else None,
-                episode=self.episode if scoped else None,
-            ),
-            resolution=self.resolution,
-            **self._numbering_fields(),
+            start=FollowStart(mode=SHOW_PART_STARTS[self.part], seasons=chosen),
+            new_episodes=self.keep_adding or self.part is ShowPart.NEW,
             prefer_multi_audio=self.prefer_multi_audio,
-            level=self.level,
+            level=FollowLevel.DOWNLOAD,
+            **options,
+            **self._numbering_fields(),
         )
 
     def _numbering_fields(self) -> dict[str, object]:

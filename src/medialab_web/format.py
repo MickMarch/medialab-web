@@ -29,8 +29,7 @@ from medialab_web.constants import (
     ETA_UNDER_A_MINUTE_TEXT,
     ETA_UNKNOWN_TEXT,
     FOLLOW_ACTIONS_ID_PREFIX,
-    FOLLOW_LEVEL_LABELS,
-    FROM_BEGINNING_TEXT,
+    FOLLOW_BADGE_LABELS,
     IMDB_SEARCH_URL,
     IMDB_TITLE_URL,
     JOB_ROW_ID_PREFIX,
@@ -39,7 +38,6 @@ from medialab_web.constants import (
     MINUTES_PER_HOUR,
     MOVIE_STAGE_TEXT,
     NEVER_TEXT,
-    NEW_EPISODES_TEXT,
     NOT_CHECKED_TEXT,
     PEOPLE_PATH,
     RELEASE_CODE_SEPARATOR,
@@ -49,12 +47,14 @@ from medialab_web.constants import (
     SECONDS_PER_HOUR,
     SECONDS_PER_MINUTE,
     SHORT_ID_LENGTH,
+    SHOW_PART_LABELS,
     SHOWS_PATH,
     SORT_IGNORED_ARTICLES,
     STATUS_DONE,
     TITLES_PATH,
     WAITING_FOR_CINEMAS_TEXT,
     YOUTUBE_THUMBNAIL_URL_TEMPLATE,
+    ShowPart,
 )
 from medialab_web.media import from_tmdb_media_type
 from medialab_web.schemas.jobs import JobView
@@ -86,7 +86,7 @@ def job_title(job: JobView) -> str:
 def movie_status(movie: MovieFollowState) -> str:
     """Where a movie stands, with the date it waits for when TMDB has one."""
     if movie.paused and movie.stage in (MovieStage.WAITING, MovieStage.SEARCHING):
-        return FOLLOW_LEVEL_LABELS[FollowLevel.UPDATES]
+        return FOLLOW_BADGE_LABELS[FollowLevel.UPDATES]
     if movie.stage is not MovieStage.WAITING:
         return MOVIE_STAGE_TEXT[movie.stage]
     if movie.last_checked_at is None:
@@ -211,17 +211,20 @@ def scope_code(season: int, episode: int | None) -> str:
 
 
 def follow_start_text(start: FollowStart) -> str:
-    """The start point of a follow as a card reads it: ``New episodes``,
-    ``From S02E03`` or ``From the beginning``."""
+    """What is added of a show as its card reads it: ``Only new episodes``,
+    ``Seasons 1, 2``, ``From S02E03`` or ``The whole show``."""
     if (
         start.mode is FollowStartMode.FROM
         and start.season is not None
         and start.episode is not None
     ):
         return f"From {scope_code(start.season, start.episode)}"
+    if start.mode is FollowStartMode.SEASONS:
+        numbers = ", ".join(str(season) for season in start.seasons)
+        return f"Season{'' if len(start.seasons) == 1 else 's'} {numbers}"
     if start.mode is FollowStartMode.BEGINNING:
-        return FROM_BEGINNING_TEXT
-    return NEW_EPISODES_TEXT
+        return SHOW_PART_LABELS[ShowPart.WHOLE]
+    return SHOW_PART_LABELS[ShowPart.NEW]
 
 
 def when(moment: datetime | None) -> str:
@@ -262,12 +265,8 @@ def person_url(person_id: int) -> str:
     return f"{PEOPLE_PATH}/{person_id}"
 
 
-def follow_badge_id(item: _Titled) -> str:
-    return f"{follow_actions_id(item)}-badge"
-
-
 def follow_actions_id(item: _Titled) -> str:
-    """The element with a title's Follow buttons, wherever it is on the page."""
+    """The element with a title's state and buttons, wherever it is on the page."""
     media_type, tmdb_id = title_url(item).split("/")[-2:]
     return f"{FOLLOW_ACTIONS_ID_PREFIX}{media_type}-{tmdb_id}"
 

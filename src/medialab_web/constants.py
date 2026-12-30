@@ -45,28 +45,48 @@ SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE
 SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR
 ETA_UNKNOWN_TEXT = "-"
 ETA_UNDER_A_MINUTE_TEXT = "<1m"
-IN_LIBRARY_LABEL = "In Jellyfin"
-FOLLOW_LABEL = "Follow"
-FOLLOWING_LABEL = "Following"
-UNFOLLOW_LABEL = "Stop following"
+IN_LIBRARY_LABEL = "Ready to watch"
+ADD_LABEL = "Add to Library"
+COMING_UP_LABEL = "Coming Up"
+ADDING_LABEL = "Adding"
+ADDING_PERCENT_TEXT = "Adding, {percent}%"
+ALMOST_READY_LABEL = "Almost ready"
+COMING_ON_TEXT = "Coming {day}"
+COMING_UNDATED_LABEL = "Coming, no date yet"
+LOOKING_LABEL = "Looking for a good copy"
+DELAYED_LABEL = "Delayed"
+NEXT_EPISODE_TEXT = "Next episode {day}."
+KEEP_ADDING_LABEL = "Keep adding new episodes"
+STOP_ADDING_LABEL = "Stop adding new episodes"
+STOP_REST_LABEL = "Stop adding the rest"
+REMOVE_LABEL = "Remove"
+KEEP_POSTED_LABEL = "Just keep me posted"
+KEEPING_POSTED_LABEL = "Keeping you posted"
+STOP_POSTING_LABEL = "Stop keeping me posted"
+MORE_OPTIONS_LABEL = "More options"
+# The gateway's job statuses, as far as they say how a title is coming along.
+JOB_STATUSES_ADDING = frozenset({"DOWNLOAD_SUBMITTED", "DOWNLOADING"})
+JOB_STATUSES_FINISHING = frozenset({"STOP_SEEDING", "RESOLVE_META", "RENAME", "SCAN"})
 FOLLOW_LEVEL_LABELS = {
-    FollowLevel.DOWNLOAD: "Download automatically",
-    FollowLevel.UPDATES: "Updates only",
+    FollowLevel.DOWNLOAD: ADD_LABEL,
+    FollowLevel.UPDATES: KEEP_POSTED_LABEL,
 }
-FOLLOW_LEVEL_HINTS = {
-    FollowLevel.DOWNLOAD: "as soon as it is out",
-    FollowLevel.UPDATES: "a message about release dates, no download",
+"""The two choices for a title on the list."""
+FOLLOW_BADGE_LABELS = {
+    FollowLevel.DOWNLOAD: COMING_UP_LABEL,
+    FollowLevel.UPDATES: KEEPING_POSTED_LABEL,
 }
-FOLLOW_WHEN_OUT_LABEL = "Follow, and download it when one appears"
-FOLLOW_NEW_EPISODES_LABEL = "New episodes from now on"
-FOLLOWING_TITLE = "Following {title}"
-FOLLOWING_MESSAGES = {
-    MediaType.MOVIE: "It is downloaded by itself when a good release appears.",
-    MediaType.SHOW: "New episodes are downloaded by themselves.",
+ADD_WHEN_FOUND_LABEL = "Add it when a good copy appears"
+ADDED_TITLE = "{title} is on its way"
+ADDED_MESSAGES = {
+    MediaType.MOVIE: "It is added by itself as soon as there is a good copy.",
+    MediaType.SHOW: "New episodes are added by themselves.",
 }
+POSTED_TITLE = "Keeping you posted about {title}"
+POSTED_MESSAGE = "You hear when its dates change. Nothing is added."
 OPTIONS_LABEL = "Options"
 SAVE_OPTIONS_LABEL = "Save"
-START_ALL_LABEL = "Download all automatically"
+START_ALL_LABEL = "Add them all"
 MOVIE_QUALITY_LABELS = {
     MovieQuality.HOME: "Home release",
     MovieQuality.CAM_FIRST: "Cam until then",
@@ -77,11 +97,11 @@ MOVIE_QUALITY_HINTS = {
 }
 MOVIE_STAGE_TEXT = {
     MovieStage.WAITING: "Waiting for the home release",
-    MovieStage.SEARCHING: "Searching",
-    MovieStage.DOWNLOADING: "Downloading",
+    MovieStage.SEARCHING: LOOKING_LABEL,
+    MovieStage.DOWNLOADING: ADDING_LABEL,
     MovieStage.HAS_CAM: "Cinema recording in the library, waiting for the home release",
-    MovieStage.REPLACING: "Downloading the home release; the recording goes once it is in",
-    MovieStage.STOPPED: "Stopped: its download failed or was deleted",
+    MovieStage.REPLACING: "Adding the home release; the recording goes once it is in",
+    MovieStage.STOPPED: "Delayed: its copy failed or was deleted",
 }
 WAITING_FOR_CINEMAS_TEXT = "Waiting for cinemas on {date}"
 NOT_CHECKED_TEXT = "Not checked yet"
@@ -89,9 +109,9 @@ CHECK_NOW_LABEL = "Check now"
 EPISODES_LABEL = "Episodes"
 RETRY_LABEL = "Retry"
 CANCEL_LABEL = "Cancel"
-SUBMITTED_LABEL = "Submitted"
-IGNORED_LABEL = "Ignored"
-WANTED_LABEL = "Wanted"
+SUBMITTED_LABEL = "Added"
+IGNORED_LABEL = "Skipped"
+WANTED_LABEL = "Still to add"
 NEVER_TEXT = "never"
 FOLLOW_RESOLUTIONS = PICK_RESOLUTIONS
 # The follow form's numbering select: auto, TMDB, or one episode group as
@@ -104,18 +124,34 @@ RELEASE_SEASON_NAME_PREFIX = "Season "
 RELEASE_CODE_SEPARATOR = " \u00b7 "
 """Between the TMDB code and the release code of a mapped episode."""
 DEFAULT_RESOLUTION = DEFAULT_FOLLOW_RESOLUTION
-FOLLOW_START_LABELS = {
-    FollowStartMode.NEW_ONLY: "New episodes only",
-    FollowStartMode.FROM: "From season and episode",
-    FollowStartMode.BEGINNING: "From the beginning",
+
+
+class ShowPart(StrEnum):
+    """What to add of a show."""
+
+    WHOLE = "whole"
+    SEASONS = "seasons"
+    NEW = "new"
+
+
+SHOW_PART_LABELS = {
+    ShowPart.WHOLE: "The whole show",
+    ShowPart.SEASONS: "Some seasons",
+    ShowPart.NEW: "Only new episodes",
 }
-NEW_EPISODES_TEXT = "New episodes"
-FROM_BEGINNING_TEXT = "From the beginning"
-NOTHING_SUBMITTED_NOTICE = "Nothing new to download."
+SHOW_PART_STARTS = {
+    ShowPart.WHOLE: FollowStartMode.BEGINNING,
+    ShowPart.SEASONS: FollowStartMode.SEASONS,
+    ShowPart.NEW: FollowStartMode.NEW_ONLY,
+}
+NO_SEASON_CHOSEN_MESSAGE = "Choose at least one season."
+ENDED_SHOW_STATUSES = frozenset({"Ended", "Canceled"})
+"""TMDB's words for a show without episodes to come."""
+NOTHING_SUBMITTED_NOTICE = "Nothing new to add."
 CHECK_TIMEOUT_SECONDS = 120.0
 DATETIME_FORMAT = "%Y-%m-%d %H:%M"
-QUEUED_LABEL = "Queued"
-UNAIRED_LABEL = "Unaired"
+QUEUED_LABEL = ADDING_LABEL
+UNAIRED_LABEL = "Not out yet"
 DEFAULT_APP_NAME = "Medialab"
 """The name people see; ``APP_NAME`` overrides it."""
 MANIFEST_PATH = "/manifest.webmanifest"
@@ -123,15 +159,8 @@ MANIFEST_MEDIA_TYPE = "application/manifest+json"
 APP_ICON = "icons/icon.svg"
 TOUCH_ICON = "icons/apple-touch-icon.png"
 BROWSE_LABEL = "Browse episodes"
-DOWNLOAD_LABEL = "Download"
-ONE_TAP_LABEL = "1-tap Download"
-"""Picks a release by itself."""
-CHOOSE_LABEL = "Download..."
+CHOOSE_LABEL = "Choose a version"
 """Opens the list of search results."""
-ANOTHER_VERSION_LABEL = "Another version..."
-DOWNLOAD_MORE_LABEL = "Download more..."
-"""The download buttons of a movie and a show that are in the library."""
-ALREADY_IN_LIBRARY_NOTE = "Already in your library."
 CHOOSE_FROM_LIST_LABEL = "Choose from list"
 OTHER_RESULTS_LABEL = "Other results"
 JOB_ROW_ID_PREFIX = "job-"
@@ -174,7 +203,7 @@ SHOWN_ERROR_CODES = frozenset(
         COPY_NOT_REPLACEABLE_CODE,
     }
 )
-DOWNLOAD_FAILED_MESSAGE = "Download request failed; nothing was submitted."
+DOWNLOAD_FAILED_MESSAGE = "It could not be added; nothing was started."
 REDO_FAILED_MESSAGE = "Redo failed; the original download is untouched."
 SEARCH_TIMEOUT_SETTING = "search_timeout_seconds"
 DEFAULT_SEARCH_TIMEOUT_SECONDS = 15
@@ -201,16 +230,18 @@ FOLLOW_PARTIAL_PATH = WATCHLIST_PARTIAL_PATH + "/follow"
 FOLLOW_BUTTON_PARTIAL_PATH = FOLLOW_PARTIAL_PATH + "/button"
 FOLLOW_NOW_PARTIAL_PATH = FOLLOW_PARTIAL_PATH + "/now"
 FOLLOW_LEVEL_PARTIAL_PATH = FOLLOW_PARTIAL_PATH + "/level"
+ADD_SHOW_PARTIAL_PATH = WATCHLIST_PARTIAL_PATH + "/add-show"
+KEEP_ADDING_PARTIAL_PATH = WATCHLIST_PARTIAL_PATH + "/keep-adding"
 WATCHLIST_SHOW_PARTIAL_PATH = WATCHLIST_PARTIAL_PATH + "/{tmdb_id}"
 START_ALL_PARTIAL_PATH = WATCHLIST_PARTIAL_PATH + "/start-all"
 EPISODES_SLOT_CLASS = "episodes-slot"
 SEASON_DECISION_PARTIAL_PATH = WATCHLIST_SHOW_PARTIAL_PATH + "/seasons/{season}/decision"
-SEASON_PACK_LABEL = "Season pack"
-PACK_NOT_FOUND_TEXT = "Season pack not found."
+SEASON_PACK_LABEL = "Whole season"
+PACK_NOT_FOUND_TEXT = "This season was not found as one download."
 RETRY_LONGER_LABEL = "Retry, longer search"
 RETRY_SEEDERS_LABEL = "Retry, fewer seeders"
 EPISODE_BY_EPISODE_LABEL = "Episode by episode"
-RETRYING_PACK_LABEL = "Retrying pack"
+RETRYING_PACK_LABEL = "Searching again"
 WATCHLIST_ACTIONS_CLASS = "watchlist-actions"
 FOLLOW_ACTIONS_ID_PREFIX = "follow-"
 FOLLOW_NOTICE_CLASS = "follow-notice"
@@ -220,7 +251,7 @@ LIBRARY_PATH = "/library"
 SEARCH_LABEL = "Search"
 NAV_LINKS = (
     (DISCOVER_PATH, "Discover"),
-    (FOLLOWING_PATH, "Following"),
+    (FOLLOWING_PATH, COMING_UP_LABEL),
     (LIBRARY_PATH, "Library"),
     (JOBS_PATH, "Jobs"),
     (SETTINGS_PATH, "Settings"),
@@ -259,7 +290,7 @@ TRAILER_PLAY_PATH = TRAILERS_PARTIAL_PATH + "/play"
 TRAILER_SLOT_CLASS = "trailer-slot"
 DOWNLOAD_SLOT_CLASS = "download-slot"
 DIALOG_SLOT_ID = "dialog-slot"
-GO_TO_JOBS_LABEL = "Go to Jobs"
+GO_TO_JOBS_LABEL = "See how far it is"
 DIALOG_DISMISS_LABEL = "Okay"
 CONFIRM_DIALOG_ID = "confirm-dialog"
 CONFIRM_VALUE = "confirmed"
@@ -267,7 +298,7 @@ ACTION_FAILED_TITLE = "That did not work"
 CHANGE_SAVED_NOT_SHOWN_MESSAGE = (
     "Your change was saved, but the episodes could not be loaded again. Reload the page."
 )
-DOWNLOAD_STARTED_TITLE = "Download started"
+DOWNLOAD_STARTED_TITLE = "Adding it to the library"
 DOWNLOADS_PATH = "/downloads"
 BEST_DOWNLOAD_PATH = DOWNLOADS_PATH + "/best"
 BEST_DOWNLOAD_TIMEOUT_SECONDS = 180.0
@@ -277,15 +308,11 @@ KEEP_BOTH_LABEL = "Keep both"
 REPLACE_LABEL = "Replace"
 LOWER_RESOLUTION_TITLE = "No {resolution} found"
 NOTHING_FOUND_TITLE = "Nothing found"
-NOTHING_FOUND_MESSAGE = "No release was good enough to pick by itself."
-NOT_OUT_YET_TITLE = "Not out at home yet"
-NOT_OUT_YET_MESSAGE = "Anything found now is a cinema recording or a fake."
+NOTHING_FOUND_MESSAGE = "There is no good copy right now."
 OFFER_REPLACES_TEXT = "It replaces the copy in the library, once it is in."
 SCOPE_NOT_A_NUMBER_MESSAGE = "The season and the episode must be whole numbers."
-WHOLE_SERIES_MESSAGE = (
-    "1-tap Download picks one season or episode. For the whole series, use Download..."
-)
-DOWNLOAD_FAILED_TITLE = "Download failed"
+WHOLE_SERIES_MESSAGE = "Add a whole show from its own page."
+DOWNLOAD_FAILED_TITLE = "Not added"
 REDO_STARTED_TITLE = "Replacement started"
 STOP_SEEDING_TITLE = "Stop seeding"
 SEARCHING_CLASS = "searching"

@@ -14,10 +14,10 @@ from medialab_web.auth import require_session
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import DISCOVER_PATH, FIRST_PAGE, KIDS_SHOWS_GENRE
 from medialab_web.deps import get_client
-from medialab_web.releases import buttons_for
 from medialab_web.rendering import render
 from medialab_web.routes.search import search_timeout_seconds
 from medialab_web.schemas.discover import CardItem
+from medialab_web.title_actions import actions_for
 
 router = APIRouter(dependencies=[Depends(require_session)])
 
@@ -122,15 +122,15 @@ async def detail(
     request: Request, detail: DetailQuery, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
     item = detail.card()
-    buttons, search_timeout = await gather(
-        buttons_for(client, item), search_timeout_seconds(client)
+    actions, search_timeout = await gather(
+        actions_for(client, item), search_timeout_seconds(client)
     )
     return render(
         request,
         "partials/discover_detail.html",
         {
             "item": item,
-            "buttons": buttons,
+            "actions": actions,
             "query": detail.query,
             "search_timeout": search_timeout,
         },

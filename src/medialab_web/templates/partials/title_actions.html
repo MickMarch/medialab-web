@@ -1,0 +1,39 @@
+{#- The state of a title, or the one button that adds it, and the choices beside
+    it. Expects ``item`` (CardItem) and ``actions`` (TitleActions); ``query`` is
+    the typed search text when there is one. Callers wrap this in an element with
+    the watchlist_actions_class and the title's id, which every change re-renders.
+    The page has a download slot after it. -#}
+{%- set target = "closest ." ~ watchlist_actions_class -%}
+{%- set is_movie = item.media_type == media_type_movie -%}
+{%- set vals = item | card_vals -%}
+{%- set find = {"tmdb_id": item.tmdb_id, "title": item.title, "year": item.year or "", "query": query if query else item.title} -%}
+{% if actions.state %}<p class="title-state{{ " ok" if actions.state == in_library_label }}">{{ actions.state }}</p>{% endif %}
+{% if actions.note %}<span class="owned-note">{{ actions.note }}</span>{% endif %}
+{% if actions.can_add and not is_movie %}
+<button class="primary" hx-get="{{ add_show_partial_path }}" hx-vals='{{ vals | tojson }}'
+        hx-target="{{ target }}" hx-swap="innerHTML" hx-indicator="#busy" hx-disabled-elt="this">{{ add_label }}</button>
+{% elif actions.can_add and not actions.is_out %}
+<button class="primary" hx-post="{{ follow_now_partial_path }}" hx-vals='{{ vals | tojson }}'
+        hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ add_label }}</button>
+{% endif %}
+{% if is_movie %}
+{% with find = dict(find, media_type="movie"), slot = "next ." ~ download_slot_class, slot_swap = "innerHTML", bar = "next ." ~ searching_class, one_tap = actions.can_add and actions.is_out, choose = actions.can_choose %}
+{% if one_tap or choose %}{% include "partials/download_pair.html" %}{% endif %}
+{% endwith %}
+{% elif actions.can_choose %}
+<button hx-get="/partials/search/scope" hx-vals='{{ find | tojson }}'
+        hx-target="next .{{ download_slot_class }}" hx-swap="innerHTML" hx-indicator="#busy">{{ choose_label }}</button>
+{% endif %}
+{% if actions.showtimes %}{% with showtimes_title = item.title %}{% include "partials/showtimes.html" %}{% endwith %}{% endif %}
+{% if actions.keeps_adding is not none %}
+<label class="switch"><input type="checkbox" role="switch" name="on" value="true"{% if actions.keeps_adding %} checked{% endif %} autocomplete="off" hx-post="{{ keep_adding_partial_path }}" hx-trigger="change" hx-vals='{{ vals | tojson }}'
+       hx-target="{{ target }}" hx-swap="innerHTML" hx-disabled-elt="this" hx-on::after-request="if (!event.detail.successful) this.checked = !this.checked"> {{ keep_adding_label }}</label>
+{% endif %}
+{% if actions.can_post %}
+<button hx-post="{{ follow_now_partial_path }}" hx-vals='{{ dict(vals, level=level_updates.value) | tojson }}'
+        hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ keep_posted_label }}</button>
+{% endif %}
+{% if item.following and (is_movie or actions.is_ending or item.followed_level == level_updates) %}
+<button class="danger-outline" hx-delete="{{ watchlist_partial_path }}" hx-vals='{{ vals | tojson }}'
+        hx-target="{{ target }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ stop_posting_label if item.followed_level == level_updates else remove_label if is_movie else stop_rest_label }}</button>
+{% endif %}

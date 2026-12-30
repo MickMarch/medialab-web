@@ -17,18 +17,17 @@ from medialab_contracts import (
 )
 
 from medialab_web.constants import (
+    ADD_SHOW_PARTIAL_PATH,
     BROWSE_LABEL,
-    FOLLOW_LABEL,
-    FOLLOWING_LABEL,
     IGNORED_LABEL,
     IN_LIBRARY_LABEL,
+    KEEP_ADDING_LABEL,
     MEDIA_KIND_LABELS,
     OPEN_PAGE_LABEL,
     QUEUED_LABEL,
     RETRY_LABEL,
     SUBMITTED_LABEL,
     UNAIRED_LABEL,
-    UNFOLLOW_LABEL,
     WANTED_LABEL,
     WHOLE_SERIES,
 )
@@ -120,13 +119,12 @@ async def test_show_page_opens_only_the_latest_season(logged_in, show_client):
 
 async def test_show_page_find_torrents_scopes(logged_in, show_client):
     vals = _buttons_vals((await logged_in.get(SHOW_PATH)).text)
-    # series, season 1, its two episodes, season 2, its episode
-    assert len(vals) == 6
-    series, season_one, ep_one, ep_two, season_two, ep_three = vals
+    # season 1, its two episodes, season 2, its episode
+    assert len(vals) == 5
+    season_one, ep_one, ep_two, season_two, ep_three = vals
     common = {"tmdb_id": SHOW_ID, "title": "Breaking Bad", "year": "2008", "media_type": "show"}
     for entry in vals:
         assert {k: entry[k] for k in common} == common
-    assert series["season"] == WHOLE_SERIES and "episode" not in series
     assert season_one["season"] == 1 and "episode" not in season_one
     assert season_two["season"] == 2 and "episode" not in season_two
     assert (ep_one["season"], ep_one["episode"]) == (1, 1)
@@ -138,37 +136,44 @@ async def test_show_page_buttons_target_the_stage_with_the_searching_indicator(
     logged_in, show_client
 ):
     text = (await logged_in.get(SHOW_PATH)).text
-    assert text.count(TORRENTS_PARTIAL) == 6
-    assert text.count('hx-target="#stage"') == 6
-    # Download beside every Choose, except for the whole series
+    assert text.count(TORRENTS_PARTIAL) == 5
+    assert text.count('hx-target="#stage"') == 5
+    # Download beside every Choose
     assert text.count('hx-post="/downloads/best"') == 5
-    assert text.count('hx-indicator="#searching"') == 11
+    assert text.count('hx-indicator="#searching"') == 10
 
 
-async def test_show_page_series_badges(logged_in, show_client):
+async def test_show_page_header_says_its_state_or_adds_it(logged_in, show_client):
+    show_client.watchlist_episodes = AsyncMock(return_value=None)
     text = (await logged_in.get(SHOW_PATH)).text
-    assert IN_LIBRARY_LABEL not in text and 'class="badge following"' not in text
+    assert f'hx-get="{ADD_SHOW_PARTIAL_PATH}"' in text and "title-state" not in text
+    show_client.browse_show.assert_awaited_once_with(SHOW_ID)
+    show_client.watchlist_episodes.assert_not_awaited()
     show_client.browse_show = AsyncMock(
         return_value=_show(
             in_library=True, on_watchlist=True, watchlist_kind=WatchlistKind.FOLLOWING
         )
     )
-    show_client.watchlist_episodes = AsyncMock(return_value=None)
     text = (await logged_in.get(SHOW_PATH)).text
-    assert IN_LIBRARY_LABEL in text and 'class="badge following"' in text
+    assert f">{IN_LIBRARY_LABEL}</p>" in text and ADD_SHOW_PARTIAL_PATH not in text
+    assert KEEP_ADDING_LABEL in text
 
 
-async def test_show_page_header_has_an_inline_picker(logged_in, show_client):
-    show_client.watchlist_episodes = AsyncMock()
+async def test_what_is_there_on_its_way_or_not_out_is_not_added_again(logged_in, show_client):
+    show_client.browse_show = AsyncMock(
+        return_value=_show(
+            episodes=[
+                _episode(1, 1, in_library=True),
+                _episode(1, 2, queued_job_id="job-7"),
+                _episode(1, 3, aired=False),
+                _episode(2, 1, in_library=True),
+            ]
+        )
+    )
     text = (await logged_in.get(SHOW_PATH)).text
-    assert '<details class="follow-inline">' in text and f">{FOLLOW_LABEL}</summary>" in text
-    assert 'hx-put="/partials/watchlist/follow"' in text
-    # seeded from the page data: no extra gateway call for the seasons
-    assert '<option value="1" data-episodes="2">' in text
-    assert '<option value="2" data-episodes="1">' in text
-    assert 'hx-get="/partials/watchlist/follow"' not in text
-    show_client.browse_show.assert_awaited_once_with(SHOW_ID)
-    show_client.watchlist_episodes.assert_not_awaited()
+    # Only season 1, which is not complete.
+    assert text.count('hx-post="/downloads/best"') == 1
+    assert len(_buttons_vals(text)) == 6
 
 
 async def test_show_page_following_reads_the_watchlist_episodes(logged_in, show_client):
@@ -188,13 +193,11 @@ async def test_show_page_following_reads_the_watchlist_episodes(logged_in, show_
     )
     text = (await logged_in.get(SHOW_PATH)).text
     show_client.watchlist_episodes.assert_awaited_once_with(SHOW_ID)
-    assert 'class="badge following"' in text and FOLLOWING_LABEL in text
     assert text.count(SUBMITTED_LABEL) == 1 and text.count(IGNORED_LABEL) == 1
     assert text.count(WANTED_LABEL) == 1
     assert text.count(f">{RETRY_LABEL}<") == 2
     assert f'hx-delete="/partials/watchlist/{SHOW_ID}/episodes/1/1/submission"' in text
-    assert 'hx-delete="/partials/watchlist"' in text and UNFOLLOW_LABEL in text
-    assert 'hx-put="/partials/watchlist/follow"' not in text
+    assert ADD_SHOW_PARTIAL_PATH not in text and KEEP_ADDING_LABEL in text
 
 
 async def test_show_page_not_following_hides_follow_badges(logged_in, show_client):
@@ -218,7 +221,7 @@ async def test_show_page_episode_badges(logged_in, show_client):
     )
     text = (await logged_in.get(SHOW_PATH)).text
     assert text.count(IN_LIBRARY_LABEL) == 1
-    assert text.count(QUEUED_LABEL) == 1
+    assert text.count(f">{QUEUED_LABEL}<") == 1
     assert text.count(UNAIRED_LABEL) == 1
     assert 'href="/jobs#job-job-7"' in text
 

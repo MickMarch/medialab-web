@@ -6,19 +6,26 @@ from html import unescape
 from unittest.mock import AsyncMock
 
 import pytest
-from medialab_contracts import BestDownloadResult, DownloadOffer, ExistingCopy, MediaType
+from medialab_contracts import (
+    BestDownloadResult,
+    DownloadOffer,
+    ExistingCopy,
+    FollowLevel,
+    MediaType,
+)
 
 from medialab_web.constants import (
+    ADDING_LABEL,
     CHOOSE_FROM_LIST_LABEL,
     COPY_IN_LIBRARY_CODE,
     KEEP_BOTH_LABEL,
-    NOT_OUT_YET_TITLE,
     OFFER_REPLACES_TEXT,
     REPLACE_LABEL,
     WHOLE_SERIES_MESSAGE,
 )
 from medialab_web.format import job_url
 from medialab_web.schemas.errors import GatewayError
+from tests.test_watchlist_page import _movie
 
 BEST = "/downloads/best"
 MOVIE = {"media_type": "movie", "tmdb_id": 1, "title": "Dune", "year": "2021"}
@@ -48,7 +55,7 @@ async def test_a_started_download_links_to_its_job(logged_in, mock_client):
         mock_client, BestDownloadResult(resolution="1080p", job_id="j1", release_name="Dune.1080p")
     )
     text = (await logged_in.post(BEST, data=MOVIE)).text
-    assert f'href="{job_url("j1")}"' in text and "Dune.1080p" in text
+    assert f'href="{job_url("j1")}"' in text and "Dune (2021)" in text
     request = best.await_args.args[0]
     assert (request.tmdb_id, request.year, request.existing) == (1, 2021, ExistingCopy.ASK)
 
@@ -58,7 +65,7 @@ async def test_a_lower_resolution_is_only_offered(logged_in, mock_client):
     mock_client.download = AsyncMock()
     text = (await logged_in.post(BEST, data=MOVIE)).text
     assert "No 1080p found" in text and "Best available: 720p, 3.00 GB." in text
-    assert "Download 720p" in text and CHOOSE_FROM_LIST_LABEL in text
+    assert "Add 720p" in text and CHOOSE_FROM_LIST_LABEL in text
     mock_client.download.assert_not_awaited()
     assert _posts(text, "/downloads") == [
         {
@@ -122,7 +129,7 @@ async def test_a_show_needs_a_season(logged_in, mock_client):
 async def test_a_failure_says_nothing_was_started(logged_in, mock_client, result):
     _best(mock_client, result)
     response = await logged_in.post(BEST, data=MOVIE)
-    assert response.status_code == 502 and "nothing was submitted" in response.text
+    assert response.status_code == 502 and "nothing was started" in response.text
 
 
 @pytest.mark.parametrize("path", [BEST, "/downloads"])
@@ -139,10 +146,24 @@ async def test_best_download_requires_login(client):
     assert (await client.post(BEST, data=MOVIE)).status_code == 303
 
 
-async def test_a_movie_that_is_not_out_yet_says_so(logged_in, mock_client):
+async def test_a_movie_that_is_not_out_yet_is_added_when_it_is(logged_in, mock_client):
     _best(mock_client, BestDownloadResult(resolution="1080p", not_out_yet=True))
+    listed = _movie().model_copy(update={"tmdb_id": 1})
+    mock_client.add_to_watchlist = AsyncMock(return_value=listed)
+    mock_client.follow_movie = AsyncMock(return_value=listed)
     text = (await logged_in.post(BEST, data=MOVIE)).text
-    assert NOT_OUT_YET_TITLE in text and CHOOSE_FROM_LIST_LABEL in text
+    assert "Dune is on its way" in text and 'id="follow-movie-1" hx-swap-oob' in text
+    assert mock_client.follow_movie.await_args.args[1].level is FollowLevel.DOWNLOAD
+    mock_client.follow_movie = AsyncMock(return_value=None)
+    mock_client.remove_from_watchlist = AsyncMock(return_value=True)
+    assert (await logged_in.post(BEST, data=MOVIE)).status_code == 502
+
+
+async def test_a_started_movie_shows_its_state_in_place_of_the_button(logged_in, mock_client):
+    _best(mock_client, BestDownloadResult(resolution="1080p", job_id="j1", release_name="x"))
+    text = (await logged_in.post(BEST, data=MOVIE)).text
+    place = text.split('id="follow-movie-1" hx-swap-oob="innerHTML">')[1]
+    assert f">{ADDING_LABEL}</p>" in place and BEST not in place
 
 
 @pytest.mark.parametrize(

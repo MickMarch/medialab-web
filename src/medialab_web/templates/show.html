@@ -14,19 +14,10 @@
   {% if poster %}<img class="show-poster" src="{{ poster }}" alt="{{ show.title }} poster">{% endif %}
   <div class="show-summary">
     <h2>{{ show.title }}{% if show.year %} <span class="muted">({{ show.year }})</span>{% endif %}</h2>
-    <p class="muted">
-      {% if show.status %}<span class="badge">{{ show.status }}</span>{% endif %}
-      {% if show.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
-      {% include "partials/follow_badge.html" %}
-    </p>
+    {% if show.status %}<p class="muted"><span class="badge">{{ show.status }}</span></p>{% endif %}
     {% if show.overview %}<p class="overview full">{{ show.overview }}</p>{% endif %}
-    <p class="show-actions">
-      <button class="primary" hx-get="/partials/search/torrents" hx-vals='{{ dict(find, season=whole_series) | tojson }}'
-              hx-target="#stage" hx-swap="innerHTML show:#stage:top" hx-indicator="#searching">{{ choose_label }}</button>
-      <span class="muted">whole series</span>
-      <span id="busy" class="htmx-indicator muted">Working...</span>
-    </p>
-    <div class="{{ watchlist_actions_class }}" id="{{ item | follow_actions_id }}">{% include "partials/watchlist_actions.html" %}</div>
+    <span id="busy" class="htmx-indicator muted">Working...</span>
+    <div class="{{ watchlist_actions_class }}" id="{{ item | follow_actions_id }}">{% include "partials/title_actions.html" %}</div>
   </div>
 </section>
 {% include "partials/searching.html" %}

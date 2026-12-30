@@ -2,7 +2,6 @@
 Each step is one gateway call rendered as a fragment; no state on the server:
 every fragment carries what the next one needs as query or form fields."""
 
-from asyncio import gather
 from typing import Any
 
 from fastapi import APIRouter, Depends, Form, Request, status
@@ -17,11 +16,15 @@ from medialab_contracts import (
     MediaType,
     SearchProgressState,
     SuggestKind,
+    WatchlistItem,
 )
 
+from medialab_web.adding import follow_as_usual
 from medialab_web.auth import require_session
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
+    ADDED_MESSAGES,
+    ADDED_TITLE,
     BEST_DOWNLOAD_PATH,
     COPY_IN_LIBRARY_CODE,
     COPY_IN_LIBRARY_TITLE,
@@ -37,11 +40,11 @@ from medialab_web.constants import (
     LOWER_RESOLUTION_TITLE,
     MAGNET_PREFIX,
     MIN_TARGETABLE_SEASON,
-    NOT_OUT_YET_MESSAGE,
-    NOT_OUT_YET_TITLE,
     NOTHING_FOUND_MESSAGE,
     NOTHING_FOUND_TITLE,
     PERCENT_MAX,
+    POSTED_MESSAGE,
+    POSTED_TITLE,
     REDO_NOTICE,
     SEARCH_MODE_COOKIE,
     SEARCH_MODE_LABELS,
@@ -66,6 +69,7 @@ from medialab_web.schemas.discover import CardItem
 from medialab_web.schemas.downloads import DownloadResponse
 from medialab_web.schemas.errors import GatewayError
 from medialab_web.schemas.torrents import TorrentResult
+from medialab_web.title_actions import JUST_ADDED, actions_for
 
 router = APIRouter(dependencies=[Depends(require_session)])
 
@@ -74,6 +78,7 @@ _SEASONS_KEY = "seasons"
 _SEASON_NUMBER_KEY = "season_number"
 _EPISODE_COUNT_KEY = "episode_count"
 _ERROR_FRAGMENT = "partials/error.html"
+NOT_ADDED_MESSAGE = "It could not be added."
 
 
 def _error(request: Request, message: str) -> HTMLResponse:
@@ -214,9 +219,7 @@ async def show_scope(
     query: str = "",
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
-    detail, item = await gather(
-        client.search_tmdb_show(tmdb_id), _title_card(client, MediaType.SHOW, tmdb_id, title, year)
-    )
+    detail = await client.search_tmdb_show(tmdb_id)
     raw: list[dict[str, Any]] = (detail.data or {}).get(_SEASONS_KEY, []) if detail else []
     # Season 0 is Specials; not targetable by an S0N tag, so it is dropped.
     seasons = [
@@ -236,7 +239,6 @@ async def show_scope(
             "year": year,
             "seasons": seasons,
             "query": query,
-            "follow_item": None if item.following else item,
         },
     )
 
@@ -254,11 +256,60 @@ async def _title_card(
 async def _follow_when_out(
     client: OrchestratorClient, media_type: MediaType, tmdb_id: int, title: str, year: str
 ) -> CardItem | None:
-    """The movie to offer Follow for, after a search found nothing."""
+    """The movie to offer for later, after a search found nothing."""
     if media_type is not MediaType.MOVIE:
         return None
     item = await _title_card(client, media_type, tmdb_id, title, year)
     return None if item.in_library or item.followed_level is FollowLevel.DOWNLOAD else item
+
+
+async def added_dialog(
+    request: Request,
+    client: OrchestratorClient,
+    item: CardItem,
+    followed: WatchlistItem,
+    level: FollowLevel,
+) -> HTMLResponse:
+    """Says what happens now, and draws the title's buttons and card again."""
+    is_added = level is FollowLevel.DOWNLOAD
+    changed = item.as_listed(followed)
+    return outcome_dialog(
+        request,
+        (ADDED_TITLE if is_added else POSTED_TITLE).format(title=item.title),
+        message=ADDED_MESSAGES[item.media_type] if is_added else POSTED_MESSAGE,
+        changed_item=changed,
+        actions=await actions_for(client, changed),
+        followed_card=followed,
+    )
+
+
+async def _add_when_out(
+    request: Request, client: OrchestratorClient, tmdb_id: int, title: str, year: str
+) -> HTMLResponse:
+    """A movie that turned out not to be out yet: it is added once it is."""
+    item = await _title_card(client, MediaType.MOVIE, tmdb_id, title, year)
+    followed = await follow_as_usual(client, item, FollowLevel.DOWNLOAD)
+    if followed is None:
+        return failure_dialog(request, NOT_ADDED_MESSAGE)
+    return await added_dialog(request, client, item, followed, FollowLevel.DOWNLOAD)
+
+
+def _started(
+    request: Request, media_type: MediaType, tmdb_id: int, name: str, job: object
+) -> HTMLResponse:
+    """The dialog of a started download. A movie's button turns into its state;
+    a show can have more to add."""
+    changed = None
+    if media_type is MediaType.MOVIE:
+        changed = CardItem(media_type=media_type, tmdb_id=tmdb_id, title=name)
+    return outcome_dialog(
+        request,
+        DOWNLOAD_STARTED_TITLE,
+        job=job,
+        release_name=name,
+        changed_item=changed,
+        actions=JUST_ADDED,
+    )
 
 
 def _top_per_resolution(
@@ -530,12 +581,9 @@ async def download_best(
             request, failure_message(result, DOWNLOAD_FAILED_MESSAGE), title=DOWNLOAD_FAILED_TITLE
         )
     if result.job_id is not None:
-        return outcome_dialog(
-            request,
-            DOWNLOAD_STARTED_TITLE,
-            job={"id": result.job_id},
-            release_name=result.release_name,
-        )
+        return _started(request, media_type, tmdb_id, subject, {"id": result.job_id})
+    if result.not_out_yet:
+        return await _add_when_out(request, client, tmdb_id, title, year)
     asked: dict[str, Any] = {
         "subject": subject,
         "pair": pair,
@@ -547,9 +595,9 @@ async def download_best(
     if offer is None:
         return outcome_dialog(
             request,
-            NOT_OUT_YET_TITLE if result.not_out_yet else NOTHING_FOUND_TITLE,
+            NOTHING_FOUND_TITLE,
             template=_OFFER_TEMPLATE,
-            message=NOT_OUT_YET_MESSAGE if result.not_out_yet else NOTHING_FOUND_MESSAGE,
+            message=NOTHING_FOUND_MESSAGE,
             follow_item=await _follow_when_out(client, media_type, tmdb_id, title, year),
             **asked,
         )
@@ -613,7 +661,7 @@ async def start_download(
             failure_message(response, DOWNLOAD_FAILED_MESSAGE),
             title=DOWNLOAD_FAILED_TITLE,
         )
-    return outcome_dialog(request, DOWNLOAD_STARTED_TITLE, job=response.job, release_name=file_name)
+    return _started(request, media_type, tmdb_id, file_name, response.job)
 
 
 @router.delete("/search/cache", response_class=HTMLResponse)
