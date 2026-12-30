@@ -183,6 +183,9 @@ def _unadded_show(item: CardItem, jobs: list[JobView]) -> TitleActions:
         state = IN_LIBRARY_LABEL
     if not state and _is_stuck(jobs):
         state = DELAYED_LABEL
+    if state and is_posted:
+        # Coming Up sends here for what to add of it.
+        return TitleActions(state=state, can_add=True, can_choose=True)
     if state:
         return TitleActions(state=state, can_choose=True, keeps_adding=False)
     return TitleActions(

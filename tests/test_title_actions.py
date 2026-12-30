@@ -229,3 +229,10 @@ async def test_a_chosen_season_that_is_ahead_tells_its_day(mock_client, new):
     chosen = FollowStart(mode=FollowStartMode.SEASONS, seasons=[4])
     actions = await _show(mock_client, start=chosen, new=new, upcoming=ahead, **FOLLOWED)
     assert (actions.state, actions.note) == ("Coming 30 December", "")
+
+
+async def test_a_show_with_news_only_asks_what_to_add_also_when_some_is_there(mock_client):
+    """Its card on Coming Up sends to its page for that."""
+    posted = {"on_watchlist": True, "watchlist_kind": "following", "follow_level": "updates"}
+    actions = await _show(mock_client, in_library=True, **posted)
+    assert (actions.state, actions.can_add, actions.keeps_adding) == (IN_LIBRARY_LABEL, True, None)
