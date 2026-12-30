@@ -34,9 +34,11 @@ src/medialab_web/
 ├── format.py       presentation helpers (show, browse and job URLs, episode codes, follow start text)
 ├── client/         OrchestratorClient mixins (copied from medialab-bot); _shows.py and
 │                   _watchlist.py (start, stop, level, dates, check, episodes, retry) are web-only
+├── title_actions.py  what stands on a title: its state or Add to Library, and the choices beside it
+├── adding.py       adding a title with the usual options
 ├── releases.py     which buttons a movie gets by its release dates, and how dates read
 ├── schemas/        gateway response models; CardItem (a poster card's hx-vals);
-│                   watchlist.py (FollowCard / FollowForm: the picker's fields, FollowView)
+│                   watchlist.py (FollowCard, the forms of adding a show and of Options, FollowView)
 ├── routes/         pages (/ opens the start page, /jobs, /login, /logout), jobs (partials + actions; a flagged row's actions follow
 │                   attention_cause; select mode posts the checked ids to the combined plan, bulk delete
 │                   and bulk dismiss),
@@ -47,10 +49,10 @@ src/medialab_web/
 │                   messages section of Settings: states, send again, send test), system (/health),
 │                   discover (/discover grid and detail partial),
 │                   watchlist (/following with its Upcoming and All titles tabs, redirects from
-│                   /watchlist and /wishlist, the pickers and start, stop, start all, follow now,
+│                   /watchlist and /wishlist, add-show, keep-adding, Options, start, stop, start all, now,
 │                   level, check, episodes and retry,
 │                   the season pack decision),
-│                   shows (/shows/{tmdb_id}: seasons and episodes, 1-tap Download and Download... per level;
+│                   shows (/shows/{tmdb_id}: seasons and episodes, Add to Library and Choose a version per level;
 │                   episode_list_context and picker_seasons shared with watchlist),
 │                   trailers (/partials/trailers: player, list or notice; /play; nothing on render),
 │                   library (/library: LibraryQuery in library_filters.py sorts and filters from the
@@ -69,10 +71,10 @@ src/medialab_web/
 │                   discover_detail in place; the card hosts the download flow in a .download-slot
 │                   and the trailer in a .trailer-slot; scope and torrents target
 │                   "closest .download-slot", which the show, jobs and watchlist pages put on #stage;
-│                   watchlist_actions is wrapped in a .watchlist-actions element that its
-│                   buttons re-render; episode_list is shared by the show page and the
-│                   watchlist card; follow_picker (shows), movie_picker, follow_card; download_pair is
-│                   1-tap Download beside Download..., level.html the icons and switch of the two levels, copy_choice and download_offer are its questions)
+│                   title_actions is the state or the buttons of a title and re-renders itself;
+│                   episode_list is shared by the show page and the
+│                   watchlist card; add_show is the form of a show, movie_picker, follow_card; download_pair is
+│                   Add to Library beside Choose a version, level.html the icons and switch of the two levels, copy_choice and download_offer are its questions)
 └── static/         app.css (layout; colours only through variables), themes.css (the palettes)
 ```
 

@@ -34,7 +34,7 @@ from medialab_web.constants import (
     PERCENT_MAX,
     RETRYABLE_STATUSES,
 )
-from medialab_web.releases import MovieButtons, day_text, local_today, movie_buttons
+from medialab_web.releases import MovieButtons, day_text, home_text, local_today, movie_buttons
 from medialab_web.schemas.discover import CardItem
 from medialab_web.schemas.jobs import JobView
 
@@ -51,7 +51,7 @@ class TitleActions:
     can_choose: bool = False
     showtimes: bool = False
     can_post: bool = False
-    """Whether news without adding is offered."""
+    """Whether news without adding is offered. An added title changes to that on Coming Up."""
     keeps_adding: bool | None = None
     """The switch of a show; ``None`` hides it."""
     is_ending: bool = False
@@ -117,7 +117,8 @@ async def _movie_actions(client: OrchestratorClient, item: CardItem) -> TitleAct
             state = COMING_ON_TEXT.format(day=day_text(home))
         else:
             state = COMING_UNDATED_LABEL
-        return TitleActions(state=state, note=buttons.dates, can_post=True, **choices)
+        only_home = home is not None and buttons.dates == home_text(home)
+        return TitleActions(state=state, note="" if only_home else buttons.dates, **choices)
     is_posted = item.followed_level is FollowLevel.UPDATES
     return TitleActions(
         state=KEEPING_POSTED_LABEL if is_posted else "",
@@ -149,7 +150,6 @@ async def _show_actions(client: OrchestratorClient, item: CardItem) -> TitleActi
         state=state,
         note=NEXT_EPISODE_TEXT.format(day=day_text(ahead.day)) if ahead and not is_named else "",
         can_choose=True,
-        can_post=not item.in_library,
         keeps_adding=keeps_adding,
         is_ending=not keeps_adding,
     )

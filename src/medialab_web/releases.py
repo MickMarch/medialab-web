@@ -51,6 +51,10 @@ def day_text(day: date) -> str:
     return text if day.year == local_today().year else f"{text} {day.year}"
 
 
+def home_text(day: date) -> str:
+    return f"{RELEASE_KIND_TEXT[ReleaseKind.HOME]} {day_text(day)}."
+
+
 def _dates_ahead(release: MovieReleaseState) -> str:
     days = ((ReleaseKind.CINEMA, release.cinema_date), (ReleaseKind.HOME, release.home_date))
     today = local_today()

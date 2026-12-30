@@ -403,7 +403,7 @@ button.switch[aria-checked="true"] { background: var(--selected); border-color: 
   .brand { padding: .6rem .5rem; }
   header.top:has(nav) .brand { display: none; }
   header.top nav { flex: 1; min-width: 0; flex-wrap: nowrap; gap: 0; overflow-x: auto; }
-  header.top nav a { padding: .75rem .38rem; font-size: .88rem; white-space: nowrap; }
+  header.top nav a { padding: .75rem .35rem; font-size: .86rem; white-space: nowrap; }
   header.top nav .nav-icons { position: sticky; right: 0; margin-left: auto; background: var(--bg); }
   header.top nav .nav-search { padding: .5rem .4rem; }
 }

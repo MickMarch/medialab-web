@@ -6,6 +6,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Add to Library**: one button that fetches a movie that is out, waits for one that is not, and adds a show. For a show it asks which seasons, or only new episodes, and whether to keep adding new ones (MickMarch/medialab#260).
+- An added title says where it stands in place of the button: "Adding, 40%", "Coming 14 March", "Coming, no date yet", "Looking for a good copy" or "Ready to watch" (MickMarch/medialab#260).
+
+### Changed
+
+- Plain words everywhere: "Following" is Coming Up, "Follow" and "1-tap Download" are Add to Library, "Download..." is Choose a version, "In Jellyfin" is Ready to watch, "Updates only" is Just keep me posted, and "Stop following" is Stop adding new episodes for a show and Remove for a movie (MickMarch/medialab#260).
+- The resolution of what is added comes from the settings unless one is chosen.
+
 ## [0.43.0] - 2026-12-30
 
 ### Added

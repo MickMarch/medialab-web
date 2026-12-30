@@ -105,7 +105,8 @@ async def test_a_movie_in_the_library_is_ready_whatever_else_runs(mock_client):
 )
 async def test_an_added_movie_says_what_it_waits_for(mock_client, release, state):
     actions = await _movie(mock_client, release=release, **FOLLOWED)
-    assert actions.state == state and not actions.can_add and actions.can_post
+    assert actions.state == state and not actions.can_add
+    assert "Out at home" not in actions.note
 
 
 async def test_a_title_with_only_news_can_still_be_added(mock_client):
