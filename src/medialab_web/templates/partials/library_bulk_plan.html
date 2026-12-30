@@ -1,0 +1,36 @@
+{#- Everything that would go for several titles, and the button that deletes them
+    one after another. ``plans`` can go; ``refused`` stay, with the reason. -#}
+<dialog class="card" aria-labelledby="dialog-title" hx-on::load="this.showModal()" onclose="refocusPressed()">
+  <h2 id="dialog-title">{{ title }}</h2>
+  <div class="bulk-question">
+    {% if plans %}<p>{{ plans | sum(attribute="size_bytes") | format_size }} in total. <strong>This cannot be undone.</strong></p>{% endif %}
+    <div class="bulk-titles" tabindex="0" aria-label="Titles">
+      {% for plan in plans %}
+      <details data-item-id="{{ plan.item_id }}" data-row-id="{{ library_row_id(plan.item_id) }}" data-fingerprint="{{ plan.fingerprint }}" data-title="{{ plan.title }}"{% if plan.following %} data-following="true"{% endif %}>
+        <summary>{{ plan.title }} <span class="muted">{{ plan.size_bytes | format_size }}, {{ plan.files | length }} file{{ "" if plan.files | length == 1 else "s" }}{% if plan.torrent %} and its torrent{% endif %}</span></summary>
+        <ul>{% for file in plan.files %}<li>{{ file | breakable }}</li>{% endfor %}</ul>
+      </details>
+      {% endfor %}
+    </div>
+    {% if refused %}
+    <p>{{ "This one stays" if refused | length == 1 else "These stay" }}:</p>
+    <ul class="bulk-refused">{% for plan in refused %}<li>{{ plan.title }}: {{ plan.refused }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if gone %}<p class="muted">{{ gone }} of them {{ "is" if gone == 1 else "are" }} no longer in Jellyfin.</p>{% endif %}
+    <form data-url="{{ library_delete_path }}" onsubmit="event.preventDefault(); deleteSelected(this)">
+      {% if plans | selectattr("following") | list %}
+      <label class="check"><input type="checkbox" name="stop_following" value="true"> Also stop adding new episodes of these shows</label>
+      <p class="muted">What you delete is not downloaded again by itself.</p>
+      {% endif %}
+      <div class="dialog-actions">
+        <button type="button" autofocus onclick="this.closest('dialog').close()">{{ cancel_label if plans else dialog_dismiss_label }}</button>
+        {% if plans %}<button class="danger">Delete</button>{% endif %}
+      </div>
+    </form>
+  </div>
+  <div class="bulk-progress" hidden>
+    <p role="status"></p>
+    <div class="bulk-kept" hidden><p>Not deleted:</p><ul class="bulk-refused"></ul></div>
+    <div class="dialog-actions"><button type="button">Stop</button></div>
+  </div>
+</dialog>

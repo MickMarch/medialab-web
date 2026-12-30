@@ -1,20 +1,22 @@
 """The library page: every title in Jellyfin, what is behind each, and
-deleting a title, a season or an episode after showing every file."""
+deleting a title, a season, an episode or several titles after showing every file."""
 
 from collections import defaultdict
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Form, Path, Request, status
-from fastapi.responses import HTMLResponse, Response
+from fastapi import APIRouter, Depends, Form, Path, Query, Request, status
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from medialab_contracts import (
     LIBRARY_ITEM_ID_PATTERN,
+    LIBRARY_PLANS_MAX,
     LibraryDeleteRequest,
     LibraryFile,
     LibraryFilesResponse,
+    LibraryPlansRequest,
     LibrarySelection,
-    LibraryTitle,
     MediaType,
 )
+from pydantic import StringConstraints
 
 from medialab_web import format as fmt
 from medialab_web.auth import require_session
@@ -24,12 +26,20 @@ from medialab_web.constants import (
     LIBRARY_DETAIL_PATH,
     LIBRARY_PATH,
     LIBRARY_PLAN_PATH,
+    LIBRARY_PLANS_PATH,
     LIBRARY_POSTER_HEADERS,
     LIBRARY_POSTER_PATH,
     POSTER_TYPES,
-    LibrarySort,
 )
 from medialab_web.deps import get_client
+from medialab_web.library_filters import (
+    LENGTH_LABELS,
+    SORT_LABELS,
+    STATUS_LABELS,
+    WATCHED_LABELS,
+    LibraryQuery,
+    choices_of,
+)
 from medialab_web.rendering import failure_dialog, outcome_dialog, render
 from medialab_web.schemas.errors import GatewayError
 
@@ -39,16 +49,8 @@ _CLIENT = Depends(get_client)
 _UNREACHABLE = "Jellyfin or the gateway is not reachable. Nothing was deleted."
 
 ItemId = Annotated[str, Path(pattern=LIBRARY_ITEM_ID_PATTERN)]
-
-
-def _sorted(titles: list[LibraryTitle], sort: LibrarySort) -> list[LibraryTitle]:
-    if sort is LibrarySort.LARGEST:
-        return sorted(titles, key=lambda t: t.size_bytes, reverse=True)
-    if sort is LibrarySort.NEWEST:
-        return sorted(
-            titles, key=lambda t: t.added_at.timestamp() if t.added_at else 0, reverse=True
-        )
-    return sorted(titles, key=lambda t: fmt.sort_title(t.title))
+ItemIdText = Annotated[str, StringConstraints(pattern=LIBRARY_ITEM_ID_PATTERN)]
+_JSON = "application/json"
 
 
 def _seasons(files: list[LibraryFile]) -> list[tuple[int, list[LibraryFile]]]:
@@ -70,17 +72,23 @@ def _detail_context(found: LibraryFilesResponse | None) -> dict[str, object]:
 @router.get(LIBRARY_PATH, response_class=HTMLResponse)
 async def library_page(
     request: Request,
-    media_type: MediaType | None = None,
-    sort: LibrarySort = LibrarySort.TITLE,
+    query: Annotated[LibraryQuery, Query()],
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
     response = await client.list_library()
-    titles = None
-    if response is not None:
-        chosen = [t for t in response.titles if media_type in (None, t.media_type)]
-        titles = _sorted(chosen, sort)
+    everything = response.titles if response is not None else []
     return render(
-        request, "library.html", {"titles": titles, "media_type": media_type, "sort": sort}
+        request,
+        "library.html",
+        {
+            "titles": query.apply(everything) if response is not None else None,
+            "query": query,
+            "choices": choices_of(everything, query),
+            "sort_labels": SORT_LABELS,
+            "watched_labels": WATCHED_LABELS,
+            "length_labels": LENGTH_LABELS,
+            "status_labels": STATUS_LABELS,
+        },
     )
 
 
@@ -122,6 +130,27 @@ async def plan(
     )
 
 
+@router.post(LIBRARY_PLANS_PATH, response_class=HTMLResponse)
+async def plans(
+    request: Request,
+    item_id: Annotated[list[ItemIdText], Form(min_length=1, max_length=LIBRARY_PLANS_MAX)],
+    client: OrchestratorClient = _CLIENT,
+) -> HTMLResponse:
+    found = await client.library_deletion_plans(LibraryPlansRequest(item_ids=item_id))
+    if found is None:
+        return failure_dialog(request, _UNREACHABLE)
+    can_go = [plan for plan in found.plans if not plan.refused]
+    count = f"{len(can_go)} title{'' if len(can_go) == 1 else 's'}"
+    return outcome_dialog(
+        request,
+        f"Delete {count}?" if can_go else "Nothing to delete",
+        template="partials/library_bulk_plan.html",
+        plans=can_go,
+        refused=[plan for plan in found.plans if plan.refused],
+        gone=len(set(item_id)) - len(found.plans),
+    )
+
+
 async def _what_is_left(client: OrchestratorClient, deleted: LibrarySelection) -> dict[str, Any]:
     """The row without what went, or its removal once nothing is left."""
     gone = {"removed_id": fmt.library_row_id(deleted.item_id)}
@@ -135,13 +164,20 @@ async def _what_is_left(client: OrchestratorClient, deleted: LibrarySelection) -
     return {"library_row": {**_detail_context(left), "open_season": deleted.season}}
 
 
-@router.post(LIBRARY_DELETE_PATH, response_class=HTMLResponse)
+@router.post(LIBRARY_DELETE_PATH, response_model=None)
 async def delete(
     request: Request,
     payload: Annotated[LibraryDeleteRequest, Form()],
     client: OrchestratorClient = _CLIENT,
-) -> HTMLResponse:
+) -> Response:
+    """A dialog, or JSON for the page that deletes several titles one by one."""
     result = await client.delete_from_library(payload)
+    if request.headers.get("accept") == _JSON:
+        if result is None:
+            return JSONResponse({}, status.HTTP_502_BAD_GATEWAY)
+        if isinstance(result, GatewayError):
+            return JSONResponse({"error": result.detail}, result.status_code)
+        return JSONResponse({"bytes_freed": result.bytes_freed})
     if result is None:
         return failure_dialog(
             request, "The gateway did not answer. Reload the page to see what is left."

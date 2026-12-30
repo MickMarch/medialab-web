@@ -135,3 +135,10 @@ def by_nearness(releases: Sequence[UpcomingRelease]) -> list[tuple[str, list[Upc
         (UPCOMING_LATER_LABEL, [r for r in releases if r.day > last_soon]),
     )
     return [(label, rows) for label, rows in groups if rows]
+
+
+def update_time(moment: datetime) -> str:
+    """The time of an update from today or yesterday, else its day."""
+    at_home = moment.astimezone()
+    is_recent = at_home.date() >= local_today() - timedelta(days=1)
+    return f"{at_home:%H:%M}" if is_recent else day_text(at_home.date())

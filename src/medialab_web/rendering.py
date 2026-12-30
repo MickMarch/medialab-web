@@ -9,6 +9,7 @@ from fastapi import Request, status
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from medialab_contracts import (
+    LIBRARY_PLANS_MAX,
     BotPersonState,
     ExistingCopy,
     FollowLevel,
@@ -32,6 +33,8 @@ from medialab_web.constants import (
     ANOTHER_VERSION_LABEL,
     APP_ICON,
     APPEARANCE_PATH,
+    BELL_MOST,
+    BELL_PARTIAL_PATH,
     BEST_DOWNLOAD_PATH,
     BIOGRAPHY_PREVIEW_CHARS,
     BOT_PEOPLE_PARTIAL_PATH,
@@ -98,7 +101,7 @@ from medialab_web.constants import (
     LIBRARY_PARTIAL_PATH,
     LIBRARY_PATH,
     LIBRARY_PLAN_PATH,
-    LIBRARY_SORT_LABELS,
+    LIBRARY_PLANS_PATH,
     MANIFEST_PATH,
     MEDIA_KIND_LABELS,
     MEDIA_TYPE_LABELS,
@@ -114,6 +117,10 @@ from medialab_web.constants import (
     NOTICE_STATE_CLASSES,
     NOTICE_STATE_LABELS,
     NOTICE_WARNING_TEXT,
+    NOTIFICATION_VIEW_LABELS,
+    NOTIFICATIONS_LABEL,
+    NOTIFICATIONS_PATH,
+    NOTIFICATIONS_SEEN_PATH,
     NUMBERING_CHOICE_AUTO,
     NUMBERING_CHOICE_TMDB,
     NUMBERING_GROUP_PREFIX,
@@ -205,6 +212,7 @@ STATIC_PATH = "/static"
 STYLESHEET_NAME = "app.css"
 THEMES_STYLESHEET_NAME = "themes.css"
 SUGGEST_SCRIPT_NAME = "suggest.js"
+LIBRARY_SCRIPT_NAME = "library.js"
 STATIC_VERSION_LENGTH = 12
 
 
@@ -399,7 +407,17 @@ templates.env.globals["maintenance_path"] = (
     f"{SETTINGS_PATH}?group={SettingsGroup.MAINTENANCE.value}"
 )
 templates.env.globals["library_kinds"] = LIBRARY_KINDS
-templates.env.globals["library_sort_labels"] = LIBRARY_SORT_LABELS
+templates.env.globals["library_plans_path"] = LIBRARY_PLANS_PATH
+templates.env.globals["library_plans_max"] = LIBRARY_PLANS_MAX
+templates.env.globals["library_script_url"] = static_url(LIBRARY_SCRIPT_NAME)
+templates.env.globals["media_type_movie"] = MediaType.MOVIE
+templates.env.globals["notifications_path"] = NOTIFICATIONS_PATH
+templates.env.globals["notifications_seen_path"] = NOTIFICATIONS_SEEN_PATH
+templates.env.globals["notifications_label"] = NOTIFICATIONS_LABEL
+templates.env.globals["notification_views"] = NOTIFICATION_VIEW_LABELS
+templates.env.globals["bell_path"] = BELL_PARTIAL_PATH
+templates.env.globals["bell_most"] = BELL_MOST
+templates.env.filters["update_time"] = releases.update_time
 templates.env.filters["runtime"] = fmt.runtime_text
 templates.env.globals["image_size"] = ImageSize
 templates.env.globals["cast_partial_path"] = CAST_PARTIAL_PATH

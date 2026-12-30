@@ -1,7 +1,8 @@
 {#- One title, opening in place to its actions. With ``seasons`` its detail is
     already here and it replaces the row on the page. -#}
-<details class="title-row library-row" id="{{ library_row_id(title.item_id) }}" data-name="{{ title.title | lower }}"{% if seasons is defined %} open hx-swap-oob="true"{% endif %}>
+<details class="title-row library-row" id="{{ library_row_id(title.item_id) }}" data-name="{{ title.title | lower }}" data-size="{{ title.size_bytes }}"{% if seasons is defined %} open hx-swap-oob="true"{% endif %}>
   <summary>
+    <input type="checkbox" class="library-tick" name="item_id" value="{{ title.item_id }}" aria-label="Select {{ title.title }}" autocomplete="off">
     <span class="row-poster">{% if title.has_poster %}<img src="{{ library_path }}/{{ title.item_id }}/poster" alt="" loading="lazy">{% endif %}</span>
     <span class="person-text">
       <span class="person-name">{{ title.title }}</span>

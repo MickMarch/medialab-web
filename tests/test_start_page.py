@@ -58,7 +58,7 @@ async def test_jobs_is_near_the_end_of_the_menu(logged_in):
     nav = re.search(r"<nav>.*?</nav>", (await logged_in.get("/jobs")).text, re.S).group()
     labels = re.findall(r">([A-Z]\w+)</a>", nav)
     assert labels == ["Discover", "Following", "Library", "Jobs", "Settings"]
-    assert re.findall(r'<a href="([^"]+)"', nav)[-1] == "/search"
+    assert re.findall(r'<a href="([^"]+)"', nav)[-2:] == ["/notifications", "/search"]
     assert 'aria-label="Search"' in nav
 
 

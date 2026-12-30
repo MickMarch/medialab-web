@@ -53,6 +53,10 @@ src/medialab_web/
 │                   shows (/shows/{tmdb_id}: seasons and episodes, 1-tap Download and Download... per level;
 │                   episode_list_context and picker_seasons shared with watchlist),
 │                   trailers (/partials/trailers: player, list or notice; /play; nothing on render),
+│                   library (/library: LibraryQuery in library_filters.py sorts and filters from the
+│                   address; library.js filters by name, selects, and deletes several titles one by one),
+│                   notifications (/notifications, the seen call it makes on load, and the bell partial
+│                   every page asks for after it is drawn, so a gateway that is down never holds a page),
 │                   tidy (/library/tidy: preview of the documented names, start, continue, undo;
 │                   the progress partial reloads the page once the run is over),
 │                   leftovers (/library/leftovers: what belongs to nothing anymore, remove),
