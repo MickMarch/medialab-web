@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-30
+
 ### Added
 
 - **Coming Up** shows everything that was added as one card per movie or show, by what is happening to it: Downloading, Waiting, Ready to watch, Out at home and Not out yet. A show opens to its seasons and episodes with their progress. What needs attention is at the top, closed until it is opened (MickMarch/medialab#261).
