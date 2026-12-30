@@ -33,4 +33,6 @@
 {% endfor %}
 {% endif %}
 {% if newest %}<div hx-post="{{ notifications_seen_path }}" hx-trigger="load" hx-vals='{"up_to": {{ newest }}}' hx-swap="none"></div>{% endif %}
+{# A reload is a new visit: what was new on this one is not new again. #}
+<script>history.replaceState(history.state, "", "{{ notifications_path }}?view={{ view.value }}");</script>
 {% endblock %}

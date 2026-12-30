@@ -1,9 +1,10 @@
-{#- Every file that would go, and the button that deletes them. -#}
+{#- Every file that would go, and the button that deletes them. It does
+    not submit: Enter in the checkbox would press it. -#}
 <dialog class="card" aria-labelledby="dialog-title" hx-on::load="this.showModal()" onclose="refocusPressed()">
   <h2 id="dialog-title" class="release-name">{{ title }}</h2>
   <p>{{ plan.files | length }} file{{ "" if plan.files | length == 1 else "s" }}, {{ plan.size_bytes | format_size }}{% if plan.torrent %}, and its torrent{% endif %}. <strong>This cannot be undone.</strong></p>
   <ul class="library-files" tabindex="0" aria-label="Files">{% for file in plan.files %}<li>{{ file | breakable }}</li>{% endfor %}</ul>
-  <form hx-post="{{ library_delete_path }}" hx-target="#{{ dialog_slot_id }}" hx-disabled-elt="find .danger">
+  <form hx-post="{{ library_delete_path }}" hx-target="#{{ dialog_slot_id }}" hx-trigger="click from:find .danger" hx-disabled-elt="find .danger" onsubmit="event.preventDefault()">
     <input type="hidden" name="item_id" value="{{ plan.item_id }}">
     <input type="hidden" name="fingerprint" value="{{ plan.fingerprint }}">
     {% if plan.season is not none %}<input type="hidden" name="season" value="{{ plan.season }}">{% endif %}
@@ -15,7 +16,7 @@
     {% endif %}
     <div class="dialog-actions">
       <button type="button" autofocus onclick="this.closest('dialog').close()">{{ cancel_label }}</button>
-      <button class="danger">Delete</button>
+      <button type="button" class="danger">Delete</button>
     </div>
   </form>
 </dialog>

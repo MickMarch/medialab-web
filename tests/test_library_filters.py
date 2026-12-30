@@ -72,6 +72,7 @@ def test_by_name_and_by_length():
     [
         ({"genre": ["Science Fiction"]}, ["Alien", "Dune", "Silo"]),
         ({"genre": ["Adventure"]}, ["Dune", "Loki"]),
+        ({"genre": ["", "Adventure"]}, ["Dune", "Loki"]),
         ({"genre": ["Science Fiction", "Adventure"]}, ["Dune"]),
         ({"person": ["Zendaya"]}, ["Dune", "Loki"]),
         ({"person": ["Zendaya", "Denis Villeneuve"]}, ["Dune"]),

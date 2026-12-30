@@ -119,7 +119,11 @@ class LibraryQuery(BaseModel):
         """A form sends every field, also those left open."""
         if not isinstance(data, dict):
             return data
-        return {key: value for key, value in data.items() if value not in ("", [""])}
+        chosen = {
+            key: [v for v in value if v != ""] if isinstance(value, list) else value
+            for key, value in data.items()
+        }
+        return {key: value for key, value in chosen.items() if value not in ("", [])}
 
     @model_validator(mode="after")
     def _only_what_applies(self) -> "LibraryQuery":

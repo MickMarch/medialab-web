@@ -234,6 +234,8 @@ async def test_several_titles_are_shown_before_anything_goes(logged_in, gateway)
     assert "Hoppers: not in the media folder" in text and "1 of them is no longer" in text
     assert "<b>" not in text and text.count('data-following="true"') == 1
     assert "Also stop adding new episodes" in text
+    # Enter in the checkbox presses the submit button, so Delete is none.
+    assert '<button type="button" class="danger"' in text
     gateway.delete_from_library.assert_not_awaited()
 
 

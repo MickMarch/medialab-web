@@ -40,6 +40,12 @@
     });
   }
 
+  // Coming back, the browser may refill the form with choices the list does not show.
+  addEventListener("pageshow", function () {
+    document.querySelectorAll(".library-filters form").forEach(function (form) { form.reset(); });
+    document.querySelectorAll(".library-sort option").forEach(function (option) { option.selected = option.defaultSelected; });
+  });
+
   if (!list) { return; }
 
   // --- by name, and the counts ---
@@ -62,7 +68,8 @@
     const picked = chosen();
     document.getElementById("library-selected").textContent =
       picked.length + " selected, " + size(total(picked)) + (picked.length > most ? ". At most " + most + " at a time." : "");
-    bar.querySelector(".danger").disabled = !picked.length || picked.length > most;
+    bar.querySelector(".danger").disabled =
+      !picked.length || picked.length > most || bar.classList.contains("htmx-request");
   }
 
   function filterByName() {
@@ -117,12 +124,16 @@
 
   // --- deleting, one title after another ---
 
+  const TOO_MANY_REQUESTS = 429;
+  const PAUSE_MS = 5000;
+
   async function deleteOne(url, entry, stopAdding) {
     const form = new URLSearchParams({ item_id: entry.dataset.itemId, fingerprint: entry.dataset.fingerprint });
     if (stopAdding && entry.dataset.following) { form.set("stop_following", "true"); }
     const response = await fetch(url, { method: "POST", body: form, headers: { Accept: "application/json" } });
     // A redirect is the login page.
-    if (response.redirected) { throw new Error("signed out"); }
+    if (response.redirected) { return { isSignedOut: true }; }
+    if (response.status === TOO_MANY_REQUESTS) { return { isTooFast: true }; }
     const result = await response.json();
     if (!result.error && typeof result.bytes_freed !== "number") { throw new Error("no answer"); }
     return result;
@@ -157,11 +168,23 @@
     dialog.addEventListener("cancel", function (event) {
       if (isRunning) { event.preventDefault(); stop.click(); }
     });
+    // Coming back to a page the browser kept must not go on deleting.
+    addEventListener("pagehide", function () { isStopped = true; });
     for (let at = 0; at < entries.length && !isStopped; at += 1) {
       const entry = entries[at];
       status.textContent = "Deleting " + (at + 1) + " of " + entries.length + ": " + entry.dataset.title;
       try {
         const result = await deleteOne(form.dataset.url, entry, stopAdding);
+        if (result.isSignedOut) {
+          problem = " You are signed out, so the rest was not deleted. Reload the page to sign in.";
+          break;
+        }
+        if (result.isTooFast) {
+          status.textContent = "Waiting a moment before " + entry.dataset.title;
+          await new Promise(function (done) { setTimeout(done, PAUSE_MS); });
+          at -= 1;
+          continue;
+        }
         if (result.error) { failures.append(line(entry, result.error)); continue; }
         deleted += 1;
         freed += result.bytes_freed;
@@ -174,11 +197,13 @@
       }
     }
     isRunning = false;
-    heading.textContent = problem || isStopped || failures.children.length ? "Not everything was deleted" : "Deleted";
+    heading.textContent = deleted < entries.length ? "Not everything was deleted" : "Deleted";
     status.textContent = deleted + " of " + entries.length + " deleted, " + size(freed) + " freed." + problem;
     progress.querySelector(".bulk-kept").hidden = !failures.children.length;
     stop.disabled = false;
     stop.textContent = "Close";
+    // A second Escape closes it whatever the page says.
+    if (!dialog.open) { dialog.showModal(); }
     stop.focus();
     selecting(false);
     filterByName();

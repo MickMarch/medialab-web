@@ -26,7 +26,7 @@
 {% set chips = query.chips %}
 <details class="library-filters">
   <summary class="button">Filters{% if chips %} ({{ chips | length }}){% endif %}</summary>
-  <form class="card" action="{{ library_path }}">
+  <form class="card" action="{{ library_path }}" autocomplete="off">
     {# The first button answers Enter, so it must not be a person. #}
     <button class="primary" hidden>Show titles</button>
     {% if query.media_type %}<input type="hidden" name="media_type" value="{{ query.media_type.value }}">{% endif %}

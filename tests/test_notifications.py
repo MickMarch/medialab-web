@@ -40,7 +40,7 @@ async def test_updates_by_day_with_the_new_ones_marked(logged_in):
     assert re.findall(r'notification-day">(\w+)<', text) == ["Today", "Yesterday", "Earlier"]
     assert text.count("<strong>New</strong>") == 2
     assert "/titles/movie/438631" in text and "/titles/show/125988" in text
-    assert "Dune &lt;b&gt; available" in text and text.count("<img src=") >= 1
+    assert "Dune &lt;b&gt; available" in text and "/s.jpg" in text
 
 
 @pytest.mark.parametrize(
