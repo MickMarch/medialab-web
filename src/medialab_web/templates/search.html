@@ -21,7 +21,7 @@
    title="Results are cached for a while; clear them to search fresh">Clear search cache</button>
    <span id="cache-notice" aria-live="polite"></span></p>
 <section id="stage"{% if query %} hx-get="{{ search_partial_path }}?{{ {"query": query, "mode": mode.value} | urlencode }}" hx-trigger="load" hx-swap="innerHTML"{% endif %}>
-  <p class="muted">Type a title and press Search. Pick a title to download or watch a trailer.</p>
+  <p class="muted">Type a title and press Search. Pick a title to add it or watch a trailer.</p>
 </section>
 {% endblock %}
 {% block footer %}<script src="{{ suggest_script_url }}"></script>

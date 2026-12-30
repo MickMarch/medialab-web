@@ -6,10 +6,10 @@ from medialab_contracts import ExistingCopy, MediaType, PosterSize, poster_url
 
 from medialab_web.config import AppConfig
 from medialab_web.constants import (
+    ADD_LABEL,
     DIALOG_DISMISS_LABEL,
     DIALOG_SLOT_ID,
-    FOLLOW_LABEL,
-    FOLLOW_LEVEL_LABELS,
+    FOLLOW_BADGE_LABELS,
     GO_TO_JOBS_LABEL,
     IN_LIBRARY_LABEL,
     MEDIA_KIND_LABELS,
@@ -97,8 +97,8 @@ async def test_tmdb_results_badge_from_watchlist_kind_and_library(logged_in, moc
         )
     )
     text = (await logged_in.get("/partials/search/tmdb", params={"query": "x"})).text
-    for label in FOLLOW_LEVEL_LABELS.values():
-        assert text.count(f"<title>{label}</title>") == 1
+    for label in FOLLOW_BADGE_LABELS.values():
+        assert text.count(f"</svg>{label}<") == 1
     assert text.count(IN_LIBRARY_LABEL) == 1
 
 
@@ -109,7 +109,7 @@ async def test_tmdb_results_carry_the_card_fields_and_link_to_the_title(logged_i
     text = (await logged_in.get("/partials/search/tmdb", params={"query": "x"})).text
     assert '"media_type": "show"' in text and '"media_type": "movie"' in text
     assert 'href="/titles/show/2"' in text
-    assert FOLLOW_LABEL not in text
+    assert ADD_LABEL not in text
 
 
 @pytest.mark.parametrize(
@@ -334,7 +334,7 @@ async def test_download_failure_is_reported(logged_in, mock_client):
         },
     )
     assert response.status_code == 502
-    assert "nothing was submitted" in response.text
+    assert "nothing was started" in response.text
     assert "<dialog" in response.text and GO_TO_JOBS_LABEL not in response.text
 
 
@@ -357,7 +357,7 @@ async def test_download_shows_the_detail_for_a_retryable_code(logged_in, mock_cl
     )
     assert response.status_code == 502
     assert "could not be reached" in response.text
-    assert "nothing was submitted" not in response.text
+    assert "nothing was started" not in response.text
 
 
 async def test_download_keeps_the_generic_message_for_an_unknown_code(logged_in, mock_client):
@@ -374,7 +374,7 @@ async def test_download_keeps_the_generic_message_for_an_unknown_code(logged_in,
         },
     )
     assert response.status_code == 502
-    assert "nothing was submitted" in response.text
+    assert "nothing was started" in response.text
     assert "/srv/secret" not in response.text
 
 
@@ -475,7 +475,7 @@ async def test_detail_card_carries_the_downloader_timeout_into_the_bar(logged_in
         )
     )
     page = (await logged_in.get("/partials/discover/detail", params=_DETAIL)).text
-    assert "--search-seconds: 42s" in page and "Up to 42 s" in page
+    assert "--search-seconds: 42s" in page and "takes up to 42 s" in page
 
 
 async def test_detail_card_falls_back_to_the_default_timeout(logged_in, mock_client):

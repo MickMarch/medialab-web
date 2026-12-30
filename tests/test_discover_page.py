@@ -9,9 +9,13 @@ from medialab_contracts import (
     DiscoverList,
     DiscoverResponse,
     FollowLevel,
+    FollowStart,
+    FollowStartMode,
+    FollowState,
     Genre,
     GenresResponse,
     MediaType,
+    MovieFollowState,
     PosterSize,
     WatchlistItem,
     WatchlistKind,
@@ -20,12 +24,12 @@ from medialab_contracts import (
 )
 
 from medialab_web.constants import (
-    FOLLOW_LABEL,
-    FOLLOW_LEVEL_LABELS,
-    FOLLOWING_LABEL,
+    ADD_LABEL,
+    FOLLOW_BADGE_LABELS,
+    KEEP_ADDING_LABEL,
     MEDIA_KIND_LABELS,
+    REMOVE_LABEL,
     TMDB_ATTRIBUTION,
-    UNFOLLOW_LABEL,
 )
 
 NOW = datetime(2026, 9, 27, tzinfo=UTC)
@@ -103,9 +107,9 @@ async def test_discover_renders_rows_with_their_kind(logged_in, discover_client)
 
 async def test_discover_badge_only_when_in_library(logged_in, discover_client):
     discover_client.discover = AsyncMock(return_value=_page(_item()))
-    assert "In Jellyfin" not in (await logged_in.get("/discover")).text
+    assert "Ready to watch" not in (await logged_in.get("/discover")).text
     discover_client.discover = AsyncMock(return_value=_page(_item(in_library=True)))
-    assert "In Jellyfin" in (await logged_in.get("/discover")).text
+    assert "Ready to watch" in (await logged_in.get("/discover")).text
 
 
 async def test_discover_badge_of_a_listed_title(logged_in, discover_client):
@@ -122,7 +126,7 @@ async def test_discover_badge_of_a_listed_title(logged_in, discover_client):
         )
     )
     text = (await logged_in.get("/discover")).text
-    assert 'class="badge following"' in text and FOLLOW_LEVEL_LABELS[FollowLevel.UPDATES] in text
+    assert 'class="badge following"' in text and FOLLOW_BADGE_LABELS[FollowLevel.UPDATES] in text
     discover_client.discover = AsyncMock(
         return_value=_page(
             _item(
@@ -133,7 +137,7 @@ async def test_discover_badge_of_a_listed_title(logged_in, discover_client):
         )
     )
     text = (await logged_in.get("/discover")).text
-    assert FOLLOW_LEVEL_LABELS[FollowLevel.DOWNLOAD] in text
+    assert FOLLOW_BADGE_LABELS[FollowLevel.DOWNLOAD] in text
 
 
 async def test_discover_genre_select_lists_genres(logged_in, discover_client):
@@ -250,7 +254,7 @@ async def test_nav_has_discover_and_watchlist_on_every_page(logged_in, discover_
     for path in ("/jobs", "/search", "/settings", "/discover", "/following"):
         text = (await logged_in.get(path)).text
         assert 'href="/discover"' in text, path
-        assert 'href="/following"' in text and ">Following</a>" in text, path
+        assert 'href="/following"' in text and ">Coming Up</a>" in text, path
         assert "wishlist" not in text.lower(), path
 
 
@@ -278,15 +282,24 @@ async def test_detail_show_download_targets_scope(logged_in):
     assert "/partials/search/torrents" not in text
 
 
-@pytest.mark.parametrize(("media_type", "tmdb_id"), [("movie", 438631), ("show", 1396)])
-async def test_detail_offers_auto_download_or_stop(logged_in, media_type, tmdb_id):
-    params = _detail_params(media_type=media_type, tmdb_id=tmdb_id)
-    text = (await logged_in.get("/partials/discover/detail", params=params)).text
-    assert f">{FOLLOW_LABEL}<" in text and UNFOLLOW_LABEL not in text
-    vals = _vals(text, 'hx-get="/partials/watchlist/follow"')
-    assert (vals["tmdb_id"], vals["media_type"]) == (tmdb_id, media_type)
-    params |= {"on_watchlist": True, "watchlist_kind": "following"}
-    text = (await logged_in.get("/partials/discover/detail", params=params)).text
-    assert 'hx-delete="/partials/watchlist"' in text and f">{UNFOLLOW_LABEL}<" in text
-    assert f"{FOLLOWING_LABEL}</summary>" in text
-    assert 'hx-get="/partials/watchlist/follow"' not in text
+async def test_detail_offers_to_add_or_to_stop(logged_in, discover_client):
+    for media_type, stop in (("movie", REMOVE_LABEL), ("show", KEEP_ADDING_LABEL)):
+        params = _detail_params(media_type=media_type)
+        discover_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[]))
+        text = (await logged_in.get("/partials/discover/detail", params=params)).text
+        assert text.count(f">{ADD_LABEL}<") == 1 and stop not in text
+        params |= {"on_watchlist": True, "watchlist_kind": "following"}
+        options = {
+            "movie": {"movie": MovieFollowState(followed_at=NOW)},
+            "show": {
+                "follow": FollowState(
+                    start=FollowStart(mode=FollowStartMode.NEW_ONLY), followed_at=NOW
+                )
+            },
+        }[media_type]
+        listed = _saved(
+            tmdb_id=params["tmdb_id"], media_type=media_type, kind="following", **options
+        )
+        discover_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[listed]))
+        text = (await logged_in.get("/partials/discover/detail", params=params)).text
+        assert f">{ADD_LABEL}<" not in text and stop in text

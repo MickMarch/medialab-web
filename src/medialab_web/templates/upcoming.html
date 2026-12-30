@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/level.html" import level_icon %}
-{% block title %}Following - {% endblock %}
+{% block title %}{{ coming_up_label }} - {% endblock %}
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {#- One title: its level, name, kind and what is to come; the caller adds a button. -#}
 {% macro row(title, name, detail) -%}
@@ -54,7 +54,7 @@
 </section>
 {% endif %}
 {% if not (upcoming.in_cinemas or groups or upcoming.undated or upcoming.ended) %}
-<p class="muted">Nothing is on its way. Press {{ follow_label }} on a title from <a href="{{ discover_path }}">Discover</a> or Search, and its dates show here.</p>
+<p class="muted">Nothing is on its way. Press {{ add_label }} on a title from <a href="{{ discover_path }}">Discover</a> or Search, and its dates show here.</p>
 {% endif %}
 {% endif %}
 {% endblock %}

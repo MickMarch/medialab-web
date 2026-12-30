@@ -59,8 +59,8 @@ async def test_client_returns_none_on_failure():
 async def test_progress_partial_renders_counts_and_a_live_width(logged_in, mock_client):
     mock_client.search_progress = AsyncMock(return_value=_progress())
     text = (await logged_in.get(SEARCH_PROGRESS_PARTIAL_PATH, params=_PARAMS)).text
-    assert "1 of 3 patterns done" in text
-    assert "57 results so far" in text
+    assert "1 of 3 searches done" in text
+    assert "57 found so far" in text
     # (1 + 5/15) / 3 = 44%
     assert 'style="width: 44%"' in text
     assert "live" in text
@@ -91,7 +91,7 @@ async def test_done_progress_fills_the_bar(logged_in, mock_client):
     )
     text = (await logged_in.get(SEARCH_PROGRESS_PARTIAL_PATH, params=_PARAMS)).text
     assert 'style="width: 100%"' in text
-    assert "80 results" in text
+    assert "80 found" in text
 
 
 async def test_gateway_failure_keeps_the_fallback_text(logged_in, mock_client):

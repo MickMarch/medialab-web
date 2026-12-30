@@ -694,9 +694,19 @@ async def test_follow_show_puts_the_request(client):
     assert isinstance(result, WatchlistItem)
     assert result.follow is not None and result.follow.start.season == 2
     assert mock_put.call_args.args[0].endswith("/api/v1/watchlist/show/7/follow")
-    assert mock_put.call_args.kwargs["json"] == body.model_dump(mode="json")
+    assert mock_put.call_args.kwargs["json"] == {
+        "start": {"mode": "from", "season": 2, "episode": 3}
+    }
     with patch.object(client._http, "put", new=AsyncMock(return_value=_mock_response(404))):
         assert await client.follow_show(7, body) is None
+
+
+@pytest.mark.asyncio
+async def test_title_jobs_asks_for_one_title(client):
+    mock_get = AsyncMock(return_value=_mock_response(200, {"status": "success", "jobs": []}))
+    with patch.object(client._http, "get", new=mock_get):
+        assert (await client.title_jobs(MediaType.SHOW, 7)).jobs == []
+    assert mock_get.call_args.kwargs["params"] == {"media_type": "show", "tmdb_id": 7}
 
 
 @pytest.mark.asyncio
@@ -713,11 +723,7 @@ async def test_movie_calls_put_and_post_to_the_movie_routes(client):
         assert isinstance(await client.retry_movie(7), WatchlistItem)
         await client.start_all_movies()
     assert mock_put.call_args.args[0].endswith("/api/v1/watchlist/movie/7/follow")
-    assert mock_put.call_args.kwargs["json"] == {
-        "quality": "home",
-        "resolution": "1080p",
-        "level": None,
-    }
+    assert mock_put.call_args.kwargs["json"] == {}
     paths = [call.args[0].split("/api/v1")[1] for call in mock_post.call_args_list]
     assert paths == ["/watchlist/movie/7/retry", "/watchlist/movie/resume-all"]
 

@@ -35,10 +35,10 @@ from medialab_web.constants import (
     TITLE_PATH,
 )
 from medialab_web.deps import get_client
-from medialab_web.releases import buttons_for
 from medialab_web.rendering import render
 from medialab_web.routes.search import search_timeout_seconds
 from medialab_web.schemas.discover import CardItem
+from medialab_web.title_actions import actions_for
 
 router = APIRouter(dependencies=[Depends(require_session)])
 
@@ -83,12 +83,12 @@ async def title_page(
     context: dict[str, object] = {"title": title}
     if title is not None:
         item = CardItem.from_title(title)
-        buttons, search_timeout = await gather(
-            buttons_for(client, item), search_timeout_seconds(client)
+        actions, search_timeout = await gather(
+            actions_for(client, item), search_timeout_seconds(client)
         )
         context |= {
             "item": item,
-            "buttons": buttons,
+            "actions": actions,
             "query": title.title,
             "cast_strip": title.cast[:CAST_ROW_MAX],
             "key_crew": crew_by_job(title.key_crew),

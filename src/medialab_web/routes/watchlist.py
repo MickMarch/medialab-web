@@ -1,39 +1,41 @@
-"""Following: the dates ahead, the shows and movies on the list, the picker
-that starts one, its level, the controls of a card, and the episode view with Retry. Each
-action is one gateway call (two to start a title that is not on the list)
-rendered as a fragment."""
+"""Coming Up: the dates ahead, the shows and movies on the list, what adds one,
+its level, the controls of a card, and the episode view with Retry. Each answer
+is a fragment."""
 
+from asyncio import gather
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Query, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from medialab_contracts import (
     FollowLevel,
+    FollowOptions,
     FollowRequest,
+    FollowStartMode,
     MediaType,
-    MovieFollowOptions,
     SeasonFollowMode,
     WatchlistItem,
-    WatchlistKind,
 )
-from pydantic import ValidationError
 
+from medialab_web.adding import follow_as_usual, follow_title
 from medialab_web.auth import require_session
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
+    ADD_SHOW_PARTIAL_PATH,
     ALL_KIND_LABEL,
     CHANGE_SAVED_NOT_SHOWN_MESSAGE,
+    ENDED_SHOW_STATUSES,
     FOLLOW_BUTTON_PARTIAL_PATH,
     FOLLOW_LEVEL_PARTIAL_PATH,
     FOLLOW_NOW_PARTIAL_PATH,
     FOLLOW_PARTIAL_PATH,
-    FOLLOWING_MESSAGES,
     FOLLOWING_PATH,
     FOLLOWING_TAB_LABELS,
-    FOLLOWING_TITLE,
     HX_REFRESH_HEADER,
+    KEEP_ADDING_PARTIAL_PATH,
     LEGACY_WISHLIST_PATH,
     MEDIA_TYPE_LABELS,
+    NO_SEASON_CHOSEN_MESSAGE,
     NOTHING_SUBMITTED_NOTICE,
     SEASON_DECISION_PARTIAL_PATH,
     START_ALL_PARTIAL_PATH,
@@ -41,36 +43,43 @@ from medialab_web.constants import (
     WATCHLIST_PATH,
     WATCHLIST_SHOW_PARTIAL_PATH,
     FollowingTab,
+    ShowPart,
 )
 from medialab_web.deps import get_client
-from medialab_web.releases import buttons_for, by_nearness
-from medialab_web.rendering import failure_dialog, outcome_dialog, render
-from medialab_web.routes.search import search_timeout_seconds
-from medialab_web.routes.shows import episode_list_context, picker_seasons
+from medialab_web.releases import by_nearness
+from medialab_web.rendering import failure_dialog, render
+from medialab_web.routes.search import NOT_ADDED_MESSAGE, added_dialog, search_timeout_seconds
+from medialab_web.routes.shows import episode_list_context, season_choices
 from medialab_web.schemas.discover import CardItem
-from medialab_web.schemas.watchlist import FollowCard, FollowForm, FollowView, LevelForm
+from medialab_web.schemas.watchlist import (
+    AddShowForm,
+    KeepAddingForm,
+    LevelForm,
+    MovieOptionsForm,
+)
+from medialab_web.title_actions import actions_for, as_listed_now
 
 router = APIRouter(dependencies=[Depends(require_session)])
 
 _CLIENT = Depends(get_client)
 _ERROR_FRAGMENT = "partials/error.html"
 _NOTICE_FRAGMENT = "partials/notice.html"
-_ACTIONS_FRAGMENT = "partials/watchlist_actions.html"
-_PICKER_FRAGMENT = "partials/follow_picker.html"
+_ACTIONS_FRAGMENT = "partials/title_actions.html"
+_ADD_SHOW_FRAGMENT = "partials/add_show.html"
 _MOVIE_PICKER_FRAGMENT = "partials/movie_picker.html"
 _FOLLOW_CARD_FRAGMENT = "partials/follow_card.html"
 _EPISODE_LIST_FRAGMENT = "partials/episode_list.html"
 _FOLLOW_ROUTE = WATCHLIST_PARTIAL_PATH + "/{media_type}/{tmdb_id}/follow"
 _MOVIE_RETRY_ROUTE = WATCHLIST_PARTIAL_PATH + "/movie/{tmdb_id}/retry"
-_NOT_STARTED = "Could not follow it."
+_NOT_CHANGED = "Could not change it."
 _EPISODES_ROUTE = WATCHLIST_SHOW_PARTIAL_PATH + "/episodes"
 _SUBMISSION_ROUTE = _EPISODES_ROUTE + "/{season}/{episode}/submission"
 _MODE = Form(...)
 
 CardQuery = Annotated[CardItem, Query()]
-CardForm = Annotated[CardItem, Form()]
-FollowCardQuery = Annotated[FollowCard, Query()]
-FollowFormBody = Annotated[FollowForm, Form()]
+MovieOptionsBody = Annotated[MovieOptionsForm, Form()]
+AddShowBody = Annotated[AddShowForm, Form()]
+KeepAddingBody = Annotated[KeepAddingForm, Form()]
 LevelFormBody = Annotated[LevelForm, Form()]
 
 
@@ -81,9 +90,7 @@ def _error(request: Request, message: str) -> HTMLResponse:
 
 
 async def _actions(request: Request, client: OrchestratorClient, item: CardItem) -> HTMLResponse:
-    context: dict[str, object] = {"item": item, "swap_badge": True}
-    if not item.following:
-        context["buttons"] = await buttons_for(client, item)
+    context = {"item": item, "actions": await actions_for(client, item)}
     return render(request, _ACTIONS_FRAGMENT, context)
 
 
@@ -145,130 +152,128 @@ async def following_page(
     )
 
 
-# --- start and stop ---
+# --- add, change and stop ---
 
 
 @router.get(FOLLOW_PARTIAL_PATH, response_class=HTMLResponse)
-async def follow_picker(
-    request: Request, item: FollowCardQuery, client: OrchestratorClient = _CLIENT
+async def movie_options(
+    request: Request, item: CardQuery, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
-    context: dict[str, object] = {"item": item.card, "view": item.view.value}
-    if item.media_type is MediaType.MOVIE:
-        options: MovieFollowOptions | None = MovieFollowOptions()
-        if item.following:
-            # Defaults here would be saved over the movie's own options.
-            options = await _listed_movie(client, item.tmdb_id)
-        if options is None:
-            return failure_dialog(request, "Could not load the options of this movie.")
-        return render(request, _MOVIE_PICKER_FRAGMENT, {**context, "options": options})
-    show = await client.browse_show(item.tmdb_id)
+    now = await as_listed_now(client, item)
+    listed = now[1] if now else None
+    if listed is None or listed.movie is None:
+        # Defaults here would be saved over the movie's own options.
+        return failure_dialog(request, "Could not load the options of this movie.")
+    return render(request, _MOVIE_PICKER_FRAGMENT, {"item": item, "options": listed.movie})
+
+
+@router.put(FOLLOW_PARTIAL_PATH, response_class=HTMLResponse)
+async def save_movie_options(
+    request: Request, form: MovieOptionsBody, client: OrchestratorClient = _CLIENT
+) -> HTMLResponse:
+    followed = await follow_title(client, form.card, form.request())
+    if followed is None:
+        return failure_dialog(request, _NOT_CHANGED)
+    return _follow_card(request, followed)
+
+
+@router.get(ADD_SHOW_PARTIAL_PATH, response_class=HTMLResponse)
+async def add_show_form(
+    request: Request, item: CardQuery, client: OrchestratorClient = _CLIENT
+) -> HTMLResponse:
+    show, groups = await gather(
+        client.browse_show(item.tmdb_id), client.episode_groups(item.tmdb_id)
+    )
     if show is None:
         return failure_dialog(
             request, "Could not load the seasons. TMDB or the gateway is not reachable."
         )
-    groups = await client.episode_groups(item.tmdb_id)
     return render(
         request,
-        _PICKER_FRAGMENT,
+        _ADD_SHOW_FRAGMENT,
         {
-            **context,
-            "seasons": picker_seasons(show),
+            "item": item,
+            "seasons": season_choices(show),
+            "is_running": show.status not in ENDED_SHOW_STATUSES,
             "episode_groups": groups.groups if groups is not None else [],
             "auto_group_id": groups.auto_group_id if groups is not None else None,
         },
     )
 
 
-async def _listed_movie(client: OrchestratorClient, tmdb_id: int) -> MovieFollowOptions | None:
-    listed = await client.list_watchlist(media_type=MediaType.MOVIE)
-    return next((i.movie for i in listed.items if i.tmdb_id == tmdb_id), None) if listed else None
+@router.post(ADD_SHOW_PARTIAL_PATH, response_class=HTMLResponse)
+async def add_show(
+    request: Request, form: AddShowBody, client: OrchestratorClient = _CLIENT
+) -> HTMLResponse:
+    if form.part is ShowPart.SEASONS and not form.seasons:
+        return failure_dialog(
+            request, NO_SEASON_CHOSEN_MESSAGE, status.HTTP_422_UNPROCESSABLE_CONTENT
+        )
+    followed = await follow_title(client, form.card, form.request())
+    if followed is None:
+        return failure_dialog(request, NOT_ADDED_MESSAGE)
+    return await _actions(request, client, form.card.as_listed(followed))
 
 
 @router.get(FOLLOW_BUTTON_PARTIAL_PATH, response_class=HTMLResponse)
-async def follow_cancel(
-    request: Request, item: FollowCardQuery, client: OrchestratorClient = _CLIENT
+async def cancel(
+    request: Request, item: CardQuery, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
-    return await _actions(request, client, item.card)
+    return await _actions(request, client, item)
 
 
-async def _start(
-    client: OrchestratorClient, form: FollowForm, show_options: FollowRequest | None
-) -> WatchlistItem | None:
-    """Follow the title, on the list or not. One that could not be followed is
-    not left on it."""
-    item = form.card
-    is_new = False
-    if not item.on_watchlist:
-        added = await client.add_to_watchlist(
-            item.media_type, item.tmdb_id, item.watchlist_request()
-        )
-        if added is None:
-            return None
-        # The page may be old: a title that was started since stays.
-        is_new = added.kind is WatchlistKind.SAVED
-    if show_options is None:
-        followed = await client.follow_movie(item.tmdb_id, form.movie_request())
+@router.post(KEEP_ADDING_PARTIAL_PATH, response_class=HTMLResponse)
+async def keep_adding(
+    request: Request, form: KeepAddingBody, client: OrchestratorClient = _CLIENT
+) -> HTMLResponse:
+    """The switch of a show. Off keeps what was chosen besides new episodes
+    coming; a show that has nothing else chosen leaves the list. What the list
+    holds decides, since the page may be old."""
+    now = await as_listed_now(client, form.card)
+    if now is None:
+        return failure_dialog(request, _NOT_CHANGED)
+    item, listed = now
+    follow = listed.follow if listed else None
+    if not form.on and item.followed_level is not FollowLevel.DOWNLOAD:
+        return await _actions(request, client, item)
+    if not form.on and follow and follow.start.mode is FollowStartMode.NEW_ONLY:
+        return await stop(request, item, client)
+    if follow is None:
+        followed = await follow_as_usual(client, item, FollowLevel.DOWNLOAD)
     else:
-        followed = await client.follow_show(item.tmdb_id, show_options)
-    if followed is None and is_new:
-        await client.remove_from_watchlist(item.media_type, item.tmdb_id)
-    return followed
-
-
-@router.put(FOLLOW_PARTIAL_PATH, response_class=HTMLResponse)
-async def follow(
-    request: Request, form: FollowFormBody, client: OrchestratorClient = _CLIENT
-) -> Response:
-    item = form.card
-    is_movie = item.media_type is MediaType.MOVIE
-    try:
-        show_options = None if is_movie else form.follow_request()
-    except ValidationError:
-        return failure_dialog(
-            request, "Pick a season and an episode.", status.HTTP_422_UNPROCESSABLE_CONTENT
-        )
-    followed = await _start(client, form, show_options)
+        options = follow.model_dump(include=set(FollowOptions.model_fields))
+        wanted = FollowRequest.model_validate({**options, "new_episodes": form.on})
+        if follow.paused:
+            wanted.level = FollowLevel.DOWNLOAD
+        followed = await client.follow_show(item.tmdb_id, wanted)
     if followed is None:
-        return failure_dialog(request, _NOT_STARTED)
-    if form.view is FollowView.CARD:
-        return _follow_card(request, followed)
+        return failure_dialog(request, _NOT_CHANGED)
     return await _actions(request, client, item.as_listed(followed))
 
 
 @router.post(FOLLOW_NOW_PARTIAL_PATH, response_class=HTMLResponse)
 async def follow_now(
-    request: Request, item: CardForm, client: OrchestratorClient = _CLIENT
+    request: Request, form: LevelFormBody, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
-    """Follow with the usual options and download automatically, from an offer
-    elsewhere on the page. The title's own buttons change along."""
-    if item.following:
-        followed = await client.resume_follow(item.media_type, item.tmdb_id)
-    else:
-        form = FollowForm(**item.model_dump(), level=FollowLevel.DOWNLOAD)
-        options = None if item.media_type is MediaType.MOVIE else form.follow_request()
-        followed = await _start(client, form, options)
+    """Put the title on the list with the usual options, to be added when it can
+    be or only for news. The title's own buttons change along."""
+    item = form.card
+    followed = await follow_as_usual(client, item, form.level)
     if followed is None:
-        return failure_dialog(request, _NOT_STARTED)
-    return outcome_dialog(
-        request,
-        FOLLOWING_TITLE.format(title=item.title),
-        message=FOLLOWING_MESSAGES[item.media_type],
-        followed_item=item.as_listed(followed),
-        followed_card=followed,
-    )
+        return failure_dialog(request, NOT_ADDED_MESSAGE)
+    return await added_dialog(request, client, item, followed, form.level)
 
 
 @router.post(FOLLOW_LEVEL_PARTIAL_PATH, response_class=HTMLResponse)
 async def change_level(
     request: Request, form: LevelFormBody, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
+    """The choice on a card of the list, which is drawn again."""
     change = client.resume_follow if form.level is FollowLevel.DOWNLOAD else client.pause_follow
     changed = await change(form.media_type, form.tmdb_id)
     if changed is None:
-        return failure_dialog(request, "Could not change it.")
-    if form.view is FollowView.CARD:
-        return _follow_card(request, changed)
-    return await _actions(request, client, form.card.as_listed(changed))
+        return failure_dialog(request, _NOT_CHANGED)
+    return _follow_card(request, changed)
 
 
 @router.delete(WATCHLIST_PARTIAL_PATH, response_class=HTMLResponse)
@@ -276,7 +281,7 @@ async def stop(
     request: Request, item: CardQuery, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
     if not await client.remove_from_watchlist(item.media_type, item.tmdb_id):
-        return failure_dialog(request, "Could not stop following it.")
+        return failure_dialog(request, _NOT_CHANGED)
     return await _actions(request, client, item.as_listed(None))
 
 

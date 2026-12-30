@@ -18,7 +18,7 @@
               hx-confirm="Replace the original download with {{ t.file_name }}?">
         {% else %}
         <form hx-post="/downloads" hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="find button"
-              hx-confirm="Download {{ t.file_name }}?">
+              hx-confirm="Add {{ t.file_name }}?">
         {% endif %}
           <input type="hidden" name="source_url" value="{{ t.file_url }}">
           <input type="hidden" name="media_type" value="{{ media_type.value }}">
@@ -26,7 +26,7 @@
           <input type="hidden" name="file_name" value="{{ t.file_name }}">
           {% if season is not none %}<input type="hidden" name="season" value="{{ season }}">{% endif %}
           {% if episode is not none %}<input type="hidden" name="episode" value="{{ episode }}">{% endif %}
-          <button class="primary">{{ "Replace" if redo_job_id else "Download" }}</button>
+          <button class="primary">{{ "Replace" if redo_job_id else "Add" }}</button>
         </form>
       </td>
     </tr>

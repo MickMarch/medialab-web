@@ -12,7 +12,7 @@
     {% if plan.path is not none %}<input type="hidden" name="path" value="{{ plan.path }}">{% endif %}
     {% if plan.following %}
     {% if plan.season is none %}<label class="check"><input type="checkbox" name="stop_following" value="true"> Also stop adding new episodes of this show</label>{% endif %}
-    <p class="muted">What you delete is not downloaded again by itself.</p>
+    <p class="muted">What you delete is not added again by itself.</p>
     {% endif %}
     <div class="dialog-actions">
       <button type="button" autofocus onclick="this.closest('dialog').close()">{{ cancel_label }}</button>

@@ -23,7 +23,7 @@ SETTINGS_GROUP_LABELS = {
     SettingsGroup.APPEARANCE: "Appearance",
     SettingsGroup.DISCORD: "Discord",
     SettingsGroup.DOWNLOADS: "Downloads",
-    SettingsGroup.FOLLOWING: "Following",
+    SettingsGroup.FOLLOWING: "Coming Up",
     SettingsGroup.SYSTEM: "System",
     SettingsGroup.MAINTENANCE: "Maintenance",
 }

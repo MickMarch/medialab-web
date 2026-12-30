@@ -24,14 +24,9 @@
         {% for site, url in title | review_links %}<a href="{{ url }}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">{{ site }}</a>
         {% endfor %}
       </p>
-      <p class="title-badges">
-        {% if title.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
-        {% include "partials/follow_badge.html" %}
-      </p>
     </div>
     <div class="title-actions">
-      {% include "partials/download_button.html" %}
-      <div class="{{ watchlist_actions_class }}" id="{{ item | follow_actions_id }}">{% include "partials/watchlist_actions.html" %}</div>
+      <div class="{{ watchlist_actions_class }}" id="{{ item | follow_actions_id }}">{% include "partials/title_actions.html" %}</div>
       {% with trailer_vals = {"media_type": item.media_type.value, "tmdb_id": item.tmdb_id} %}
       {% include "partials/trailer_button.html" %}
       {% endwith %}

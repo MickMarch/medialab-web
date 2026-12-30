@@ -1,10 +1,11 @@
-{#- One followed title. Expects ``item`` (WatchlistItem). A show has its
-    episodes, a movie its own download buttons. ``oob`` replaces the card where
+{#- One title on the list. Expects ``item`` (WatchlistItem). A show has its
+    episodes, a movie its versions. ``oob`` replaces the card where
     it is on the page. -#}
 {% from "partials/level.html" import level_badge, level_choice %}
 {%- set card = item | watchlist_card -%}
 {%- set src = item.poster_path | poster_url -%}
 {%- set options = item.follow or item.movie -%}
+{%- set stop_label = stop_posting_label if card.followed_level == level_updates else stop_adding_label if item.follow else remove_label -%}
 {%- set follow_path = watchlist_partial_path ~ "/" ~ item.media_type.value ~ "/" ~ item.tmdb_id ~ "/follow" -%}
 <article class="card follow-card" id="{{ card | follow_actions_id }}-card"{% if oob is defined and oob %} hx-swap-oob="true"{% endif %}>
   <div class="follow-poster">{% if src %}<img src="{{ src }}" alt="{{ item.title }} poster" loading="lazy">{% endif %}</div>
@@ -17,10 +18,10 @@
     </p>
     {% if item.follow %}
     <dl class="follow-details">
-      <dt>Start</dt><dd>{{ item.follow.start | follow_start }}</dd>
+      <dt>Adding</dt><dd>{{ item.follow.start | follow_start }}{% if item.follow.new_episodes and item.follow.start.mode != start_mode_new %}, and new episodes{% endif %}</dd>
       <dt>Resolution</dt><dd>{{ item.follow.resolution }}</dd>
       <dt>Last check</dt><dd>{{ item.follow.last_checked_at | when }}</dd>
-      <dt>Last started</dt><dd>{{ item.follow.last_submitted or never_text }}</dd>
+      <dt>Last added</dt><dd>{{ item.follow.last_submitted or never_text }}</dd>
     </dl>
     {% elif item.movie %}
     <dl class="follow-details">
@@ -34,23 +35,28 @@
       <button class="primary" hx-post="{{ watchlist_partial_path }}/movie/{{ item.tmdb_id }}/retry" hx-target="closest .follow-card" hx-swap="outerHTML">{{ retry_label }}</button>
       {% endif %}
       {% if options %}
-      {{ level_choice(card, view_card, "closest .follow-card", "outerHTML") }}
+      {{ level_choice(card, "closest .follow-card") }}
       {% if not options.paused %}
       <button hx-post="{{ follow_path }}/check" hx-target="next .{{ follow_notice_class }}" hx-swap="innerHTML"
               hx-indicator="#busy" hx-disabled-elt="this">{{ check_now_label }}</button>
       {% endif %}
       {% endif %}
       {% if item.movie %}
-      <button hx-get="{{ follow_partial_path }}" hx-vals='{{ dict(card | card_vals, view=view_card) | tojson }}'
+      <button hx-get="{{ follow_partial_path }}" hx-vals='{{ card | card_vals | tojson }}'
               hx-target="next .{{ follow_notice_class }}" hx-swap="innerHTML">{{ options_label }}</button>
       {% endif %}
       <button class="danger-outline" hx-delete="{{ watchlist_partial_path }}" hx-vals='{{ card | card_vals | tojson }}'
-              hx-target="closest .follow-card" hx-swap="delete" hx-confirm="Stop following {{ item.title }}?">{{ unfollow_label }}</button>
+              hx-target="closest .follow-card" hx-swap="delete" hx-confirm="{{ stop_label }}: {{ item.title }}? What is in the library stays.">{{ stop_label }}</button>
       {% if item.follow %}<a class="browse" href="{{ item.tmdb_id | show_url }}">{{ browse_label }}</a>{% endif %}
     </div>
     <div class="{{ follow_notice_class }}"></div>
     {% if item.movie %}
-    <div class="follow-actions">{% with item = card, query = "", buttons = item | followed_buttons %}{% include "partials/download_button.html" %}{% endwith %}</div>
+    {%- set buttons = item | card_buttons -%}
+    <div class="follow-actions">
+      {% if buttons.dates %}<span class="owned-note">{{ buttons.dates }}</span>{% endif %}
+      {% if buttons.choose %}{% with find = {"tmdb_id": item.tmdb_id, "title": item.title, "year": item.year or "", "query": item.title, "media_type": "movie"}, slot = "next ." ~ download_slot_class, slot_swap = "innerHTML", bar = "next ." ~ searching_class, one_tap = false %}{% include "partials/download_pair.html" %}{% endwith %}{% endif %}
+      {% if buttons.showtimes %}{% with showtimes_title = item.title %}{% include "partials/showtimes.html" %}{% endwith %}{% endif %}
+    </div>
     {% endif %}
   </div>
   {% if item.follow %}

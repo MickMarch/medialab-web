@@ -1,8 +1,10 @@
-"""The show page: seasons and episodes, each with Download and Choose buttons that
+"""The show page: seasons and episodes, each with Add and Choose buttons, the latter
 enters the torrent step with its scope preset. A followed show reads its
 episodes from the watchlist view, which adds what the follow submitted."""
 
-from collections import defaultdict
+from asyncio import gather
+from collections import Counter, defaultdict
+from dataclasses import dataclass
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
@@ -16,6 +18,7 @@ from medialab_web.rendering import render
 from medialab_web.routes.search import search_timeout_seconds
 from medialab_web.schemas.discover import CardItem
 from medialab_web.schemas.watchlist import FollowedShowView
+from medialab_web.title_actions import actions_for
 
 router = APIRouter(dependencies=[Depends(require_session)])
 
@@ -62,11 +65,23 @@ def _release_seasons(show: ShowBrowseResponse) -> list[tuple[Season, list[Episod
     return grouped
 
 
-def picker_seasons(show: ShowBrowseResponse) -> list[dict[str, int]]:
-    """Season numbers and episode counts for the follow picker; specials are
-    never followed, so season 0 is dropped."""
+@dataclass(frozen=True)
+class SeasonChoice:
+    number: int
+    episodes: int
+    ready: int
+    """How many of them are in the library."""
+
+    @property
+    def is_ready(self) -> bool:
+        return self.ready >= self.episodes > 0
+
+
+def season_choices(show: ShowBrowseResponse) -> list[SeasonChoice]:
+    """The seasons that can be added; specials never are, so season 0 is dropped."""
+    ready = Counter(episode.season for episode in show.episodes if episode.in_library)
     return [
-        {"number": season.season, "episodes": season.episode_count}
+        SeasonChoice(season.season, season.episode_count, ready[season.season])
         for season in sorted(show.seasons, key=lambda s: s.season)
         if season.season >= MIN_TARGETABLE_SEASON
     ]
@@ -117,15 +132,13 @@ async def show_page(
     request: Request, tmdb_id: int, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
     show = await load_show(client, tmdb_id)
-    context: dict[str, object] = (
-        episode_list_context(show) if show else {"show": None, "seasons": []}
+    if show is None:
+        return render(request, "show.html", {"show": None})
+    actions, search_timeout = await gather(
+        actions_for(client, show_card(show)), search_timeout_seconds(client)
     )
     return render(
         request,
         "show.html",
-        {
-            **context,
-            "picker_seasons": picker_seasons(show) if show else [],
-            "search_timeout": await search_timeout_seconds(client),
-        },
+        {**episode_list_context(show), "actions": actions, "search_timeout": search_timeout},
     )

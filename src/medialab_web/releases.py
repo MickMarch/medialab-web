@@ -13,10 +13,8 @@ from medialab_contracts import (
     ReleaseKind,
     UndatedTitle,
     UpcomingRelease,
-    WatchlistItem,
 )
 
-from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
     RELEASE_KIND_TEXT,
     SHOWTIMES_QUERY,
@@ -25,7 +23,6 @@ from medialab_web.constants import (
     UPCOMING_SOON_DAYS,
     UPCOMING_SOON_LABEL,
 )
-from medialab_web.schemas.discover import CardItem
 
 
 @dataclass(frozen=True)
@@ -54,6 +51,10 @@ def day_text(day: date) -> str:
     return text if day.year == local_today().year else f"{text} {day.year}"
 
 
+def home_text(day: date) -> str:
+    return f"{RELEASE_KIND_TEXT[ReleaseKind.HOME]} {day_text(day)}."
+
+
 def _dates_ahead(release: MovieReleaseState) -> str:
     days = ((ReleaseKind.CINEMA, release.cinema_date), (ReleaseKind.HOME, release.home_date))
     today = local_today()
@@ -74,17 +75,6 @@ def movie_buttons(release: MovieReleaseState | None, year: str | None = None) ->
         # An old film that TMDB has no dates for is not one to wait for.
         return ALL_BUTTONS
     return MovieButtons(one_tap=False, choose=False, dates=_dates_ahead(release))
-
-
-async def buttons_for(client: OrchestratorClient, item: CardItem) -> MovieButtons:
-    if item.media_type is not MediaType.MOVIE or item.in_library:
-        return ALL_BUTTONS
-    return movie_buttons(await client.movie_release(item.tmdb_id), item.year)
-
-
-def followed_buttons(item: WatchlistItem) -> MovieButtons:
-    """From the daily reading of its dates, without a lookup."""
-    return movie_buttons(item.movie.release if item.movie is not None else None, item.year)
 
 
 def showtimes_url(title: str) -> str:

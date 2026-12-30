@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Following - {% endblock %}
+{% block title %}{{ coming_up_label }} - {% endblock %}
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
 <section class="toolbar">
@@ -14,15 +14,15 @@
 {% include "partials/searching.html" %}
 <section id="stage" class="{{ download_slot_class }}"></section>
 {% if items is none %}
-<p class="error">Could not load what you follow from the gateway.</p>
+<p class="error">Could not load what is coming up from the gateway.</p>
 {% elif not items %}
-<p class="muted">Nothing here yet. Press {{ follow_label }} on a title from <a href="{{ discover_path }}">Discover</a> or Search, and it shows here.</p>
+<p class="muted">Nothing here yet. Press {{ add_label }} on a title from <a href="{{ discover_path }}">Discover</a> or Search, and it shows here.</p>
 {% else %}
 {% if updates_only_movies %}
 <section class="card start-all">
-  <p>{{ updates_only_movies }} movie{{ " has" if updates_only_movies == 1 else "s have" }} updates only.</p>
+  <p>{{ updates_only_movies }} movie{{ " is" if updates_only_movies == 1 else "s are" }} only keeping you posted.</p>
   <button hx-post="{{ start_all_path }}" hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="this"
-          hx-confirm="Download {{ updates_only_movies }} movie{{ "" if updates_only_movies == 1 else "s" }} automatically? Each one now has updates only.">{{ start_all_label }}</button>
+          hx-confirm="Add {{ updates_only_movies }} movie{{ "" if updates_only_movies == 1 else "s" }} to the library?">{{ start_all_label }}</button>
 </section>
 {% endif %}
 <div class="follows">

@@ -22,8 +22,8 @@ from medialab_contracts import (
 
 from medialab_web.constants import (
     CAST_ROW_MAX,
-    DOWNLOAD_MORE_LABEL,
     IN_LIBRARY_LABEL,
+    KEEP_ADDING_LABEL,
     SEARCH_MODE_COOKIE,
     SEE_ALL_CAST_LABEL,
     SearchMode,
@@ -179,11 +179,11 @@ async def test_title_page_show_links_to_browse(logged_in, people_client):
     show = _title(media_type=MediaType.SHOW, tmdb_id=97546)
     people_client.title_detail.return_value = show
     text = (await logged_in.get("/titles/show/97546")).text
-    assert DOWNLOAD_MORE_LABEL in text and 'hx-get="/partials/search/scope"' not in text
+    assert KEEP_ADDING_LABEL in text and "/partials/watchlist/add-show" not in text
     people_client.title_detail.return_value = show.model_copy(update={"in_library": False})
     text = (await logged_in.get("/titles/show/97546")).text
     assert 'href="/shows/97546"' in text
-    assert 'hx-get="/partials/search/scope"' in text
+    assert 'hx-get="/partials/watchlist/add-show"' in text
 
 
 async def test_title_page_unreachable_says_so(logged_in, people_client):
