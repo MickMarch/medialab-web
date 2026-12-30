@@ -262,8 +262,10 @@ ul.coming-parts { padding: 0 .75rem .5rem; }
 .attention > summary h2 { display: inline; text-transform: none; letter-spacing: normal; margin-right: .5rem; color: var(--fg); }
 .attention li { display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem 0; border-top: 1px solid var(--line); }
 .attention li:first-child { margin-top: .75rem; }
+.attention li > div { min-width: 0; overflow-wrap: anywhere; }
 .attention li p { margin: .15rem 0 0; }
 .attention .button { flex: none; }
+tr[id^="job-"]:target { outline: 2px solid var(--accent); }
 .upcoming h3 { margin: 0 0 .25rem; font-size: 1rem; color: var(--muted); }
 .title-options { flex: 1 0 100%; }
 .title-options > summary { cursor: pointer; color: var(--accent); padding: .6rem 0; }

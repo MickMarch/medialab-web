@@ -116,6 +116,9 @@ async def add_show_form(
         return failure_dialog(
             request, "Could not load the seasons. TMDB or the gateway is not reachable."
         )
+    if now is None:
+        # An empty form would be saved over what was chosen.
+        return failure_dialog(request, "Could not load what is added of this show.")
     return render(
         request,
         _ADD_SHOW_FRAGMENT,
@@ -125,7 +128,7 @@ async def add_show_form(
             "is_running": show.status not in ENDED_SHOW_STATUSES,
             "episode_groups": groups.groups if groups is not None else [],
             "auto_group_id": groups.auto_group_id if groups is not None else None,
-            "chosen": ChosenParts.of(now[1] if now else None),
+            "chosen": ChosenParts.of(now[1]),
         },
     )
 

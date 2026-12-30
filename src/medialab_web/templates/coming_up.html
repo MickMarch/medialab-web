@@ -10,6 +10,8 @@
 <script>
   let openCards = [];
   function keepOpen() {
+    // Nothing to remember while the gateway did not answer.
+    if (!document.querySelector("#coming-up section, #coming-up details")) { return; }
     openCards = Array.from(document.querySelectorAll("#coming-up details[open]"), function (card) { return card.id; });
   }
   function openAgain() {

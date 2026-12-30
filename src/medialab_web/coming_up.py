@@ -18,13 +18,21 @@ from medialab_contracts import (
 
 from medialab_web.constants import (
     ALMOST_READY_LABEL,
+    COMING_UP_ID_PREFIX,
     IN_LIBRARY_LABEL,
     LOOKING_LABEL,
     NEXT_EPISODE_TEXT,
     RELEASE_KIND_TEXT,
     WHOLE_SHOW_TEXT,
 )
-from medialab_web.format import format_eta, format_percent, job_url, show_url, title_url
+from medialab_web.format import (
+    coming_up_id,
+    format_eta,
+    format_percent,
+    job_url,
+    show_url,
+    title_url,
+)
 from medialab_web.releases import by_nearness, day_text
 
 TitleKey = tuple[MediaType, int]
@@ -50,6 +58,13 @@ _STATE_COUNT_TEXT = {
 }
 # The part of a movie with two copies that its card shows.
 _NEWS_FIRST = list(_STATE_COUNT_TEXT)
+
+
+def card_id(card: ComingUpCard) -> str:
+    """Stable, so that the page can draw itself again around an open card."""
+    if card.tmdb_id or not card.parts:
+        return coming_up_id(card)
+    return f"{COMING_UP_ID_PREFIX}{card.parts[0].job_id}"
 
 
 def scope_text(scope: ComingUpPart | AttentionItem) -> str:
@@ -159,7 +174,9 @@ def page_context(page: ComingUpResponse) -> dict[str, object]:
     not_out = page.not_out
     return {
         "page": page,
-        "problems": Counter((item.media_type, item.tmdb_id) for item in page.attention),
+        "problems": Counter(
+            (item.media_type, item.tmdb_id) for item in page.attention if item.tmdb_id
+        ),
         "problem_titles": list(dict.fromkeys(item.title for item in page.attention)),
         "dated": by_nearness(not_out.releases),
         "has_not_out": bool(

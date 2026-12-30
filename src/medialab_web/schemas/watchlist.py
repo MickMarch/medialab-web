@@ -89,20 +89,26 @@ class ChosenParts(BaseModel):
     @classmethod
     def of(cls, listed: WatchlistItem | None) -> "ChosenParts":
         follow = listed.follow if listed else None
-        if follow is None or follow.paused:
+        if follow is None:
             return cls()
         parts = {mode: part for part, mode in SHOW_PART_STARTS.items()}
         numbering = follow.numbering.value
         if follow.numbering is NumberingMode.GROUP:
             numbering = f"{NUMBERING_GROUP_PREFIX}{follow.episode_group_id}"
+        options = {
+            "resolution": follow.resolution,
+            "numbering": numbering,
+            "prefer_multi_audio": follow.prefer_multi_audio,
+        }
+        if follow.paused:
+            # Nothing is added yet, so the seasons are asked as for a new show.
+            return cls.model_validate(options)
         return cls(
             part=parts.get(follow.start.mode),
             seasons=follow.start.seasons,
             new_episodes=follow.new_episodes,
-            resolution=follow.resolution,
-            numbering=numbering,
-            prefer_multi_audio=follow.prefer_multi_audio,
             is_change=True,
+            **options,
         )
 
 

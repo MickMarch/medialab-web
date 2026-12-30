@@ -5,6 +5,8 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 from medialab_contracts import (
+    EpisodeGroupInfo,
+    EpisodeGroupsResponse,
     FollowLevel,
     FollowStart,
     FollowStartMode,
@@ -14,6 +16,7 @@ from medialab_contracts import (
     MovieFollowState,
     MovieQuality,
     MovieStage,
+    NumberingMode,
     Season,
     TitleDetail,
     WatchlistKind,
@@ -253,6 +256,36 @@ async def test_changing_what_is_added_starts_from_what_was_chosen(logged_in, wat
     assert '<option value="720p" selected>' in text
     assert 'name="prefer_multi_audio" value="true" checked' in text
     assert f">{SAVE_OPTIONS_LABEL}</button>" in text
+
+
+@pytest.mark.parametrize("groups", [None, "other"])
+async def test_a_numbering_that_cannot_be_shown_is_kept(logged_in, watchlist_client, groups):
+    follow = _follow(numbering=NumberingMode.GROUP, episode_group_id="abc")
+    watchlist_client.list_watchlist = AsyncMock(
+        return_value=WatchlistResponse(items=[_following(follow=follow)])
+    )
+    if groups:
+        other = EpisodeGroupInfo(id="other", name="Other", group_count=1, episode_count=2)
+        answer = EpisodeGroupsResponse(tmdb_id=SHOW_ID, groups=[other])
+        watchlist_client.episode_groups = AsyncMock(return_value=answer)
+    text = (await logged_in.get(ADD_SHOW_PARTIAL_PATH, params=SHOW_FORM)).text
+    kept = 'value="group:abc" selected' if groups else 'name="numbering" value="group:abc"'
+    assert kept in text and text.count("group:abc") == 1
+
+
+async def test_what_is_added_is_not_guessed(logged_in, watchlist_client):
+    watchlist_client.list_watchlist = AsyncMock(return_value=None)
+    assert (await logged_in.get(ADD_SHOW_PARTIAL_PATH, params=SHOW_FORM)).status_code == 502
+
+
+async def test_adding_after_news_only_keeps_the_options(logged_in, watchlist_client):
+    follow = _follow(paused=True, resolution="720p", prefer_multi_audio=True)
+    watchlist_client.list_watchlist = AsyncMock(
+        return_value=WatchlistResponse(items=[_following(follow=follow)])
+    )
+    text = (await logged_in.get(ADD_SHOW_PARTIAL_PATH, params=SHOW_FORM)).text
+    assert 'value="whole" checked' in text and f">{ADD_LABEL}</button>" in text
+    assert '<option value="720p" selected>' in text
 
 
 async def test_a_start_the_form_does_not_offer_is_not_changed_unasked(logged_in, watchlist_client):
@@ -618,8 +651,6 @@ def test_follow_form_resolutions_are_the_pick_resolutions() -> None:
 
 
 async def test_follow_picker_lists_numberings_when_the_show_has_groups(logged_in, watchlist_client):
-    from medialab_contracts import EpisodeGroupInfo, EpisodeGroupsResponse
-
     watchlist_client.episode_groups = AsyncMock(
         return_value=EpisodeGroupsResponse(
             tmdb_id=SHOW_ID,
@@ -636,7 +667,7 @@ async def test_follow_picker_lists_numberings_when_the_show_has_groups(logged_in
 
 async def test_follow_picker_without_groups_has_no_numbering_select(logged_in, watchlist_client):
     text = (await logged_in.get(ADD_SHOW_PARTIAL_PATH, params=SHOW_FORM)).text
-    assert 'name="numbering"' not in text
+    assert '<select name="numbering"' not in text
     assert 'name="prefer_multi_audio"' in text
 
 

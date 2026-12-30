@@ -184,9 +184,9 @@ def test_a_problem_leads_to_where_it_is_solved(problem, url):
 @pytest.mark.parametrize("path", [PAGE, PARTIAL])
 async def test_the_page_draws_itself_again(logged_in, mock_client, path):
     text = await _text(logged_in, mock_client, _page(downloading=[BUSY_SHOW]), path)
-    assert f'hx-get="{PARTIAL}" hx-trigger="every {JOBS_ACTIVE_REFRESH_SECONDS}s"' in text
+    assert f'hx-get="{PARTIAL}" hx-trigger="every {JOBS_ACTIVE_REFRESH_SECONDS}s ' in text
     text = await _text(logged_in, mock_client, _page(), path)
-    assert f'hx-trigger="every {JOBS_REFRESH_SECONDS}s"' in text
+    assert f'hx-trigger="every {JOBS_REFRESH_SECONDS}s ' in text
     assert ("<html" in text) is (path == PAGE)
 
 
@@ -223,3 +223,23 @@ async def test_all_downloads_is_under_maintenance(logged_in):
     assert 'href="/settings/downloads"' in (await logged_in.get("/settings?group=maintenance")).text
     text = (await logged_in.get("/settings/downloads")).text
     assert "<h1>All downloads</h1>" in text and 'class="back"' in text
+
+
+async def test_unknown_downloads_do_not_share_a_card(logged_in, mock_client):
+    unknown = {"media_type": MediaType.SHOW, "tmdb_id": 0}
+    cards = [
+        ComingUpCard(**unknown, title=f"x.{n}", parts=[_part(PartState.DOWNLOADING, n)])
+        for n in (1, 2)
+    ]
+    stuck = STUCK.model_copy(update={"tmdb_id": 0})
+    text = await _text(logged_in, mock_client, _page(downloading=cards, attention=[stuck]))
+    assert 'id="coming-j1"' in text and 'id="coming-j2"' in text
+    assert "1 problem" not in text
+
+
+async def test_the_focus_and_an_open_question_survive_a_redraw(logged_in, mock_client):
+    text = await _text(logged_in, mock_client, _page(downloading=[BUSY_SHOW], attention=[STUCK]))
+    body = text.split('id="coming-up"')[1].split("<script>")[0]
+    focusable = re.findall(r"<(?:a|summary|button)\b[^>]*>", body)
+    assert focusable and all(" id=" in tag for tag in focusable)
+    assert "[!document.querySelector('dialog[open]')]" in body

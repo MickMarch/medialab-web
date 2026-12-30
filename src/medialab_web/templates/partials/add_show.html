@@ -33,10 +33,15 @@
         {% endfor %}
       </select>
     </label>
+    {%- set offered = episode_groups | map(attribute="id") | map("string") | list -%}
+    {%- set is_offered = chosen.numbering in (numbering_auto, numbering_tmdb) or (chosen.numbering | replace(numbering_group_prefix, "", 1)) in offered %}
+    {#- What cannot be shown here stays as it is. -#}
+    {% if not episode_groups %}<input type="hidden" name="numbering" value="{{ chosen.numbering }}">{% endif %}
     {% if episode_groups %}
     {%- set auto_group = episode_groups | selectattr("id", "equalto", auto_group_id) | first -%}
     <label>Numbering
       <select name="numbering">
+        {% if not is_offered %}<option value="{{ chosen.numbering }}" selected>As it is now</option>{% endif %}
         <option value="{{ numbering_auto }}"{% if chosen.numbering == numbering_auto %} selected{% endif %}>Auto ({{ auto_group.name if auto_group else "TMDB" }})</option>
         <option value="{{ numbering_tmdb }}"{% if chosen.numbering == numbering_tmdb %} selected{% endif %}>TMDB</option>
         {% for g in episode_groups %}<option value="{{ numbering_group_prefix }}{{ g.id }}"{% if chosen.numbering == numbering_group_prefix ~ g.id %} selected{% endif %}>{{ g.name }} ({{ g.group_count }} seasons, {{ g.episode_count }} episodes)</option>

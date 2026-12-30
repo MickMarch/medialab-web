@@ -53,6 +53,11 @@
   <button type="button" class="link" onclick="setSelectMode(false)">{{ cancel_label }}</button>
 </form>
 <script>
+  // The table comes after the page, too late for the browser to find the row of a link.
+  document.getElementById("jobs").addEventListener("htmx:afterSettle", function () {
+    const row = location.hash && document.getElementById(location.hash.slice(1));
+    if (row) { location.replace(location.hash); row.scrollIntoView({ block: "center" }); }
+  }, { once: true });
   function selectedBoxes() { return document.querySelectorAll("#jobs input[name='job_ids']:checked"); }
   function updateSelectedCount() {
     var count = selectedBoxes().length;
