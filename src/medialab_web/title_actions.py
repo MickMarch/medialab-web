@@ -3,13 +3,15 @@ choices beside it. See "Part 1: names" in ``docs/specs/household.md``."""
 
 from asyncio import gather
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from typing import Any
 
 from medialab_contracts import (
     FollowLevel,
     FollowStartMode,
     FollowState,
     MediaType,
+    MovieStage,
     ReleaseKind,
     UpcomingRelease,
     UpcomingResponse,
@@ -56,6 +58,8 @@ class TitleActions:
     """The switch of a show; ``None`` hides it."""
     is_ending: bool = False
     """A show whose chosen seasons are still being added, and nothing after them."""
+    item: CardItem | None = None
+    """The title as the list has it now; the page may have been drawn before."""
 
 
 JUST_ADDED = TitleActions(state=ADDING_LABEL)
@@ -86,28 +90,42 @@ async def _jobs(client: OrchestratorClient, item: CardItem) -> list[JobView]:
     return response.jobs if response else []
 
 
-async def listed_item(client: OrchestratorClient, item: CardItem) -> WatchlistItem | None:
-    """The title as the list has it now."""
+async def as_listed_now(
+    client: OrchestratorClient, item: CardItem
+) -> tuple[CardItem, WatchlistItem | None] | None:
+    """The card and its entry as the list has them now; ``None`` when it cannot
+    be read."""
     listed = await client.list_watchlist(media_type=item.media_type)
-    found = listed.items if listed else []
-    return next((entry for entry in found if entry.tmdb_id == item.tmdb_id), None)
+    if listed is None:
+        return None
+    entry = next((entry for entry in listed.items if entry.tmdb_id == item.tmdb_id), None)
+    return item.as_listed(entry), entry
 
 
 async def actions_for(client: OrchestratorClient, item: CardItem) -> TitleActions:
-    if item.media_type is MediaType.MOVIE:
-        return await _movie_actions(client, item)
-    return await _show_actions(client, item)
+    now, jobs = await gather(as_listed_now(client, item), _jobs(client, item))
+    item, listed = now or (item, None)
+    draw = _movie_actions if item.media_type is MediaType.MOVIE else _show_actions
+    return replace(await draw(client, item, listed, jobs), item=item)
 
 
-async def _movie_actions(client: OrchestratorClient, item: CardItem) -> TitleActions:
+async def _movie_actions(
+    client: OrchestratorClient, item: CardItem, listed: WatchlistItem | None, jobs: list[JobView]
+) -> TitleActions:
     if item.in_library:
         return TitleActions(state=IN_LIBRARY_LABEL, can_choose=True)
-    jobs, release = await gather(_jobs(client, item), client.movie_release(item.tmdb_id))
+    release = await client.movie_release(item.tmdb_id)
     if adding := adding_text(jobs):
         return TitleActions(state=adding)
     buttons = movie_buttons(release, item.year)
-    choices = {"can_choose": buttons.choose, "showtimes": buttons.showtimes}
-    if _is_stuck(jobs):
+    choices: dict[str, Any] = {"can_choose": buttons.choose, "showtimes": buttons.showtimes}
+    is_stopped = (
+        item.followed_level is FollowLevel.DOWNLOAD
+        and listed is not None
+        and listed.movie is not None
+        and listed.movie.stage is MovieStage.STOPPED
+    )
+    if is_stopped or _is_stuck(jobs):
         return TitleActions(state=DELAYED_LABEL, can_choose=True)
     if item.followed_level is FollowLevel.DOWNLOAD:
         home = release.home_date if release else None
@@ -130,19 +148,22 @@ async def _movie_actions(client: OrchestratorClient, item: CardItem) -> TitleAct
     )
 
 
-async def _show_actions(client: OrchestratorClient, item: CardItem) -> TitleActions:
+async def _show_actions(
+    client: OrchestratorClient, item: CardItem, listed: WatchlistItem | None, jobs: list[JobView]
+) -> TitleActions:
     if item.followed_level is not FollowLevel.DOWNLOAD:
-        return _unadded_show(item, await _jobs(client, item))
-    jobs, listed, upcoming = await gather(
-        _jobs(client, item), listed_item(client, item), client.upcoming()
-    )
+        return _unadded_show(item, jobs)
+    upcoming = await client.upcoming()
     follow = listed.follow if listed else None
-    keeps_adding = follow is None or follow.new_episodes
-    ahead = _next_release(upcoming, item.tmdb_id) if keeps_adding else None
+    # Unknown while the list cannot be read.
+    keeps_adding = follow.new_episodes if follow else None
+    ahead = _next_release(upcoming, item.tmdb_id, follow)
     if adding := adding_text(jobs):
         state = adding
     elif item.in_library:
         state = IN_LIBRARY_LABEL
+    elif _is_stuck(jobs):
+        state = DELAYED_LABEL
     else:
         state = _awaited(follow, upcoming, ahead, item.tmdb_id)
     is_named = ahead is not None and state == COMING_ON_TEXT.format(day=day_text(ahead.day))
@@ -151,7 +172,7 @@ async def _show_actions(client: OrchestratorClient, item: CardItem) -> TitleActi
         note=NEXT_EPISODE_TEXT.format(day=day_text(ahead.day)) if ahead and not is_named else "",
         can_choose=True,
         keeps_adding=keeps_adding,
-        is_ending=not keeps_adding,
+        is_ending=keeps_adding is False,
     )
 
 
@@ -172,11 +193,16 @@ def _unadded_show(item: CardItem, jobs: list[JobView]) -> TitleActions:
     )
 
 
-def _next_release(upcoming: UpcomingResponse | None, tmdb_id: int) -> UpcomingRelease | None:
+def _next_release(
+    upcoming: UpcomingResponse | None, tmdb_id: int, follow: FollowState | None
+) -> UpcomingRelease | None:
+    """The next date of the show that brings something of what was chosen."""
     ahead = [
         release
         for release in (upcoming.releases if upcoming else [])
-        if release.media_type is MediaType.SHOW and release.tmdb_id == tmdb_id
+        if release.media_type is MediaType.SHOW
+        and release.tmdb_id == tmdb_id
+        and (follow is None or follow.new_episodes or release.season in follow.start.seasons)
     ]
     return min(ahead, key=lambda release: release.day, default=None)
 
@@ -190,10 +216,13 @@ def _awaited(
     """What an added show without anything in the library waits for: a day, when
     nothing that was asked for is out yet, or a copy."""
     only_new = follow is not None and follow.start.mode is FollowStartMode.NEW_ONLY
+    first_chosen = MIN_TARGETABLE_SEASON
+    if follow is not None:
+        first_chosen = follow.start.season or min(follow.start.seasons, default=first_chosen)
     is_first = (
         ahead is not None
         and ahead.kind is ReleaseKind.SEASON_START
-        and ahead.season == MIN_TARGETABLE_SEASON
+        and ahead.season == first_chosen
     )
     if ahead is not None and (only_new or is_first):
         return COMING_ON_TEXT.format(day=day_text(ahead.day))

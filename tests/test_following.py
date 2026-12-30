@@ -17,6 +17,7 @@ from medialab_contracts import (
     UndatedTitle,
     UpcomingRelease,
     UpcomingResponse,
+    WatchlistItem,
     WatchlistKind,
     WatchlistResponse,
 )
@@ -193,8 +194,21 @@ async def test_a_show_season_not_found_offers_nothing(logged_in, mock_client):
     assert ADD_WHEN_FOUND_LABEL not in text
 
 
+def _not_followed(item: WatchlistItem) -> WatchlistItem:
+    return item.model_copy(update={"kind": WatchlistKind.SAVED})
+
+
+async def test_follow_now_of_an_old_page_keeps_the_options(logged_in, mock_client):
+    """The title was added since the page was drawn."""
+    mock_client.add_to_watchlist = AsyncMock(return_value=_following())
+    mock_client.pause_follow = AsyncMock(return_value=_following())
+    form = MOVIE | {"media_type": "show", "level": "updates"}
+    assert (await logged_in.post(FOLLOW_NOW_PARTIAL_PATH, data=form)).status_code == 200
+    mock_client.pause_follow.assert_awaited_once_with(MediaType.SHOW, 1)
+
+
 async def test_follow_now_downloads_and_updates_the_page(logged_in, mock_client):
-    mock_client.add_to_watchlist = AsyncMock(return_value=_movie())
+    mock_client.add_to_watchlist = AsyncMock(return_value=_not_followed(_movie()))
     followed = _movie().model_copy(update={"tmdb_id": 1})
     mock_client.follow_movie = AsyncMock(return_value=followed)
     text = (await logged_in.post(FOLLOW_NOW_PARTIAL_PATH, data=MOVIE)).text
@@ -205,7 +219,7 @@ async def test_follow_now_downloads_and_updates_the_page(logged_in, mock_client)
 
 
 async def test_only_news_can_be_chosen(logged_in, mock_client):
-    mock_client.add_to_watchlist = AsyncMock(return_value=_movie())
+    mock_client.add_to_watchlist = AsyncMock(return_value=_not_followed(_movie()))
     mock_client.follow_movie = AsyncMock(return_value=_movie(paused=True))
     form = MOVIE | {"level": "updates"}
     text = (await logged_in.post(FOLLOW_NOW_PARTIAL_PATH, data=form)).text
@@ -223,7 +237,7 @@ async def test_downloading_everything_asks_first(logged_in, mock_client):
 
 
 async def test_follow_now_of_a_show_takes_new_episodes(logged_in, mock_client):
-    mock_client.add_to_watchlist = AsyncMock(return_value=_following())
+    mock_client.add_to_watchlist = AsyncMock(return_value=_not_followed(_following()))
     mock_client.follow_show = AsyncMock(return_value=_following())
     show = MOVIE | {"media_type": "show"}
     assert (await logged_in.post(FOLLOW_NOW_PARTIAL_PATH, data=show)).status_code == 200

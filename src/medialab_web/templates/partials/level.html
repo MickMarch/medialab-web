@@ -14,8 +14,13 @@
 {% macro level_choice(item, target) -%}
 <div class="level-choice" role="group" aria-label="{{ item.title }}">
   {% for level, label in follow_levels.items() %}
+  {% if level == level_download and level != item.followed_level and item.media_type == media_type_show %}
+  {#- Its page asks what to add of it. -#}
+  <a class="button" href="{{ item | title_url }}">{{ level_icon(level, is_named=false) }}{{ label }}</a>
+  {% else %}
   <button type="button" {% if level == item.followed_level %}aria-pressed="true" disabled{% else %}aria-pressed="false" hx-post="{{ follow_level_partial_path }}" hx-vals='{{ dict(item | card_vals, level=level.value) | tojson }}'
           hx-target="{{ target }}" hx-swap="outerHTML"{% endif %}>{{ level_icon(level, is_named=false) }}{{ label }}</button>
+  {% endif %}
   {% endfor %}
 </div>
 {%- endmacro %}

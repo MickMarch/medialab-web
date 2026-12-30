@@ -1,11 +1,14 @@
 import json
-from datetime import date
+from datetime import UTC, date, datetime
 from unittest.mock import AsyncMock
 
 import pytest
 from medialab_contracts import (
     EpisodeState,
     ExistingCopy,
+    FollowStart,
+    FollowStartMode,
+    FollowState,
     MediaType,
     PosterSize,
     Season,
@@ -37,6 +40,19 @@ from tests.test_discover_page import _saved
 
 SHOW_ID = 1396
 SHOW_PATH = f"/shows/{SHOW_ID}"
+FOLLOWED_LIST = WatchlistResponse(
+    items=[
+        _saved(
+            tmdb_id=SHOW_ID,
+            media_type=MediaType.SHOW,
+            kind=WatchlistKind.FOLLOWING,
+            follow=FollowState(
+                start=FollowStart(mode=FollowStartMode.BEGINNING),
+                followed_at=datetime(2026, 12, 1, tzinfo=UTC),
+            ),
+        )
+    ]
+)
 TORRENTS_PARTIAL = 'hx-get="/partials/search/torrents"'
 
 
@@ -154,6 +170,7 @@ async def test_show_page_header_says_its_state_or_adds_it(logged_in, show_client
             in_library=True, on_watchlist=True, watchlist_kind=WatchlistKind.FOLLOWING
         )
     )
+    show_client.list_watchlist = AsyncMock(return_value=FOLLOWED_LIST)
     text = (await logged_in.get(SHOW_PATH)).text
     assert f">{IN_LIBRARY_LABEL}</p>" in text and ADD_SHOW_PARTIAL_PATH not in text
     assert KEEP_ADDING_LABEL in text
@@ -171,12 +188,12 @@ async def test_what_is_there_on_its_way_or_not_out_is_not_added_again(logged_in,
         )
     )
     text = (await logged_in.get(SHOW_PATH)).text
-    # Only season 1, which is not complete.
-    assert text.count('hx-post="/downloads/best"') == 1
+    assert text.count('hx-post="/downloads/best"') == 0
     assert len(_buttons_vals(text)) == 6
 
 
 async def test_show_page_following_reads_the_watchlist_episodes(logged_in, show_client):
+    show_client.list_watchlist = AsyncMock(return_value=FOLLOWED_LIST)
     show_client.browse_show = AsyncMock(
         return_value=_show(on_watchlist=True, watchlist_kind=WatchlistKind.FOLLOWING)
     )

@@ -475,7 +475,7 @@ async def test_detail_card_carries_the_downloader_timeout_into_the_bar(logged_in
         )
     )
     page = (await logged_in.get("/partials/discover/detail", params=_DETAIL)).text
-    assert "--search-seconds: 42s" in page and "Up to 42 s" in page
+    assert "--search-seconds: 42s" in page and "takes up to 42 s" in page
 
 
 async def test_detail_card_falls_back_to_the_default_timeout(logged_in, mock_client):

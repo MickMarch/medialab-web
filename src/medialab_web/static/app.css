@@ -121,6 +121,7 @@ nav a[aria-current="page"] { color: var(--accent); }
 .badge.following .level-icon { margin-right: .25rem; }
 .level-icon { flex: none; width: 1.15em; height: 1.15em; vertical-align: -.2em; }
 .level-choice .level-icon { margin-right: .4rem; }
+.level-choice a.button { display: inline-flex; align-items: center; }
 .level-choice { display: flex; flex-wrap: wrap; gap: .5rem; }
 .level-choice button[aria-pressed="true"] { opacity: 1; background: var(--selected); color: var(--on-selected); border-color: var(--selected); cursor: default; }
 .upcoming { margin-bottom: 1rem; }

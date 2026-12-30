@@ -57,7 +57,7 @@ from medialab_web.schemas.watchlist import (
     LevelForm,
     MovieOptionsForm,
 )
-from medialab_web.title_actions import actions_for, listed_item
+from medialab_web.title_actions import actions_for, as_listed_now
 
 router = APIRouter(dependencies=[Depends(require_session)])
 
@@ -159,7 +159,8 @@ async def following_page(
 async def movie_options(
     request: Request, item: CardQuery, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
-    listed = await listed_item(client, item)
+    now = await as_listed_now(client, item)
+    listed = now[1] if now else None
     if listed is None or listed.movie is None:
         # Defaults here would be saved over the movie's own options.
         return failure_dialog(request, "Could not load the options of this movie.")
@@ -226,23 +227,25 @@ async def keep_adding(
     request: Request, form: KeepAddingBody, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
     """The switch of a show. Off keeps what was chosen besides new episodes
-    coming; a show that has nothing else chosen leaves the list."""
-    item = form.card
-    if item.followed_level is not FollowLevel.DOWNLOAD:
-        if not form.on:
-            return await _actions(request, client, item)
-        followed = await follow_as_usual(client, item, FollowLevel.DOWNLOAD)
-        if followed is None:
-            return failure_dialog(request, _NOT_CHANGED)
-        return await _actions(request, client, item.as_listed(followed))
-    listed = await listed_item(client, item)
-    if listed is None or listed.follow is None:
+    coming; a show that has nothing else chosen leaves the list. What the list
+    holds decides, since the page may be old."""
+    now = await as_listed_now(client, form.card)
+    if now is None:
         return failure_dialog(request, _NOT_CHANGED)
-    if not form.on and listed.follow.start.mode is FollowStartMode.NEW_ONLY:
+    item, listed = now
+    follow = listed.follow if listed else None
+    if not form.on and item.followed_level is not FollowLevel.DOWNLOAD:
+        return await _actions(request, client, item)
+    if not form.on and follow and follow.start.mode is FollowStartMode.NEW_ONLY:
         return await stop(request, item, client)
-    options = listed.follow.model_dump(include=set(FollowOptions.model_fields))
-    wanted = FollowRequest.model_validate({**options, "new_episodes": form.on})
-    followed = await client.follow_show(item.tmdb_id, wanted)
+    if follow is None:
+        followed = await follow_as_usual(client, item, FollowLevel.DOWNLOAD)
+    else:
+        options = follow.model_dump(include=set(FollowOptions.model_fields))
+        wanted = FollowRequest.model_validate({**options, "new_episodes": form.on})
+        if follow.paused:
+            wanted.level = FollowLevel.DOWNLOAD
+        followed = await client.follow_show(item.tmdb_id, wanted)
     if followed is None:
         return failure_dialog(request, _NOT_CHANGED)
     return await _actions(request, client, item.as_listed(followed))

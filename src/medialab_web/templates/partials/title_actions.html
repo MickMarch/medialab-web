@@ -3,6 +3,7 @@
     the typed search text when there is one. Callers wrap this in an element with
     the watchlist_actions_class and the title's id, which every change re-renders.
     The page has a download slot after it. -#}
+{%- set item = actions.item or item -%}
 {%- set target = "closest ." ~ watchlist_actions_class -%}
 {%- set is_movie = item.media_type == media_type_movie -%}
 {%- set vals = item | card_vals -%}

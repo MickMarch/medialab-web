@@ -123,7 +123,7 @@ async def test_detail_card_carries_the_downloader_timeout(logged_in, mock_client
         )
     )
     text = (await logged_in.get("/partials/discover/detail", params=_detail_params())).text
-    assert "--search-seconds: 42s" in text and "Up to 42 s" in text
+    assert "--search-seconds: 42s" in text and "takes up to 42 s" in text
 
 
 # --- the scope and torrent partials live wherever the slot is ---

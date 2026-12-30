@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, date, datetime
 from unittest.mock import AsyncMock
 
@@ -264,7 +265,9 @@ async def test_a_card_with_updates_only_offers_the_download(logged_in, watchlist
         return_value=WatchlistResponse(items=[_following(follow=_follow(paused=True))])
     )
     text = (await logged_in.get(ALL_TITLES)).text
-    assert _vals(text, f'hx-post="{LEVEL_PATH}"')["level"] == "download"
+    # A show asks what to add, on its page.
+    assert f'hx-post="{LEVEL_PATH}"' not in text
+    assert re.search(rf'<a class="button" href="[^"]*show/{SHOW_ID}"', text)
     assert f">{CHECK_NOW_LABEL}<" not in text
 
 
@@ -273,7 +276,6 @@ async def test_changing_the_level(logged_in, watchlist_client):
     text = (await logged_in.post(LEVEL_PATH, data=form | {"level": "updates"})).text
     watchlist_client.pause_follow.assert_awaited_once_with(MediaType.SHOW, SHOW_ID)
     assert 'follow-card"' in text
-    assert _vals(text, f'hx-post="{LEVEL_PATH}"')["level"] == "download"
     text = (await logged_in.post(LEVEL_PATH, data=form | {"level": "download"})).text
     watchlist_client.resume_follow.assert_awaited_once_with(MediaType.SHOW, SHOW_ID)
     assert _vals(text, f'hx-post="{LEVEL_PATH}"')["level"] == "updates"
@@ -452,10 +454,44 @@ async def test_the_switch_keeps_the_other_options(logged_in, watchlist_client, t
 
 async def test_a_show_with_only_new_episodes_leaves_the_list(logged_in, watchlist_client):
     start = FollowStart(mode=FollowStartMode.NEW_ONLY)
+    watchlist_client.title_jobs = AsyncMock(return_value=None)
+
+    async def remove(*_) -> bool:
+        watchlist_client.list_watchlist.return_value = WatchlistResponse(items=[])
+        return True
+
+    watchlist_client.remove_from_watchlist = AsyncMock(side_effect=remove)
     text = (await _switch(logged_in, watchlist_client, to=False, start=start)).text
     watchlist_client.remove_from_watchlist.assert_awaited_once_with(MediaType.SHOW, SHOW_ID)
     watchlist_client.follow_show.assert_not_awaited()
     assert ADD_SHOW_PARTIAL_PATH in text
+
+
+@pytest.mark.parametrize("to", [True, False])
+async def test_the_switch_of_an_old_page_keeps_what_was_chosen_since(
+    logged_in, watchlist_client, to
+):
+    whole = _following(follow=_follow(start=FollowStart(mode=FollowStartMode.BEGINNING)))
+    watchlist_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[whole]))
+    form = SHOW_FORM | ({"on": "true"} if to else {})
+    assert (await logged_in.post(KEEP_ADDING_PARTIAL_PATH, data=form)).status_code == 200
+    sent = watchlist_client.follow_show.await_args.args[1]
+    assert (sent.start.mode, sent.new_episodes) == (FollowStartMode.BEGINNING, to)
+
+
+async def test_the_switch_of_a_show_that_left_the_list_is_drawn_again(logged_in, watchlist_client):
+    form = LISTED | {"in_library": "true"}
+    response = await logged_in.post(KEEP_ADDING_PARTIAL_PATH, data=form)
+    assert response.status_code == 200 and " checked" not in response.text
+    watchlist_client.follow_show.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "wrong", [{"numbering": "x"}, {"numbering": "group:"}, {"seasons": "0"}, {"resolution": "x"}]
+)
+async def test_a_choice_that_was_not_offered_is_refused(logged_in, watchlist_client, wrong):
+    assert (await _add(logged_in, **wrong)).status_code == 422
+    watchlist_client.follow_show.assert_not_awaited()
 
 
 async def test_the_switch_adds_a_show_from_the_library(logged_in, watchlist_client):
@@ -621,6 +657,7 @@ async def test_a_failed_start_keeps_a_title_that_was_on_already(
     watchlist_client.add_to_watchlist = AsyncMock(return_value=listed)
     watchlist_client.follow_movie = AsyncMock(return_value=None)
     watchlist_client.follow_show = AsyncMock(return_value=None)
+    watchlist_client.resume_follow = AsyncMock(return_value=None)
     form = MOVIE_FORM if is_movie else SHOW_FORM
     assert (await logged_in.post(f"{FOLLOW_PATH}/now", data=form)).status_code == 502
     watchlist_client.remove_from_watchlist.assert_not_awaited()

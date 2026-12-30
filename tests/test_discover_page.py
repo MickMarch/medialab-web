@@ -9,9 +9,13 @@ from medialab_contracts import (
     DiscoverList,
     DiscoverResponse,
     FollowLevel,
+    FollowStart,
+    FollowStartMode,
+    FollowState,
     Genre,
     GenresResponse,
     MediaType,
+    MovieFollowState,
     PosterSize,
     WatchlistItem,
     WatchlistKind,
@@ -278,11 +282,24 @@ async def test_detail_show_download_targets_scope(logged_in):
     assert "/partials/search/torrents" not in text
 
 
-async def test_detail_offers_to_add_or_to_stop(logged_in):
+async def test_detail_offers_to_add_or_to_stop(logged_in, discover_client):
     for media_type, stop in (("movie", REMOVE_LABEL), ("show", KEEP_ADDING_LABEL)):
         params = _detail_params(media_type=media_type)
+        discover_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[]))
         text = (await logged_in.get("/partials/discover/detail", params=params)).text
         assert text.count(f">{ADD_LABEL}<") == 1 and stop not in text
         params |= {"on_watchlist": True, "watchlist_kind": "following"}
+        options = {
+            "movie": {"movie": MovieFollowState(followed_at=NOW)},
+            "show": {
+                "follow": FollowState(
+                    start=FollowStart(mode=FollowStartMode.NEW_ONLY), followed_at=NOW
+                )
+            },
+        }[media_type]
+        listed = _saved(
+            tmdb_id=params["tmdb_id"], media_type=media_type, kind="following", **options
+        )
+        discover_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[listed]))
         text = (await logged_in.get("/partials/discover/detail", params=params)).text
         assert f">{ADD_LABEL}<" not in text and stop in text

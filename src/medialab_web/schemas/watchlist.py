@@ -1,7 +1,10 @@
 """Watchlist forms and the gateway responses medialab-contracts does not model."""
 
+from typing import Annotated
+
 from medialab_contracts import (
     DEFAULT_FOLLOW_RESOLUTION,
+    PICK_RESOLUTIONS,
     FollowLevel,
     FollowRequest,
     FollowStart,
@@ -11,10 +14,12 @@ from medialab_contracts import (
     SeasonFollowState,
     ShowBrowseResponse,
 )
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from medialab_web.constants import (
+    MIN_TARGETABLE_SEASON,
     NUMBERING_CHOICE_AUTO,
+    NUMBERING_CHOICE_PATTERN,
     NUMBERING_GROUP_PREFIX,
     SHOW_PART_STARTS,
     ShowPart,
@@ -71,11 +76,11 @@ class AddShowForm(TitleForm):
     """What to add of a show, as submitted."""
 
     part: ShowPart = ShowPart.WHOLE
-    seasons: list[int] = []
+    seasons: list[Annotated[int, Field(ge=MIN_TARGETABLE_SEASON)]] = []
     keep_adding: bool = False
     resolution: str | None = None
     """``None`` leaves it to the settings."""
-    numbering: str = NUMBERING_CHOICE_AUTO
+    numbering: str = Field(default=NUMBERING_CHOICE_AUTO, pattern=NUMBERING_CHOICE_PATTERN)
     """``auto``, ``tmdb`` or ``group:<episode group id>``."""
     prefer_multi_audio: bool = False
 
@@ -83,6 +88,13 @@ class AddShowForm(TitleForm):
     @classmethod
     def _blank_resolution_is_none(cls, value: object) -> object:
         return value or None
+
+    @field_validator("resolution")
+    @classmethod
+    def _resolution_is_known(cls, value: str | None) -> str | None:
+        if value is not None and value not in PICK_RESOLUTIONS:
+            raise ValueError("not a resolution that is offered")
+        return value
 
     def request(self) -> FollowRequest:
         chosen = self.seasons if self.part is ShowPart.SEASONS else []

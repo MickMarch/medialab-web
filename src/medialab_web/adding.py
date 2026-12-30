@@ -22,16 +22,19 @@ def usual_request(item: CardItem, level: FollowLevel) -> FollowRequest | MovieFo
     return FollowRequest(start=FollowStart(mode=FollowStartMode.NEW_ONLY), level=level)
 
 
+async def _put_on_list(client: OrchestratorClient, item: CardItem) -> WatchlistItem | None:
+    """Its entry, with its options when it is on the list already."""
+    return await client.add_to_watchlist(item.media_type, item.tmdb_id, item.watchlist_request())
+
+
 async def follow_title(
     client: OrchestratorClient, item: CardItem, request: FollowRequest | MovieFollowRequest
 ) -> WatchlistItem | None:
-    """Follow the title, on the list or not. One that could not be followed is
-    not left on it."""
+    """Follow the title with these options, on the list or not. One that could
+    not be followed is not left on it."""
     is_new = False
     if not item.on_watchlist:
-        added = await client.add_to_watchlist(
-            item.media_type, item.tmdb_id, item.watchlist_request()
-        )
+        added = await _put_on_list(client, item)
         if added is None:
             return None
         # The page may be old: a title that was started since stays.
@@ -48,7 +51,14 @@ async def follow_title(
 async def follow_as_usual(
     client: OrchestratorClient, item: CardItem, level: FollowLevel
 ) -> WatchlistItem | None:
-    """A title that is on the list keeps its options and changes its level."""
+    """A title that is on the list keeps its options and changes its level, also
+    when it was put there after the page was drawn."""
+    if not item.on_watchlist:
+        added = await _put_on_list(client, item)
+        if added is None:
+            return None
+        if added.kind is WatchlistKind.FOLLOWING:
+            item = item.as_listed(added)
     if item.following:
         change = client.resume_follow if level is FollowLevel.DOWNLOAD else client.pause_follow
         return await change(item.media_type, item.tmdb_id)

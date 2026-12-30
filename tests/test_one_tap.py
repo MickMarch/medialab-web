@@ -12,6 +12,7 @@ from medialab_contracts import (
     ExistingCopy,
     FollowLevel,
     MediaType,
+    WatchlistKind,
 )
 
 from medialab_web.constants import (
@@ -149,7 +150,8 @@ async def test_best_download_requires_login(client):
 async def test_a_movie_that_is_not_out_yet_is_added_when_it_is(logged_in, mock_client):
     _best(mock_client, BestDownloadResult(resolution="1080p", not_out_yet=True))
     listed = _movie().model_copy(update={"tmdb_id": 1})
-    mock_client.add_to_watchlist = AsyncMock(return_value=listed)
+    saved = listed.model_copy(update={"kind": WatchlistKind.SAVED})
+    mock_client.add_to_watchlist = AsyncMock(return_value=saved)
     mock_client.follow_movie = AsyncMock(return_value=listed)
     text = (await logged_in.post(BEST, data=MOVIE)).text
     assert "Dune is on its way" in text and 'id="follow-movie-1" hx-swap-oob' in text

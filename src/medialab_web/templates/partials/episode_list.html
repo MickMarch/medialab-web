@@ -19,8 +19,10 @@
     {% endif %}
     {% endif %}
     {%- set is_ready = episodes and episodes | rejectattr("in_library") | list | length == 0 -%}
+    {#- Not what is on its way, and nothing before the first episode is out. -#}
+    {%- set is_open = episodes | selectattr("aired") | rejectattr("in_library") | rejectattr("queued_job_id") | list | length > 0 %}
     {% if is_ready %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
-    {% with one_tap = not is_ready, find = dict(find, season=season.season), slot = "#stage", slot_swap = "innerHTML show:#stage:top", bar = "#searching" %}{% include "partials/download_pair.html" %}{% endwith %}
+    {% with one_tap = is_open, find = dict(find, season=season.season), slot = "#stage", slot_swap = "innerHTML show:#stage:top", bar = "#searching" %}{% include "partials/download_pair.html" %}{% endwith %}
   </summary>
   <div class="season-extras">
     {% if state and state.mode == season_mode.PACK_NOT_FOUND %}

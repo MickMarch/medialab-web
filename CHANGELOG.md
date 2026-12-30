@@ -15,6 +15,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Plain words everywhere: "Following" is Coming Up, "Follow" and "1-tap Download" are Add to Library, "Download..." is Choose a version, "In Jellyfin" is Ready to watch, "Updates only" is Just keep me posted, and "Stop following" is Stop adding new episodes for a show and Remove for a movie (MickMarch/medialab#260).
 - The resolution of what is added comes from the settings unless one is chosen.
+- A season that is on its way or not out yet has no Add to Library button (MickMarch/medialab#260).
+- The buttons of a title follow the list as it is now, also on a page that was opened before a change (MickMarch/medialab#260).
 
 ## [0.43.0] - 2026-12-30
 

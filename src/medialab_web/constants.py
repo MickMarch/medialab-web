@@ -119,6 +119,9 @@ FOLLOW_RESOLUTIONS = PICK_RESOLUTIONS
 NUMBERING_CHOICE_AUTO = "auto"
 NUMBERING_CHOICE_TMDB = "tmdb"
 NUMBERING_GROUP_PREFIX = "group:"
+NUMBERING_CHOICE_PATTERN = (
+    rf"^({NUMBERING_CHOICE_AUTO}|{NUMBERING_CHOICE_TMDB}|{NUMBERING_GROUP_PREFIX}\S+)$"
+)
 RELEASE_SEASON_NAME_PREFIX = "Season "
 """A release season row on the show page, named by number (TMDB has no name)."""
 RELEASE_CODE_SEPARATOR = " \u00b7 "
@@ -321,7 +324,7 @@ SEARCH_PROGRESS_PARTIAL_PATH = "/partials/search/progress"
 # in-flight search's parameters onto it.
 SEARCH_PROGRESS_ATTR = "data-search-progress"
 SEARCH_PROGRESS_POLL_SECONDS = 1
-SEARCHING_FALLBACK_TEXT = "across every tracker plugin"
+SEARCHING_FALLBACK_TEXT = "everywhere medialab can"
 LIVE_FILL_CLASS = "live"
 PERCENT_MAX = 100
 WATCH_TRAILER_LABEL = "Watch trailer"
