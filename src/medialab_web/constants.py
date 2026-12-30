@@ -30,6 +30,7 @@ LOGIN_PATH = "/login"
 HOME_PATH = "/"
 """Opens the chosen start page."""
 JOBS_PATH = "/jobs"
+"""The page before Coming Up and All downloads; the actions on a job are below it."""
 DEFAULT_SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60
 JOBS_REFRESH_SECONDS = 30
 JOBS_ACTIVE_REFRESH_SECONDS = 5
@@ -57,7 +58,6 @@ LOOKING_LABEL = "Looking for a good copy"
 DELAYED_LABEL = "Delayed"
 NEXT_EPISODE_TEXT = "Next episode {day}."
 KEEP_ADDING_LABEL = "Keep adding new episodes"
-STOP_ADDING_LABEL = "Stop adding new episodes"
 STOP_REST_LABEL = "Stop adding the rest"
 REMOVE_LABEL = "Remove"
 KEEP_POSTED_LABEL = "Just keep me posted"
@@ -67,11 +67,6 @@ MORE_OPTIONS_LABEL = "More options"
 # The gateway's job statuses, as far as they say how a title is coming along.
 JOB_STATUSES_ADDING = frozenset({"DOWNLOAD_SUBMITTED", "DOWNLOADING"})
 JOB_STATUSES_FINISHING = frozenset({"STOP_SEEDING", "RESOLVE_META", "RENAME", "SCAN"})
-FOLLOW_LEVEL_LABELS = {
-    FollowLevel.DOWNLOAD: ADD_LABEL,
-    FollowLevel.UPDATES: KEEP_POSTED_LABEL,
-}
-"""The two choices for a title on the list."""
 FOLLOW_BADGE_LABELS = {
     FollowLevel.DOWNLOAD: COMING_UP_LABEL,
     FollowLevel.UPDATES: KEEPING_POSTED_LABEL,
@@ -86,6 +81,7 @@ POSTED_TITLE = "Keeping you posted about {title}"
 POSTED_MESSAGE = "You hear when its dates change. Nothing is added."
 OPTIONS_LABEL = "Options"
 SAVE_OPTIONS_LABEL = "Save"
+CHANGE_ADDED_LABEL = "Change what is added"
 START_ALL_LABEL = "Add them all"
 MOVIE_QUALITY_LABELS = {
     MovieQuality.HOME: "Home release",
@@ -106,7 +102,6 @@ MOVIE_STAGE_TEXT = {
 WAITING_FOR_CINEMAS_TEXT = "Waiting for cinemas on {date}"
 NOT_CHECKED_TEXT = "Not checked yet"
 CHECK_NOW_LABEL = "Check now"
-EPISODES_LABEL = "Episodes"
 RETRY_LABEL = "Retry"
 CANCEL_LABEL = "Cancel"
 SUBMITTED_LABEL = "Added"
@@ -142,6 +137,7 @@ SHOW_PART_LABELS = {
     ShowPart.SEASONS: "Some seasons",
     ShowPart.NEW: "Only new episodes",
 }
+WHOLE_SHOW_TEXT = SHOW_PART_LABELS[ShowPart.WHOLE]
 SHOW_PART_STARTS = {
     ShowPart.WHOLE: FollowStartMode.BEGINNING,
     ShowPart.SEASONS: FollowStartMode.SEASONS,
@@ -212,6 +208,8 @@ SEARCH_TIMEOUT_SETTING = "search_timeout_seconds"
 DEFAULT_SEARCH_TIMEOUT_SECONDS = 15
 RELEASE_NAME_SEPARATORS = "._- "
 SETTINGS_PATH = "/settings"
+ALL_DOWNLOADS_PATH = SETTINGS_PATH + "/downloads"
+ALL_DOWNLOADS_LABEL = "All downloads"
 DISCOVER_PATH = "/discover"
 KIDS_SHOWS_GENRE = 10762
 """TMDB's genre behind the Kids list of shows."""
@@ -224,10 +222,11 @@ DISCOVER_LIST_LABELS = {
     DiscoverList.WINTER: "Winter",
     DiscoverList.KIDS: "Kids",
 }
-FOLLOWING_PATH = "/following"
-WATCHLIST_PATH = "/watchlist"
-"""The name of the page before; it leads to ``FOLLOWING_PATH``."""
-LEGACY_WISHLIST_PATH = "/wishlist"
+COMING_UP_PATH = "/coming-up"
+COMING_UP_PARTIAL_PATH = "/partials/coming-up"
+COMING_UP_ID_PREFIX = "coming-"
+OLD_COMING_UP_PATHS = (JOBS_PATH, "/following", "/watchlist", "/wishlist")
+"""Its earlier addresses, which lead there."""
 WATCHLIST_PARTIAL_PATH = "/partials/watchlist"
 FOLLOW_PARTIAL_PATH = WATCHLIST_PARTIAL_PATH + "/follow"
 FOLLOW_BUTTON_PARTIAL_PATH = FOLLOW_PARTIAL_PATH + "/button"
@@ -254,9 +253,8 @@ LIBRARY_PATH = "/library"
 SEARCH_LABEL = "Search"
 NAV_LINKS = (
     (DISCOVER_PATH, "Discover"),
-    (FOLLOWING_PATH, COMING_UP_LABEL),
+    (COMING_UP_PATH, COMING_UP_LABEL),
     (LIBRARY_PATH, "Library"),
-    (JOBS_PATH, "Jobs"),
     (SETTINGS_PATH, "Settings"),
 )
 SHOWTIMES_LABEL = "Showtimes"
@@ -280,14 +278,6 @@ RELEASE_KIND_TEXT = {
     ReleaseKind.EPISODE: "",
     ReleaseKind.SEASON_START: "Starts",
 }
-
-
-class FollowingTab(StrEnum):
-    UPCOMING = "upcoming"
-    ALL = "all"
-
-
-FOLLOWING_TAB_LABELS = {FollowingTab.UPCOMING: "Upcoming", FollowingTab.ALL: "All titles"}
 TRAILERS_PARTIAL_PATH = "/partials/trailers"
 TRAILER_PLAY_PATH = TRAILERS_PARTIAL_PATH + "/play"
 TRAILER_SLOT_CLASS = "trailer-slot"
@@ -488,7 +478,11 @@ class StartPage(StrEnum):
     DISCOVER = "discover"
     WATCHLIST = "watchlist"
     LIBRARY = "library"
-    JOBS = "jobs"
+
+    @classmethod
+    def _missing_(cls, value: object) -> "StartPage | None":
+        """Who chose the former Jobs page gets the one that replaces it."""
+        return cls.WATCHLIST if value == "jobs" else None
 
 
 # Not the first name it had: every saved look stored the old default under it.
@@ -497,9 +491,8 @@ DEFAULT_START_PAGE = StartPage.DISCOVER
 START_PAGE_PATHS = {
     StartPage.SEARCH: SEARCH_PATH,
     StartPage.DISCOVER: DISCOVER_PATH,
-    StartPage.WATCHLIST: FOLLOWING_PATH,
+    StartPage.WATCHLIST: COMING_UP_PATH,
     StartPage.LIBRARY: LIBRARY_PATH,
-    StartPage.JOBS: JOBS_PATH,
 }
 _PAGE_LABELS = {**dict(NAV_LINKS), SEARCH_PATH: SEARCH_LABEL}
 START_PAGE_LABELS = {page: _PAGE_LABELS[path] for page, path in START_PAGE_PATHS.items()}

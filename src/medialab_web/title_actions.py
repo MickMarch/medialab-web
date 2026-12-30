@@ -36,7 +36,7 @@ from medialab_web.constants import (
     PERCENT_MAX,
     RETRYABLE_STATUSES,
 )
-from medialab_web.releases import MovieButtons, day_text, home_text, local_today, movie_buttons
+from medialab_web.releases import day_text, home_text, local_today, movie_buttons
 from medialab_web.schemas.discover import CardItem
 from medialab_web.schemas.jobs import JobView
 
@@ -53,13 +53,15 @@ class TitleActions:
     can_choose: bool = False
     showtimes: bool = False
     can_post: bool = False
-    """Whether news without adding is offered. An added title changes to that on Coming Up."""
+    """Whether news without adding is offered. An added title changes to that in its options."""
     keeps_adding: bool | None = None
     """The switch of a show; ``None`` hides it."""
     is_ending: bool = False
     """A show whose chosen seasons are still being added, and nothing after them."""
     item: CardItem | None = None
     """The title as the list has it now; the page may have been drawn before."""
+    listed: WatchlistItem | None = None
+    """Its entry on the list, for the options of a title that is being added."""
 
 
 JUST_ADDED = TitleActions(state=ADDING_LABEL)
@@ -106,7 +108,9 @@ async def actions_for(client: OrchestratorClient, item: CardItem) -> TitleAction
     now, jobs = await gather(as_listed_now(client, item), _jobs(client, item))
     item, listed = now or (item, None)
     draw = _movie_actions if item.media_type is MediaType.MOVIE else _show_actions
-    return replace(await draw(client, item, listed, jobs), item=item)
+    is_added = item.followed_level is FollowLevel.DOWNLOAD
+    actions = await draw(client, item, listed, jobs)
+    return replace(actions, item=item, listed=listed if is_added else None)
 
 
 async def _movie_actions(
@@ -184,7 +188,6 @@ def _unadded_show(item: CardItem, jobs: list[JobView]) -> TitleActions:
     if not state and _is_stuck(jobs):
         state = DELAYED_LABEL
     if state and is_posted:
-        # Coming Up sends here for what to add of it.
         return TitleActions(state=state, can_add=True, can_choose=True)
     if state:
         return TitleActions(state=state, can_choose=True, keeps_adding=False)
@@ -237,9 +240,3 @@ def _awaited(
         for title in (upcoming.undated if upcoming else [])
     )
     return COMING_UNDATED_LABEL if only_new or never_aired else LOOKING_LABEL
-
-
-def card_buttons(item: WatchlistItem) -> MovieButtons:
-    """What a movie's card on Coming Up offers, from the daily reading of its
-    dates and without a lookup."""
-    return movie_buttons(item.movie.release if item.movie is not None else None, item.year)

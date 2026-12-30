@@ -19,7 +19,6 @@ from medialab_web.constants import (
     TMDB_RESULTS_MAX,
     SearchMode,
 )
-from medialab_web.format import job_url
 from medialab_web.schemas.downloads import DownloadResponse
 from medialab_web.schemas.errors import GatewayError
 from medialab_web.schemas.tmdb import TmdbMediaDetailResponse, TmdbSearchResponse, TmdbSearchResult
@@ -293,9 +292,9 @@ async def test_download_posts_the_three_fields(logged_in, mock_client):
         },
     )
     assert response.status_code == 200
-    assert "j9" in response.text and "Dune.2021-GRP" in response.text
+    assert "Dune.2021-GRP" in response.text
     assert "<dialog" in response.text and DIALOG_DISMISS_LABEL in response.text
-    assert f'href="{job_url("j9")}"' in response.text and GO_TO_JOBS_LABEL in response.text
+    assert 'href="/coming-up#coming-movie-1"' in response.text and GO_TO_JOBS_LABEL in response.text
     mock_client.download.assert_awaited_once_with(
         "magnet:?xt=urn:btih:abc",
         MediaType.MOVIE,

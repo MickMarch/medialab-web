@@ -58,6 +58,10 @@
   <h2>Tools</h2>
   <ul class="plain tool-list">
     <li>
+      <div><strong>{{ all_downloads_label }}</strong><p class="muted">Every download with its technical status. You can try one again, replace or delete it, and stop seeding.</p></div>
+      <a class="button" href="{{ all_downloads_path }}" aria-label="Open {{ all_downloads_label }}">Open</a>
+    </li>
+    <li>
       <div><strong>{{ tidy_label }}</strong><p class="muted">Renames files and folders already in your library to the names Jellyfin expects. New downloads get them by themselves. You see every change first and can undo the last run.</p></div>
       <a class="button" href="{{ tidy_path }}" aria-label="Open {{ tidy_label }}">Open</a>
     </li>

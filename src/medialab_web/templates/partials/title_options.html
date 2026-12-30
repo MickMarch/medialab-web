@@ -1,0 +1,32 @@
+{#- What is added of a title on the list, and the choices about it. Expects
+    ``listed`` (WatchlistItem), ``vals`` and ``target`` of title_actions.html,
+    which every change draws again. -#}
+{%- set list_path = watchlist_partial_path ~ "/" ~ listed.media_type.value ~ "/" ~ listed.tmdb_id -%}
+<details class="title-options">
+  <summary>{{ more_options_label }}</summary>
+  <dl class="follow-details">
+    {% if listed.follow %}
+    <dt>Adding</dt><dd>{{ listed.follow.start | follow_start }}{% if listed.follow.new_episodes and listed.follow.start.mode != start_mode_new %}, and new episodes{% endif %}</dd>
+    <dt>Resolution</dt><dd>{{ listed.follow.resolution }}</dd>
+    <dt>Last check</dt><dd>{{ listed.follow.last_checked_at | when }}</dd>
+    <dt>Last added</dt><dd>{{ listed.follow.last_submitted or never_text }}</dd>
+    {% elif listed.movie %}
+    <dt>Status</dt><dd>{{ listed.movie | movie_status }}</dd>
+    <dt>Quality</dt><dd>{{ movie_quality_labels[listed.movie.quality] }}, {{ listed.movie.resolution }}</dd>
+    <dt>Last check</dt><dd>{{ listed.movie.last_checked_at | when }}</dd>
+    {% endif %}
+  </dl>
+  <div class="follow-actions">
+    {% if listed.movie and listed.movie.stage == stage_stopped %}
+    <button type="button" hx-post="{{ list_path }}/retry" hx-vals='{{ vals | tojson }}' hx-target="{{ target }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ retry_label }}</button>
+    {% endif %}
+    <button type="button" hx-post="{{ list_path }}/follow/check" hx-target="next .{{ follow_notice_class }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ check_now_label }}</button>
+    {% if listed.follow %}
+    <button type="button" hx-get="{{ add_show_partial_path }}" hx-vals='{{ vals | tojson }}' hx-target="{{ target }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ change_added_label }}</button>
+    {% else %}
+    <button type="button" hx-get="{{ follow_partial_path }}" hx-vals='{{ vals | tojson }}' hx-target="next .{{ follow_notice_class }}" hx-swap="innerHTML">{{ options_label }}</button>
+    {% endif %}
+    <button type="button" hx-post="{{ follow_level_partial_path }}" hx-vals='{{ dict(vals, level=level_updates.value) | tojson }}' hx-target="{{ target }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ keep_posted_label }}</button>
+  </div>
+  <div class="{{ follow_notice_class }}"></div>
+</details>
