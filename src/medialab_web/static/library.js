@@ -145,6 +145,8 @@
     let isStopped = false, isRunning = true, deleted = 0, freed = 0, problem = "";
     dialog.querySelector(".bulk-question").hidden = true;
     progress.hidden = false;
+    const heading = dialog.querySelector("h2");
+    heading.textContent = "Deleting";
     stop.focus();
     stop.onclick = function () {
       if (!isRunning) { dialog.close(); return; }
@@ -172,6 +174,7 @@
       }
     }
     isRunning = false;
+    heading.textContent = problem || isStopped || failures.children.length ? "Not everything was deleted" : "Deleted";
     status.textContent = deleted + " of " + entries.length + " deleted, " + size(freed) + " freed." + problem;
     progress.querySelector(".bulk-kept").hidden = !failures.children.length;
     stop.disabled = false;
