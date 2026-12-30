@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-30
+
 ### Added
 
 - **Add to Library**: one button that fetches a movie that is out, waits for one that is not, and adds a show. For a show it asks which seasons, or only new episodes, and whether to keep adding new ones (MickMarch/medialab#260).
