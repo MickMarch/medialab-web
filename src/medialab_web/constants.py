@@ -475,22 +475,28 @@ _PAGE_LABELS = {**dict(NAV_LINKS), SEARCH_PATH: SEARCH_LABEL}
 START_PAGE_LABELS = {page: _PAGE_LABELS[path] for page, path in START_PAGE_PATHS.items()}
 
 
-class LibrarySort(StrEnum):
-    TITLE = "title"
-    NEWEST = "newest"
-    LARGEST = "largest"
+class NotificationView(StrEnum):
+    ALL = "all"
+    RELEASES = "releases"
+    READY = "ready"
 
 
-LIBRARY_SORT_LABELS = {
-    LibrarySort.TITLE: "A to Z",
-    LibrarySort.NEWEST: "Newest first",
-    LibrarySort.LARGEST: "Largest first",
+NOTIFICATION_VIEW_LABELS = {
+    NotificationView.ALL: "All",
+    NotificationView.RELEASES: "Releases",
+    NotificationView.READY: "Ready to watch",
 }
+NOTIFICATIONS_PATH = "/notifications"
+NOTIFICATIONS_SEEN_PATH = NOTIFICATIONS_PATH + "/seen"
+NOTIFICATIONS_LABEL = "Notifications"
+BELL_PARTIAL_PATH = "/partials/bell"
+BELL_MOST = 9
 LIBRARY_KINDS = ((None, "All"), (MediaType.MOVIE, "Movies"), (MediaType.SHOW, "Shows"))
 LIBRARY_PARTIAL_PATH = "/partials/library"
 LIBRARY_POSTER_PATH = LIBRARY_PATH + "/{item_id}/poster"
 LIBRARY_DETAIL_PATH = LIBRARY_PARTIAL_PATH + "/{item_id}"
 LIBRARY_PLAN_PATH = LIBRARY_PATH + "/plan"
+LIBRARY_PLANS_PATH = LIBRARY_PATH + "/plans"
 LIBRARY_DELETE_PATH = LIBRARY_PATH + "/delete"
 LEFTOVERS_PATH = LIBRARY_PATH + "/leftovers"
 LEFTOVERS_LABEL = "Clean up"

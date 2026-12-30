@@ -1,0 +1,3 @@
+{#- What the bell carries: how many updates are new. Empty when none are, or when
+    the gateway does not say. -#}
+{% if new %}<span class="bell-count" aria-hidden="true">{{ new if new <= bell_most else bell_most ~ "+" }}</span><span class="visually-hidden">{{ new }} new</span>{% endif %}

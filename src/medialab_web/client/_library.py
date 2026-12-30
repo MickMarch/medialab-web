@@ -8,6 +8,8 @@ from medialab_contracts import (
     LibraryDeleteResult,
     LibraryDeletionPlan,
     LibraryFilesResponse,
+    LibraryPlansRequest,
+    LibraryPlansResponse,
     LibrarySelection,
     LibraryTitlesResponse,
     TidyPreview,
@@ -26,7 +28,9 @@ _TIDY_PATH = f"{_LIBRARY_PATH}/tidy"
 
 class _LibraryMixin(_BaseClient):
     async def list_library(self) -> LibraryTitlesResponse | None:
-        return self._parse(LibraryTitlesResponse, await self._get(_LIBRARY_PATH))
+        """With what the page filters and sorts by."""
+        data = await self._get(_LIBRARY_PATH, params={"details": "true"})
+        return self._parse(LibraryTitlesResponse, data)
 
     async def library_files(self, item_id: str) -> LibraryFilesResponse | None:
         data = await self._get(f"{_LIBRARY_PATH}/{item_id}/files")
@@ -49,6 +53,12 @@ class _LibraryMixin(_BaseClient):
     ) -> LibraryDeletionPlan | None:
         data = await self._post(f"{_LIBRARY_PATH}/deletion-plan", selection.model_dump(mode="json"))
         return self._parse(LibraryDeletionPlan, data)
+
+    async def library_deletion_plans(
+        self, request: LibraryPlansRequest
+    ) -> LibraryPlansResponse | None:
+        data = await self._post(f"{_LIBRARY_PATH}/deletion-plans", request.model_dump(mode="json"))
+        return self._parse(LibraryPlansResponse, data)
 
     async def delete_from_library(
         self, request: LibraryDeleteRequest

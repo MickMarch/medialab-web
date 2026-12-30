@@ -6,6 +6,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Library: sort by release year, rating and length, and reverse any sort. Filter by genre, people, watched, quality, years, length and whether a show still runs; what is chosen shows above the list and is in the address (MickMarch/medialab#256).
+- Library: select several titles and delete them after seeing every file (MickMarch/medialab#255).
+- A bell on every page with the number of new updates, and a Notifications page: news about followed titles and everything that finished downloading (MickMarch/medialab#258).
+
+### Changed
+
+- The delete dialog of a show says "stop adding new episodes" instead of "stop following".
+
 ## [0.42.0] - 2026-12-25
 
 ### Added

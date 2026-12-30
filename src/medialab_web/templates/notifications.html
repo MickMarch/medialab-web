@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Notifications - {% endblock %}
+{% block nav %}{% include "partials/nav.html" %}{% endblock %}
+{% block content %}
+<section class="toolbar">
+  <div class="toggle" role="group" aria-label="Which updates">
+    {% for choice, label in notification_views.items() %}
+    <a href="{{ notifications_path }}?view={{ choice.value }}{% if seen_before is not none %}&amp;seen_before={{ seen_before }}{% endif %}" class="{{ 'active' if choice == view else '' }}"{% if choice == view %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </div>
+</section>
+{% if groups is none %}
+<p class="error">Could not load the notifications. The gateway is not reachable.</p>
+{% elif not groups %}
+<p class="muted">Nothing yet. News about titles you follow, and everything that finished downloading, shows here.</p>
+{% else %}
+{% for heading, updates in groups %}
+<h2 class="notification-day">{{ heading }}</h2>
+<ul class="plain notifications">
+  {% for update in updates %}
+  {% set is_new = update.id > seen_before %}
+  <li{% if is_new %} class="new"{% endif %}>
+    {% if update.tmdb_id %}<a href="{{ update | title_url }}">{% else %}<div>{% endif %}
+      <span class="row-poster">{% if update.poster_path %}<img src="{{ update.poster_path | poster_url }}" alt="" loading="lazy">{% endif %}</span>
+      <span class="person-text">
+        <span class="notification-text">{{ update.text }}</span>
+        <span class="person-role"><span class="media-kind">{{ media_kind_labels[update.media_type] }}</span> &middot; {{ update.created_at | update_time }}{% if is_new %} &middot; <strong>New</strong>{% endif %}</span>
+      </span>
+    {% if update.tmdb_id %}</a>{% else %}</div>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endfor %}
+{% endif %}
+{% if newest %}<div hx-post="{{ notifications_seen_path }}" hx-trigger="load" hx-vals='{"up_to": {{ newest }}}' hx-swap="none"></div>{% endif %}
+{# A reload is a new visit: what was new on this one is not new again. #}
+<script>history.replaceState(history.state, "", "{{ notifications_path }}?view={{ view.value }}");</script>
+{% endblock %}

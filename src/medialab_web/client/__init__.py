@@ -3,6 +3,7 @@ from medialab_web.client._discover import _DiscoverMixin
 from medialab_web.client._jobs import _JobsMixin
 from medialab_web.client._library import _LibraryMixin
 from medialab_web.client._notices import _NoticesMixin
+from medialab_web.client._notifications import _NotificationsMixin
 from medialab_web.client._people import _PeopleMixin
 from medialab_web.client._settings import _SettingsMixin
 from medialab_web.client._shows import _ShowsMixin
@@ -23,6 +24,7 @@ class OrchestratorClient(
     _WatchlistMixin,
     _PeopleMixin,
     _NoticesMixin,
+    _NotificationsMixin,
     _BotPeopleMixin,
     _LibraryMixin,
 ):

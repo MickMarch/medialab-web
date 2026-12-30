@@ -5,10 +5,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 from medialab_contracts import (
+    LIBRARY_PLANS_MAX,
     LibraryDeleteResult,
     LibraryDeletionPlan,
     LibraryFile,
     LibraryFilesResponse,
+    LibraryPlansResponse,
     LibraryTitle,
     LibraryTitlesResponse,
     MediaType,
@@ -69,6 +71,7 @@ async def _names(client, query=""):
         ("?sort=largest", ["Barry", "The Abyss", "Hoppers"]),
         ("?media_type=movie", ["The Abyss", "Hoppers"]),
         ("?media_type=show", ["Barry"]),
+        ("?reverse=true", ["Hoppers", "Barry", "The Abyss"]),
     ],
 )
 async def test_the_list_is_filtered_and_sorted(logged_in, query, expected):
@@ -145,7 +148,7 @@ async def test_the_plan_lists_the_files_and_asks(logged_in, gateway):
     assert response.headers["hx-retarget"] == "#dialog-slot"
     assert "Delete Barry?" in response.text and "cannot be undone" in response.text
     assert "&lt;b&gt;" in response.text and "<b>" not in response.text
-    assert "stop following" in response.text
+    assert "stop adding new episodes" in response.text
     gateway.delete_from_library.assert_not_awaited()
 
 
@@ -203,6 +206,88 @@ async def test_a_refusal_or_no_answer_removes_nothing(logged_in, gateway):
     assert "did not answer" in (await logged_in.post("/library/delete", data=form)).text
 
 
+# --- several titles ---
+
+
+def _plan(item_id, title, **fields):
+    return LibraryDeletionPlan(
+        item_id=item_id, title=title, media_type=MediaType.MOVIE, size_bytes=GB,
+        files=[f"{title}/{title}.mkv"], **{"fingerprint": f"f-{title}", **fields},
+    )  # fmt: skip
+
+
+async def test_several_titles_are_shown_before_anything_goes(logged_in, gateway):
+    gateway.library_deletion_plans = AsyncMock(
+        return_value=LibraryPlansResponse(
+            plans=[
+                _plan(MOVIE_ID, 'The "Abyss" <b>'),
+                _plan(SHOW_ID, "Barry", following=True),
+                _plan(LOST_ID, "Hoppers", refused="not in the media folder", fingerprint=""),
+            ]
+        )
+    )
+    ids = [MOVIE_ID, SHOW_ID, LOST_ID, "d" * 32]
+    text = (await logged_in.post("/library/plans", data={"item_id": ids})).text
+    assert gateway.library_deletion_plans.await_args.args[0].item_ids == ids
+    assert "Delete 2 titles?" in text and "2.00 GB in total" in text and "cannot be undone" in text
+    assert re.findall(r'data-item-id="(\w+)"', text) == [MOVIE_ID, SHOW_ID]
+    assert "Hoppers: not in the media folder" in text and "1 of them is no longer" in text
+    assert "<b>" not in text and text.count('data-following="true"') == 1
+    assert "Also stop adding new episodes" in text
+    # Enter in the checkbox presses the submit button, so Delete is none.
+    assert '<button type="button" class="danger"' in text
+    gateway.delete_from_library.assert_not_awaited()
+
+
+async def test_when_every_title_is_refused_there_is_no_delete(logged_in, gateway):
+    gateway.library_deletion_plans = AsyncMock(
+        return_value=LibraryPlansResponse(plans=[_plan(LOST_ID, "Hoppers", refused="shared")])
+    )
+    text = (await logged_in.post("/library/plans", data={"item_id": [LOST_ID]})).text
+    assert "Nothing to delete" in text and 'class="danger"' not in text
+    assert "stop adding" not in text
+
+
+async def test_plans_without_an_answer_or_for_too_many_titles(logged_in, gateway):
+    gateway.library_deletion_plans = AsyncMock(return_value=None)
+    answer = await logged_in.post("/library/plans", data={"item_id": [LOST_ID]})
+    assert "Nothing was deleted" in answer.text
+    many = [f"{n:032x}" for n in range(LIBRARY_PLANS_MAX + 1)]
+    for ids in ([], ["../x"], many):
+        assert (await logged_in.post("/library/plans", data={"item_id": ids})).status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("result", "status", "body"),
+    [
+        (LibraryDeleteResult(title="B", files_removed=1, bytes_freed=GB), 200, {"bytes_freed": GB}),
+        (
+            GatewayError(status_code=409, code="X", detail="It changed"),
+            409,
+            {"error": "It changed"},
+        ),
+        (None, 502, {}),
+    ],
+)
+async def test_a_delete_of_several_is_answered_for_the_page(
+    logged_in, gateway, result, status, body
+):
+    gateway.delete_from_library.return_value = result
+    form = {"item_id": SHOW_ID, "fingerprint": "f1", "stop_following": "true"}
+    answer = await logged_in.post(
+        "/library/delete", data=form, headers={"Accept": "application/json"}
+    )
+    assert (answer.status_code, answer.json()) == (status, body)
+    assert gateway.delete_from_library.await_args.args[0].stop_following
+
+
+async def test_every_row_can_be_ticked(logged_in):
+    page = (await logged_in.get("/library")).text
+    assert re.findall(r'library-tick" name="item_id" value="(\w)', page) == ["a", "b", "c"]
+    assert f'data-most="{LIBRARY_PLANS_MAX}"' in page
+
+
 async def test_signed_out_sees_nothing(client):
+    assert (await client.post("/library/plans", data={})).status_code == 303
     assert (await client.get("/library")).status_code == 303
     assert (await client.post("/library/delete", data={})).status_code == 303
