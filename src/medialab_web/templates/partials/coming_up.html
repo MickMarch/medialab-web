@@ -1,0 +1,145 @@
+{#- The groups of Coming Up. The wrapper draws itself again, sooner while
+    something is downloading. Expects what ``coming_up.page_context`` returns;
+    ``page`` is none while the gateway does not answer. -#}
+{% from "partials/level.html" import level_icon %}
+{% macro problem_mark(title) -%}
+{%- set count = problems[(title.media_type, title.tmdb_id)] -%}
+{% if count %} <span class="badge bad">{{ count }} problem{{ "" if count == 1 else "s" }}</span>{% endif %}
+{%- endmacro %}
+{#- What can be focused has an id, which keeps the focus when the page is drawn again. -#}
+{% macro title_name(card) -%}
+{% if card.tmdb_id %}<a id="{{ card | coming_card_id }}-link" href="{{ card | title_url }}">{{ card.title }}</a>{% else %}{{ card.title | breakable }}{% endif %}
+{%- endmacro %}
+{% macro bar(part) -%}
+{% if part and part.progress and part.state == part_downloading %}<progress max="1" value="{{ part.progress.progress }}" aria-label="{{ part.progress.progress | percent }}"></progress>{% endif %}
+{%- endmacro %}
+{#- The poster, name and state of a card, for a show in its summary. -#}
+{% macro head(card) -%}
+{%- set src = card.poster_path | poster_url -%}
+<span class="coming-poster">{% if src %}<img src="{{ src }}" alt="" loading="lazy">{% endif %}</span>
+<span class="coming-body">
+  <span class="coming-name">{{ title_name(card) }}{{ problem_mark(card) }}</span>
+  {% with text = card | card_text %}{% if text %}<span class="muted">{{ text }}</span>{% endif %}{% endwith %}
+  {% with text = card | next_text %}{% if text %}<span class="muted">{{ text }}</span>{% endif %}{% endwith %}
+  {% if card.media_type == media_type_movie %}{{ bar(card | movie_part) }}{% endif %}
+</span>
+{%- endmacro %}
+{% macro group(label, cards) -%}
+{% if cards %}
+<section class="page-section">
+  <h2>{{ label }}</h2>
+  <div class="coming-cards">
+  {% for card in cards %}
+  {%- set card_id = card | coming_card_id -%}
+  {% if card.media_type == media_type_show and card.parts %}
+  <details class="coming-card" id="{{ card_id }}">
+    <summary id="{{ card_id }}-open">{{ head(card) }}</summary>
+    <ul class="plain coming-parts">
+      {% for part in card.parts %}
+      <li><span>{{ part | scope_text }}</span><span class="muted">{{ part | part_text }}</span>{{ bar(part) }}</li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% else %}
+  <div class="coming-card" id="{{ card_id }}">{{ head(card) }}</div>
+  {% endif %}
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+{%- endmacro %}
+{#- One title that is not here yet: its level, name, kind and what is to come; the caller adds a button. -#}
+{% macro row(title, name, detail) -%}
+<li>{{ level_icon(title.level) }}<div class="upcoming-body">
+  <span class="upcoming-name"><a id="listed-{{ title.media_type.value }}-{{ title.tmdb_id }}" href="{{ title | title_url }}">{{ name }}</a> <span class="badge">{{ media_kind_labels[title.media_type] }}</span>{{ problem_mark(title) }}</span>
+  <span class="upcoming-day">{{ detail }}</span></div>{% if caller is defined %}{{ caller() }}{% endif %}</li>
+{%- endmacro %}
+<div hx-get="{{ coming_up_partial_path }}" hx-trigger="every {{ refresh_seconds }}s [!document.querySelector('dialog[open]')]" hx-swap="outerHTML">
+{% if page is none %}
+<p class="error">Could not load what is coming up from the gateway.</p>
+{% else %}
+{% if page.attention %}
+<details class="card attention" id="coming-attention">
+  <summary id="coming-attention-open"><h2>Needs attention ({{ page.attention | length }})</h2><span class="muted">{{ problem_titles | join(", ") }}</span></summary>
+  <ul class="plain">
+    {% for problem in page.attention %}
+    <li>
+      <div><strong>{{ problem.title | breakable }}</strong>{% if problem.media_type == media_type_show %} <span>{{ problem | scope_text }}</span>{% endif %}<p class="muted">{{ problem | problem_text }}</p></div>
+      <a class="button" id="problem-{{ loop.index }}" href="{{ problem | problem_url }}" aria-label="Look at it: {{ problem.title }}{% if problem.media_type == media_type_show %}, {{ problem | scope_text }}{% endif %}">Look at it</a>
+    </li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+{{ group("Downloading", page.downloading) }}
+{{ group("Waiting", page.waiting) }}
+{{ group(in_library_label, page.ready) }}
+{% if page.out_now %}
+<section class="page-section">
+  <h2>Out at home</h2>
+  <div class="card upcoming">
+    <ul class="plain">
+      {% for title in page.out_now %}
+      {{ row(title, title.title, "Can be added now") }}
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+{% if has_not_out %}
+<section class="page-section">
+  <h2>{{ unaired_label }}</h2>
+  {% if page.not_out.in_cinemas %}
+  <section class="card upcoming">
+    <h3>{{ cinemas_label }}</h3>
+    <ul class="plain">
+      {% for movie in page.not_out.in_cinemas %}
+      {% call row(movie, movie.title, movie | home_day) %}{% with showtimes_title = movie.title %}{% include "partials/showtimes.html" %}{% endwith %}{% endcall %}
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% for label, releases in dated %}
+  <section class="card upcoming">
+    <h3>{{ label }}</h3>
+    <ul class="plain">
+      {% for release in releases %}
+      {{ row(release, release | release_name, release | release_day) }}
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+  {% if page.not_out.undated %}
+  <section class="card upcoming">
+    <h3>{{ undated_label }}</h3>
+    <ul class="plain">
+      {% for title in page.not_out.undated %}
+      {{ row(title, title.title, title | awaited) }}
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% if page.not_out.ended %}
+  <section class="card upcoming">
+    <h3>{{ ended_label }}</h3>
+    <ul class="plain">
+      {% for title in page.not_out.ended %}
+      {{ row(title, title.title, ending_text[title.ending]) }}
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</section>
+{% endif %}
+{% if posted_movies %}
+<section class="card start-all">
+  <p>{{ posted_movies }} movie{{ " is" if posted_movies == 1 else "s are" }} only keeping you posted.</p>
+  <button hx-post="{{ start_all_path }}" hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="this"
+          hx-confirm="Add {{ posted_movies }} movie{{ "" if posted_movies == 1 else "s" }} to the library?">{{ start_all_label }}</button>
+</section>
+{% endif %}
+{% if not (page.attention or page.downloading or page.waiting or page.ready or page.out_now or has_not_out) %}
+<p class="muted">Nothing is on its way. Press {{ add_label }} on a title from <a href="{{ discover_path }}">Discover</a> or Search, and it shows here.</p>
+{% endif %}
+{% endif %}
+</div>

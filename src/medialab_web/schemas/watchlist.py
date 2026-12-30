@@ -13,6 +13,7 @@ from medialab_contracts import (
     NumberingMode,
     SeasonFollowState,
     ShowBrowseResponse,
+    WatchlistItem,
 )
 from pydantic import BaseModel, Field, field_validator
 
@@ -70,6 +71,45 @@ class MovieOptionsForm(TitleForm):
     def request(self) -> MovieFollowRequest:
         """Without a level, which stays."""
         return MovieFollowRequest(quality=self.quality, resolution=self.resolution)
+
+
+class ChosenParts(BaseModel):
+    """What the form shows as chosen."""
+
+    part: ShowPart | None = ShowPart.WHOLE
+    """``None`` for a start that the form does not offer."""
+    seasons: list[int] = []
+    new_episodes: bool | None = None
+    """``None`` leaves it to the show: on while it is running."""
+    resolution: str | None = None
+    numbering: str = NUMBERING_CHOICE_AUTO
+    prefer_multi_audio: bool = False
+    is_change: bool = False
+
+    @classmethod
+    def of(cls, listed: WatchlistItem | None) -> "ChosenParts":
+        follow = listed.follow if listed else None
+        if follow is None:
+            return cls()
+        parts = {mode: part for part, mode in SHOW_PART_STARTS.items()}
+        numbering = follow.numbering.value
+        if follow.numbering is NumberingMode.GROUP:
+            numbering = f"{NUMBERING_GROUP_PREFIX}{follow.episode_group_id}"
+        options = {
+            "resolution": follow.resolution,
+            "numbering": numbering,
+            "prefer_multi_audio": follow.prefer_multi_audio,
+        }
+        if follow.paused:
+            # Nothing is added yet, so the seasons are asked as for a new show.
+            return cls.model_validate(options)
+        return cls(
+            part=parts.get(follow.start.mode),
+            seasons=follow.start.seasons,
+            new_episodes=follow.new_episodes,
+            is_change=True,
+            **options,
+        )
 
 
 class AddShowForm(TitleForm):

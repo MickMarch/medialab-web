@@ -49,7 +49,7 @@ def _plan(**kw) -> DeletionPlan:
 
 
 async def test_index_renders_shell(logged_in):
-    response = await logged_in.get("/jobs")
+    response = await logged_in.get("/settings/downloads")
     assert response.status_code == 200
     assert 'hx-get="/partials/jobs"' in response.text
     assert 'hx-get="/partials/storage"' in response.text
@@ -257,7 +257,7 @@ def _pick(**fields) -> dict[str, str]:
 
 
 async def test_index_has_a_stage_and_the_searching_panel(logged_in):
-    text = (await logged_in.get("/jobs")).text
+    text = (await logged_in.get("/settings/downloads")).text
     assert 'id="stage" class="download-slot"' in text
     assert 'id="searching"' in text
 
@@ -424,8 +424,11 @@ async def test_rows_link_the_replaced_and_replacement_jobs(logged_in, mock_clien
         make_job("DOWNLOAD_SUBMITTED", new_id, redo_of=old_id),
     )
     text = (await logged_in.get("/partials/jobs", params={"status_filter": "DELETED"})).text
-    assert f'href="/jobs#job-{new_id}">Replaced by {new_id[:SHORT_ID_LENGTH]}</a>' in text
-    assert f'href="/jobs#job-{old_id}">Redo of {old_id[:SHORT_ID_LENGTH]}</a>' in text
+    assert (
+        f'href="/settings/downloads#job-{new_id}">Replaced by {new_id[:SHORT_ID_LENGTH]}</a>'
+        in text
+    )
+    assert f'href="/settings/downloads#job-{old_id}">Redo of {old_id[:SHORT_ID_LENGTH]}</a>' in text
 
 
 async def test_rows_without_redo_links_render_none(logged_in):
@@ -435,7 +438,7 @@ async def test_rows_without_redo_links_render_none(logged_in):
 
 async def test_pages_tell_htmx_to_swap_error_responses(logged_in, mock_client):
     mock_client.list_jobs = AsyncMock(return_value=JobsResponse(status="success", jobs=[]))
-    text = (await logged_in.get("/jobs")).text
+    text = (await logged_in.get("/settings/downloads")).text
     assert 'name="htmx-config"' in text
     assert '"code": "[45]..", "swap": true' in text
 
@@ -467,7 +470,7 @@ async def test_credentials_banner_lists_invalid_keys_with_the_fix(logged_in, moc
 
 
 async def test_pages_poll_the_banner_but_login_does_not(client, logged_in):
-    home = (await logged_in.get("/jobs")).text
+    home = (await logged_in.get("/settings/downloads")).text
     assert 'hx-get="/partials/credentials"' in home
     login = (await client.get("/login")).text
     assert 'hx-get="/partials/credentials"' not in login

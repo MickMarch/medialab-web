@@ -24,7 +24,6 @@ from medialab_web.constants import (
     REPLACE_LABEL,
     WHOLE_SERIES_MESSAGE,
 )
-from medialab_web.format import job_url
 from medialab_web.schemas.errors import GatewayError
 from tests.test_watchlist_page import _movie
 
@@ -51,12 +50,12 @@ def _best(mock_client, result) -> AsyncMock:
     return mock_client.download_best
 
 
-async def test_a_started_download_links_to_its_job(logged_in, mock_client):
+async def test_a_started_download_links_to_its_card(logged_in, mock_client):
     best = _best(
         mock_client, BestDownloadResult(resolution="1080p", job_id="j1", release_name="Dune.1080p")
     )
     text = (await logged_in.post(BEST, data=MOVIE)).text
-    assert f'href="{job_url("j1")}"' in text and "Dune (2021)" in text
+    assert 'href="/coming-up#coming-movie-1"' in text and "Dune (2021)" in text
     request = best.await_args.args[0]
     assert (request.tmdb_id, request.year, request.existing) == (1, 2021, ExistingCopy.ASK)
 

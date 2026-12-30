@@ -24,6 +24,9 @@ from medialab_contracts import (
 )
 
 from medialab_web.constants import (
+    ALL_DOWNLOADS_PATH,
+    COMING_UP_ID_PREFIX,
+    COMING_UP_PATH,
     DATE_LENGTH,
     DATETIME_FORMAT,
     ETA_UNDER_A_MINUTE_TEXT,
@@ -33,7 +36,6 @@ from medialab_web.constants import (
     IMDB_SEARCH_URL,
     IMDB_TITLE_URL,
     JOB_ROW_ID_PREFIX,
-    JOBS_PATH,
     LIBRARY_ROW_ID_PREFIX,
     MINUTES_PER_HOUR,
     MOVIE_STAGE_TEXT,
@@ -164,8 +166,18 @@ def browse_url(item: _Titled) -> str | None:
 
 
 def job_url(job_id: str) -> str:
-    """The jobs page, anchored at the row the jobs table renders for ``job_id``."""
-    return f"{JOBS_PATH}#{JOB_ROW_ID_PREFIX}{job_id}"
+    """All downloads, anchored at the row of ``job_id``."""
+    return f"{ALL_DOWNLOADS_PATH}#{JOB_ROW_ID_PREFIX}{job_id}"
+
+
+def coming_up_id(item: _Titled) -> str:
+    """The card of a title on Coming Up."""
+    media_type, tmdb_id = title_url(item).split("/")[-2:]
+    return f"{COMING_UP_ID_PREFIX}{media_type}-{tmdb_id}"
+
+
+def coming_up_url(item: _Titled) -> str:
+    return f"{COMING_UP_PATH}#{coming_up_id(item)}"
 
 
 def short_id(job_id: str) -> str:

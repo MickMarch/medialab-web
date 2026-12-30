@@ -2,7 +2,7 @@
     action was taken. ``title`` always; ``message``, ``release_name``,
     ``failures`` (bulk results with their reasons) and ``job`` when they apply.
     ``changed_item`` with its ``actions`` re-renders the buttons of a title elsewhere on
-    the page, ``followed_card`` its card on Coming Up.
+    the page.
     ``removed_id`` takes an element off the page.
     ``library_row`` re-renders a library title, open at what was changed.
     ``clear_stage`` empties the torrent step and ``table`` re-renders the jobs
@@ -16,12 +16,11 @@
   <ul>{% for entry in failures %}<li>{{ entry.job | job_title if entry.job else entry.job_id }}: {{ entry.error }}</li>{% endfor %}</ul>
   {% endif %}
   <form class="dialog-actions" method="dialog">
-    {% if job %}<a class="button" href="{{ job.id | job_url }}" onclick="this.closest('dialog').close()">{{ go_to_jobs_label }}</a>{% endif %}
+    {% if job %}<a class="button" href="{{ job | coming_up_url }}" onclick="this.closest('dialog').close()">{{ go_to_jobs_label }}</a>{% endif %}
     <button class="primary" autofocus>{{ dialog_dismiss_label }}</button>
   </form>
 </dialog>
 {% if changed_item %}<div id="{{ changed_item | follow_actions_id }}" hx-swap-oob="innerHTML">{% with item = changed_item %}{% include "partials/title_actions.html" %}{% endwith %}</div>{% endif %}
-{% if followed_card %}{% with item = followed_card, oob = true %}{% include "partials/follow_card.html" %}{% endwith %}{% endif %}
 {% if removed_id %}<div id="{{ removed_id }}" hx-swap-oob="delete"></div>{% endif %}
 {% if library_row %}{% with title = library_row.title, seasons = library_row.seasons, versions = library_row.versions, open_season = library_row.open_season %}{% include "partials/library_row.html" %}{% endwith %}{% endif %}
 {% if clear_stage %}<div id="stage" hx-swap-oob="innerHTML"></div>{% endif %}

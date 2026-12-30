@@ -1,7 +1,7 @@
-{#- The options of a movie on Coming Up: quality and resolution. Expects
+{#- The options of an added movie: quality and resolution. Expects
     ``item`` (CardItem) and ``options`` (MovieFollowOptions); the answer
-    re-renders the card. -#}
-<form class="follow-picker" hx-put="{{ follow_partial_path }}" hx-swap="outerHTML" hx-indicator="#busy" hx-target="closest .follow-card">
+    draws its buttons again. -#}
+<form class="follow-picker" hx-put="{{ follow_partial_path }}" hx-swap="innerHTML" hx-indicator="#busy" hx-target="closest .{{ watchlist_actions_class }}">
   {% for name, value in (item | card_vals).items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">
   {% endfor %}
   {% if item.in_library %}<p class="notice-muted">This movie is in your library already. It is added again only if that copy is a cinema recording.</p>{% endif %}

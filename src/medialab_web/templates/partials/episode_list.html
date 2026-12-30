@@ -13,7 +13,7 @@
     <span class="muted">{{ season.episode_count }} episode{{ "" if season.episode_count == 1 else "s" }}{% if season.air_date %}, from {{ season.air_date }}{% endif %}</span>
     {% set state = season_states.get(season.season) if season_states is defined else none %}
     {% if state %}
-    {% if state.mode == season_mode.PACK and state.job_id %}<a class="badge pack" href="{{ state.job_id | job_url }}">{{ season_pack_label }}</a>
+    {% if state.mode == season_mode.PACK and state.job_id %}<a class="badge pack" href="{{ item | coming_up_url }}">{{ season_pack_label }}</a>
     {% elif state.mode in (season_mode.PACK_RETRY_TIMEOUT, season_mode.PACK_RETRY_SEEDERS) %}<span class="badge pack">{{ retrying_pack_label }}</span>
     {% elif state.mode == season_mode.EPISODES %}<span class="badge pack">{{ episode_by_episode_label }}</span>
     {% endif %}
@@ -53,7 +53,7 @@
           {% if ep.air_date %}<span>{{ ep.air_date }}</span>{% endif %}
           {% if not ep.aired %}<span class="badge">{{ unaired_label }}</span>{% endif %}
           {% if ep.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
-          {% if ep.queued_job_id %}<a class="badge queued" href="{{ ep.queued_job_id | job_url }}">{{ queued_label }}</a>{% endif %}
+          {% if ep.queued_job_id %}<a class="badge queued" href="{{ item | coming_up_url }}">{{ queued_label }}</a>{% endif %}
           {% if following %}
           {% if ep.submitted == submission_submitted %}<span class="badge submitted">{{ submitted_label }}</span>{% endif %}
           {% if ep.submitted == submission_ignored %}<span class="badge ignored">{{ ignored_label }}</span>{% endif %}

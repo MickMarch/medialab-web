@@ -1,4 +1,4 @@
-"""Full pages: login, logout, and the jobs page shell."""
+"""Full pages: login, logout, and the shell of All downloads."""
 
 from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -6,9 +6,9 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from medialab_web.auth import issue_session, password_matches, require_session
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
+    ALL_DOWNLOADS_PATH,
     DEFAULT_START_PAGE,
     HOME_PATH,
-    JOBS_PATH,
     LOGIN_PATH,
     SESSION_COOKIE_NAME,
     START_PAGE_COOKIE,
@@ -67,8 +67,10 @@ async def home(request: Request) -> RedirectResponse:
     return RedirectResponse(START_PAGE_PATHS[start], status_code=status.HTTP_303_SEE_OTHER)
 
 
-@router.get(JOBS_PATH, response_class=HTMLResponse, dependencies=[Depends(require_session)])
-async def jobs_page(
+@router.get(
+    ALL_DOWNLOADS_PATH, response_class=HTMLResponse, dependencies=[Depends(require_session)]
+)
+async def all_downloads_page(
     request: Request, status_filter: str | None = None, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
     # The shell only; the table and storage panel load themselves via HTMX so
@@ -76,7 +78,7 @@ async def jobs_page(
     # searching bar that Redo shows.
     return render(
         request,
-        "index.html",
+        "all_downloads.html",
         {
             "status_filter": status_filter or "",
             "search_timeout": await search_timeout_seconds(client),

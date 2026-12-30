@@ -38,3 +38,4 @@
 <button class="danger-outline" hx-delete="{{ watchlist_partial_path }}" hx-vals='{{ vals | tojson }}'
         hx-target="{{ target }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ stop_posting_label if item.followed_level == level_updates else remove_label if is_movie else stop_rest_label }}</button>
 {% endif %}
+{% if actions.listed %}{% with listed = actions.listed %}{% include "partials/title_options.html" %}{% endwith %}{% endif %}

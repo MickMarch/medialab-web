@@ -20,12 +20,12 @@ from medialab_contracts import (
 )
 
 from medialab_web.constants import (
+    ADD_LABEL,
     ADD_SHOW_PARTIAL_PATH,
     BROWSE_LABEL,
     IGNORED_LABEL,
     IN_LIBRARY_LABEL,
     KEEP_ADDING_LABEL,
-    MEDIA_KIND_LABELS,
     OPEN_PAGE_LABEL,
     QUEUED_LABEL,
     RETRY_LABEL,
@@ -172,7 +172,8 @@ async def test_show_page_header_says_its_state_or_adds_it(logged_in, show_client
     )
     show_client.list_watchlist = AsyncMock(return_value=FOLLOWED_LIST)
     text = (await logged_in.get(SHOW_PATH)).text
-    assert f">{IN_LIBRARY_LABEL}</p>" in text and ADD_SHOW_PARTIAL_PATH not in text
+    assert f">{IN_LIBRARY_LABEL}</p>" in text
+    assert f">{ADD_LABEL}<" not in text.split('class="episodes-slot"')[0]
     assert KEEP_ADDING_LABEL in text
 
 
@@ -214,7 +215,9 @@ async def test_show_page_following_reads_the_watchlist_episodes(logged_in, show_
     assert text.count(WANTED_LABEL) == 1
     assert text.count(f">{RETRY_LABEL}<") == 2
     assert f'hx-delete="/partials/watchlist/{SHOW_ID}/episodes/1/1/submission"' in text
-    assert ADD_SHOW_PARTIAL_PATH not in text and KEEP_ADDING_LABEL in text
+    assert (
+        f">{ADD_LABEL}<" not in text.split('class="episodes-slot"')[0] and KEEP_ADDING_LABEL in text
+    )
 
 
 async def test_show_page_not_following_hides_follow_badges(logged_in, show_client):
@@ -240,7 +243,7 @@ async def test_show_page_episode_badges(logged_in, show_client):
     assert text.count(IN_LIBRARY_LABEL) == 1
     assert text.count(f">{QUEUED_LABEL}<") == 1
     assert text.count(UNAIRED_LABEL) == 1
-    assert 'href="/jobs#job-job-7"' in text
+    assert f'href="/coming-up#coming-show-{SHOW_ID}"' in text
 
 
 async def test_show_page_episode_stills_are_lazy(logged_in, show_client):
@@ -273,22 +276,6 @@ async def test_the_card_browses_episodes_of_shows_only(logged_in, mock_client, m
     assert text.count(BROWSE_LABEL) == links
     assert text.count(f'class="button" href="{SHOW_PATH}"') == links
     assert f">{OPEN_PAGE_LABEL}</a>" in text
-
-
-async def test_browse_link_on_watchlist_show_cards(logged_in, mock_client):
-    from tests.test_watchlist_page import _following
-
-    mock_client.list_watchlist = AsyncMock(
-        return_value=WatchlistResponse(
-            items=[_following(), _saved(tmdb_id=5, media_type=MediaType.MOVIE, title="Heat")]
-        )
-    )
-    text = (await logged_in.get("/following?tab=all")).text
-    for label in MEDIA_KIND_LABELS.values():
-        assert text.count(f'class="media-kind">{label}<') == 1
-    assert text.count('hx-target="closest .follow-card" hx-swap="delete"') == 2
-    assert text.count(BROWSE_LABEL) == 1
-    assert f'href="{SHOW_PATH}"' in text
 
 
 async def test_job_row_title_links_to_show_page_for_shows(logged_in, mock_client):

@@ -89,7 +89,7 @@ async def test_the_bell_is_empty_without_news(logged_in, gateway):
     assert (await logged_in.get("/partials/bell")).text.strip() == ""
 
 
-@pytest.mark.parametrize("path", ["/jobs", "/library", "/settings", "/search"])
+@pytest.mark.parametrize("path", ["/settings/downloads", "/library", "/settings", "/search"])
 async def test_the_bell_is_on_every_page_and_asks_by_itself(logged_in, gateway, path):
     gateway.list_library = AsyncMock(return_value=None)
     text = (await logged_in.get(path)).text

@@ -1,4 +1,4 @@
-"""HTMX fragments and actions for the jobs page. Every handler is one gateway
+"""HTMX fragments and actions for All downloads. Every handler is one gateway
 call and one re-rendered fragment."""
 
 from fastapi import APIRouter, Depends, Form, Request, status

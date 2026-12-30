@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock
 import pytest
 from medialab_contracts import (
     BestDownloadResult,
+    ComingUpResponse,
     EndedTitle,
     FollowLevel,
     MediaType,
@@ -19,7 +20,6 @@ from medialab_contracts import (
     UpcomingResponse,
     WatchlistItem,
     WatchlistKind,
-    WatchlistResponse,
 )
 
 from medialab_web import releases
@@ -28,6 +28,7 @@ from medialab_web.constants import (
     ADD_WHEN_FOUND_LABEL,
     BEST_DOWNLOAD_PATH,
     CHOOSE_LABEL,
+    COMING_UP_PATH,
     FOLLOW_BADGE_LABELS,
     FOLLOW_NOW_PARTIAL_PATH,
     KEEP_POSTED_LABEL,
@@ -125,25 +126,6 @@ async def test_showtimes_is_a_plain_search_link(logged_in, mock_client):
     assert f'href="{href}" target="_blank" rel="noopener noreferrer"' in text
 
 
-@pytest.mark.parametrize(
-    ("state", "labels"),
-    [
-        ({"release": AHEAD}, set()),
-        ({"release": AHEAD, "paused": True, "last_checked_at": None}, set()),
-        ({"release": IN_CINEMAS}, {CHOOSE_LABEL, SHOWTIMES_LABEL}),
-        ({"release": IN_CINEMAS, "paused": True}, {CHOOSE_LABEL, SHOWTIMES_LABEL}),
-        ({"release": OUT}, {CHOOSE_LABEL}),
-        ({"release": MovieReleaseState()}, {CHOOSE_LABEL}),
-        ({"release": None}, {CHOOSE_LABEL}),
-    ],
-)
-async def test_the_card_of_a_followed_movie_fits_too(logged_in, mock_client, state, labels):
-    mock_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[_movie(**state)]))
-    mock_client.get_settings = AsyncMock(return_value=None)
-    text = (await logged_in.get("/following?tab=all")).text
-    assert _labels(text) - {KEEP_POSTED_LABEL, ADD_LABEL} == labels
-
-
 # --- follow from an offer ---
 
 MOVIE = {"media_type": "movie", "tmdb_id": 1, "title": "Dune", "year": "2021"}
@@ -215,7 +197,6 @@ async def test_follow_now_downloads_and_updates_the_page(logged_in, mock_client)
     assert mock_client.follow_movie.await_args.args[1].level is FollowLevel.DOWNLOAD
     assert "Dune is on its way" in text
     assert 'id="follow-movie-1" hx-swap-oob="innerHTML"' in text
-    assert 'id="follow-movie-1-card" hx-swap-oob="true"' in text
 
 
 async def test_only_news_can_be_chosen(logged_in, mock_client):
@@ -225,15 +206,6 @@ async def test_only_news_can_be_chosen(logged_in, mock_client):
     text = (await logged_in.post(FOLLOW_NOW_PARTIAL_PATH, data=form)).text
     assert mock_client.follow_movie.await_args.args[1].level is FollowLevel.UPDATES
     assert "Keeping you posted about Dune" in text and "Nothing is added" in text
-
-
-async def test_downloading_everything_asks_first(logged_in, mock_client):
-    mock_client.list_watchlist = AsyncMock(
-        return_value=WatchlistResponse(items=[_movie(paused=True), _movie(paused=True)])
-    )
-    mock_client.get_settings = AsyncMock(return_value=None)
-    text = (await logged_in.get("/following?tab=all")).text
-    assert 'hx-confirm="Add 2 movies to the library?' in text
 
 
 async def test_follow_now_of_a_show_takes_new_episodes(logged_in, mock_client):
@@ -264,18 +236,21 @@ def _release(kind: ReleaseKind, days: int, title: str = "Dune", **kw) -> Upcomin
     return UpcomingRelease(tmdb_id=1, media_type=media_type, title=title, kind=kind, day=day, **kw)
 
 
-def _upcoming(*ahead: UpcomingRelease, undated: tuple[UndatedTitle, ...] = ()) -> AsyncMock:
-    return AsyncMock(return_value=UpcomingResponse(releases=list(ahead), undated=list(undated)))
+def _not_out(**kw) -> AsyncMock:
+    dates = UpcomingResponse(**({"releases": [], "undated": []} | kw))
+    return AsyncMock(return_value=ComingUpResponse(not_out=dates))
 
 
-async def test_upcoming_opens_first_and_groups_by_nearness(logged_in, mock_client):
-    mock_client.upcoming = _upcoming(
-        _release(ReleaseKind.HOME, 3, level=FollowLevel.UPDATES),
-        _release(ReleaseKind.EPISODE, 7, "Stick", season=2, episode=10),
-        _release(ReleaseKind.SEASON_START, 8, "Silo", season=4),
-        undated=(UndatedTitle(tmdb_id=9, media_type=MediaType.SHOW, title="Severance"),),
+async def test_what_is_not_out_is_grouped_by_nearness(logged_in, mock_client):
+    mock_client.coming_up = _not_out(
+        releases=[
+            _release(ReleaseKind.HOME, 3, level=FollowLevel.UPDATES),
+            _release(ReleaseKind.EPISODE, 7, "Stick", season=2, episode=10),
+            _release(ReleaseKind.SEASON_START, 8, "Silo", season=4),
+        ],
+        undated=[UndatedTitle(tmdb_id=9, media_type=MediaType.SHOW, title="Severance")],
     )
-    text = (await logged_in.get("/following")).text
+    text = (await logged_in.get(COMING_UP_PATH)).text
     order = [
         UPCOMING_SOON_LABEL,
         ">Dune</a>",
@@ -302,19 +277,15 @@ async def test_what_is_in_cinemas_comes_first(logged_in, mock_client):
         MovieInCinemas(**movie, title="Dune", home_date=TODAY + timedelta(days=3)),
         MovieInCinemas(**movie, title="Heat"),
     ]
-    mock_client.upcoming = AsyncMock(
-        return_value=UpcomingResponse(
-            releases=[_release(ReleaseKind.HOME, 3)], in_cinemas=playing, undated=[]
-        )
-    )
-    text = (await logged_in.get("/following")).text
+    mock_client.coming_up = _not_out(releases=[_release(ReleaseKind.HOME, 3)], in_cinemas=playing)
+    text = (await logged_in.get(COMING_UP_PATH)).text
     top = text.split(UPCOMING_SOON_LABEL)[0]
     order = ["In cinemas now", ">Dune</a>", "Out at home, 28 December", ">Heat</a>", "No home rel"]
     places = [top.index(part) for part in order]
     assert places == sorted(places)
     assert top.count(f">{SHOWTIMES_LABEL}<") == text.count(f">{SHOWTIMES_LABEL}<") == 2
-    mock_client.upcoming.return_value.releases = []
-    assert "In cinemas now" in (await logged_in.get("/following")).text
+    mock_client.coming_up.return_value.not_out.releases = []
+    assert "In cinemas now" in (await logged_in.get(COMING_UP_PATH)).text
 
 
 @pytest.mark.parametrize(
@@ -344,28 +315,12 @@ async def test_cancelled_and_ended_shows_have_their_own_section(logged_in, mock_
             (8, "Dark", TitleEnding.ENDED),
         )
     ]
-    mock_client.upcoming = AsyncMock(
-        return_value=UpcomingResponse(releases=[], undated=[], ended=over)
-    )
-    text = (await logged_in.get("/following?tab=upcoming")).text
+    mock_client.coming_up = _not_out(ended=over)
+    text = (await logged_in.get(COMING_UP_PATH)).text
     order = [UPCOMING_ENDED_LABEL, ">Stick</a>", ">Cancelled<", ">Dark</a>", ">Ended<"]
     places = [text.index(part) for part in order]
     assert places == sorted(places)
     assert "Nothing is on its way" not in text
-
-
-async def test_without_dates_all_titles_opens_first(logged_in, mock_client):
-    mock_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[]))
-    mock_client.get_settings = AsyncMock(return_value=None)
-    mock_client.upcoming = _upcoming()
-    await logged_in.get("/following")
-    mock_client.list_watchlist.assert_awaited_once()
-    text = (await logged_in.get("/following?tab=upcoming")).text
-    assert "Nothing is on its way" in text
-    mock_client.upcoming = AsyncMock(return_value=None)
-    assert (
-        "Could not load the release dates" in (await logged_in.get("/following?tab=upcoming")).text
-    )
 
 
 def test_a_card_keeps_its_level_through_a_form() -> None:

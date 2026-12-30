@@ -6,6 +6,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Coming Up** shows everything that was added as one card per movie or show, by what is happening to it: Downloading, Waiting, Ready to watch, Out at home and Not out yet. A show opens to its seasons and episodes with their progress. What needs attention is at the top, closed until it is opened (MickMarch/medialab#261).
+- **More options** on an added title: what is added of it, Check now, and its choices. A show can change which seasons are added, starting from what was chosen (MickMarch/medialab#261).
+
+### Changed
+
+- The Jobs page is now All downloads, in Settings > Maintenance. Whoever opens medialab on Jobs gets Coming Up. The old addresses lead to Coming Up (MickMarch/medialab#261).
+- "See how far it is" after adding a title, and the Adding mark on an episode, lead to its card on Coming Up.
+
+### Removed
+
+- The Upcoming and All titles tabs. The first is the Not out yet part of Coming Up; the choices of the second are on each title (MickMarch/medialab#261).
+
 ## [0.44.0] - 2026-12-30
 
 ### Added

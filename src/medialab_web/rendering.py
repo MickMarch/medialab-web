@@ -18,6 +18,7 @@ from medialab_contracts import (
     MediaType,
     MovieStage,
     NoticeState,
+    PartState,
     SeasonFollowMode,
     SubmissionState,
     image_url,
@@ -25,13 +26,15 @@ from medialab_contracts import (
     youtube_embed_url,
 )
 
+from medialab_web import coming_up, releases
 from medialab_web import format as fmt
-from medialab_web import releases, title_actions
 from medialab_web.constants import (
     ACTION_FAILED_TITLE,
     ADD_LABEL,
     ADD_SHOW_PARTIAL_PATH,
     ADD_WHEN_FOUND_LABEL,
+    ALL_DOWNLOADS_LABEL,
+    ALL_DOWNLOADS_PATH,
     APP_ICON,
     APPEARANCE_PATH,
     BELL_MOST,
@@ -46,10 +49,12 @@ from medialab_web.constants import (
     CANCEL_LABEL,
     CAST_PARTIAL_PATH,
     CAUSE_TORRENT_GONE,
+    CHANGE_ADDED_LABEL,
     CHECK_NOW_LABEL,
     CHOOSE_FROM_LIST_LABEL,
     CHOOSE_LABEL,
     COMING_UP_LABEL,
+    COMING_UP_PARTIAL_PATH,
     CONFIRM_DIALOG_ID,
     CONFIRM_VALUE,
     CREDENTIAL_BANNER_REFRESH_SECONDS,
@@ -69,17 +74,14 @@ from medialab_web.constants import (
     DOWNLOAD_SLOT_CLASS,
     DOWNLOADS_PATH,
     EPISODE_BY_EPISODE_LABEL,
-    EPISODES_LABEL,
     EPISODES_SLOT_CLASS,
     FOLLOW_BADGE_LABELS,
     FOLLOW_BUTTON_PARTIAL_PATH,
-    FOLLOW_LEVEL_LABELS,
     FOLLOW_LEVEL_PARTIAL_PATH,
     FOLLOW_NOTICE_CLASS,
     FOLLOW_NOW_PARTIAL_PATH,
     FOLLOW_PARTIAL_PATH,
     FOLLOW_RESOLUTIONS,
-    FOLLOWING_PATH,
     GATEWAY_DOWN_TEXT,
     GO_TO_JOBS_LABEL,
     IGNORED_LABEL,
@@ -167,7 +169,6 @@ from medialab_web.constants import (
     START_PAGE_LABELS,
     STATUS_DISMISSED,
     STATUS_DONE,
-    STOP_ADDING_LABEL,
     STOP_POSTING_LABEL,
     STOP_REST_LABEL,
     SUBMITTED_LABEL,
@@ -200,7 +201,6 @@ from medialab_web.constants import (
     WHOLE_SERIES,
     ShowPart,
 )
-from medialab_web.schemas.discover import CardItem
 from medialab_web.settings_groups import (
     SETTING_SOURCE_LABELS,
     SETTINGS_GROUP_LABELS,
@@ -251,7 +251,6 @@ templates.env.filters["short_id"] = fmt.short_id
 templates.env.filters["redo_vals"] = fmt.redo_vals
 templates.env.filters["follow_start"] = fmt.follow_start_text
 templates.env.filters["when"] = fmt.when
-templates.env.filters["watchlist_card"] = CardItem.from_watchlist
 templates.env.globals["jobs_refresh_seconds"] = JOBS_REFRESH_SECONDS
 templates.env.globals["icon_url"] = static_url(APP_ICON)
 templates.env.globals["touch_icon_url"] = static_url(TOUCH_ICON)
@@ -265,14 +264,12 @@ templates.env.globals["select_label"] = SELECT_LABEL
 templates.env.globals["delete_selected_label"] = DELETE_SELECTED_LABEL
 templates.env.globals["jobs_selected_text"] = JOBS_SELECTED_TEXT
 templates.env.globals["in_library_label"] = IN_LIBRARY_LABEL
-templates.env.globals["follow_levels"] = FOLLOW_LEVEL_LABELS
 templates.env.globals["level_download"] = FollowLevel.DOWNLOAD
 templates.env.globals["start_mode_new"] = FollowStartMode.NEW_ONLY
 templates.env.globals["level_updates"] = FollowLevel.UPDATES
 templates.env.globals["add_label"] = ADD_LABEL
 templates.env.globals["coming_up_label"] = COMING_UP_LABEL
 templates.env.globals["keep_adding_label"] = KEEP_ADDING_LABEL
-templates.env.globals["stop_adding_label"] = STOP_ADDING_LABEL
 templates.env.globals["stop_rest_label"] = STOP_REST_LABEL
 templates.env.globals["remove_label"] = REMOVE_LABEL
 templates.env.globals["keep_posted_label"] = KEEP_POSTED_LABEL
@@ -296,7 +293,6 @@ templates.env.filters["release_name"] = releases.release_name
 templates.env.filters["release_day"] = releases.release_day
 templates.env.filters["home_day"] = releases.home_day
 templates.env.filters["awaited"] = releases.awaited
-templates.env.filters["card_buttons"] = title_actions.card_buttons
 templates.env.filters["follow_actions_id"] = fmt.follow_actions_id
 templates.env.globals["never_text"] = NEVER_TEXT
 templates.env.globals["options_label"] = OPTIONS_LABEL
@@ -317,7 +313,20 @@ templates.env.globals["replace_label"] = REPLACE_LABEL
 templates.env.filters["movie_status"] = fmt.movie_status
 templates.env.globals["submission_submitted"] = SubmissionState.SUBMITTED
 templates.env.globals["submission_ignored"] = SubmissionState.IGNORED
-templates.env.globals["following_path"] = FOLLOWING_PATH
+templates.env.globals["coming_up_partial_path"] = COMING_UP_PARTIAL_PATH
+templates.env.globals["part_downloading"] = PartState.DOWNLOADING
+templates.env.globals["all_downloads_path"] = ALL_DOWNLOADS_PATH
+templates.env.globals["all_downloads_label"] = ALL_DOWNLOADS_LABEL
+templates.env.globals["change_added_label"] = CHANGE_ADDED_LABEL
+templates.env.filters["coming_card_id"] = coming_up.card_id
+templates.env.filters["coming_up_url"] = fmt.coming_up_url
+templates.env.filters["card_text"] = coming_up.card_text
+templates.env.filters["movie_part"] = coming_up.movie_part
+templates.env.filters["next_text"] = coming_up.next_text
+templates.env.filters["part_text"] = coming_up.part_text
+templates.env.filters["scope_text"] = coming_up.scope_text
+templates.env.filters["problem_text"] = coming_up.problem_text
+templates.env.filters["problem_url"] = coming_up.problem_url
 templates.env.globals["watchlist_partial_path"] = WATCHLIST_PARTIAL_PATH
 templates.env.globals["follow_partial_path"] = FOLLOW_PARTIAL_PATH
 templates.env.globals["follow_button_partial_path"] = FOLLOW_BUTTON_PARTIAL_PATH
@@ -332,7 +341,6 @@ templates.env.globals["episode_by_episode_label"] = EPISODE_BY_EPISODE_LABEL
 templates.env.globals["retrying_pack_label"] = RETRYING_PACK_LABEL
 templates.env.globals["follow_notice_class"] = FOLLOW_NOTICE_CLASS
 templates.env.globals["check_now_label"] = CHECK_NOW_LABEL
-templates.env.globals["episodes_label"] = EPISODES_LABEL
 templates.env.globals["retry_label"] = RETRY_LABEL
 templates.env.globals["cancel_label"] = CANCEL_LABEL
 templates.env.globals["submitted_label"] = SUBMITTED_LABEL

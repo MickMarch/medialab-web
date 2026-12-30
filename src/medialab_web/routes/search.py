@@ -270,7 +270,7 @@ async def added_dialog(
     followed: WatchlistItem,
     level: FollowLevel,
 ) -> HTMLResponse:
-    """Says what happens now, and draws the title's buttons and card again."""
+    """Says what happens now, and draws the title's buttons again."""
     is_added = level is FollowLevel.DOWNLOAD
     changed = item.as_listed(followed)
     return outcome_dialog(
@@ -279,7 +279,6 @@ async def added_dialog(
         message=ADDED_MESSAGES[item.media_type] if is_added else POSTED_MESSAGE,
         changed_item=changed,
         actions=await actions_for(client, changed),
-        followed_card=followed,
     )
 
 
@@ -294,20 +293,16 @@ async def _add_when_out(
     return await added_dialog(request, client, item, followed, FollowLevel.DOWNLOAD)
 
 
-def _started(
-    request: Request, media_type: MediaType, tmdb_id: int, name: str, job: object
-) -> HTMLResponse:
+def _started(request: Request, media_type: MediaType, tmdb_id: int, name: str) -> HTMLResponse:
     """The dialog of a started download. A movie's button turns into its state;
     a show can have more to add."""
-    changed = None
-    if media_type is MediaType.MOVIE:
-        changed = CardItem(media_type=media_type, tmdb_id=tmdb_id, title=name)
+    item = CardItem(media_type=media_type, tmdb_id=tmdb_id, title=name)
     return outcome_dialog(
         request,
         DOWNLOAD_STARTED_TITLE,
-        job=job,
+        job=item,
         release_name=name,
-        changed_item=changed,
+        changed_item=item if media_type is MediaType.MOVIE else None,
         actions=JUST_ADDED,
     )
 
@@ -581,7 +576,7 @@ async def download_best(
             request, failure_message(result, DOWNLOAD_FAILED_MESSAGE), title=DOWNLOAD_FAILED_TITLE
         )
     if result.job_id is not None:
-        return _started(request, media_type, tmdb_id, subject, {"id": result.job_id})
+        return _started(request, media_type, tmdb_id, subject)
     if result.not_out_yet:
         return await _add_when_out(request, client, tmdb_id, title, year)
     asked: dict[str, Any] = {
@@ -661,7 +656,7 @@ async def start_download(
             failure_message(response, DOWNLOAD_FAILED_MESSAGE),
             title=DOWNLOAD_FAILED_TITLE,
         )
-    return _started(request, media_type, tmdb_id, file_name, response.job)
+    return _started(request, media_type, tmdb_id, file_name)
 
 
 @router.delete("/search/cache", response_class=HTMLResponse)

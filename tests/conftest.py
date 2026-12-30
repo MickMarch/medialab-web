@@ -52,6 +52,7 @@ def mock_client():
             used_percent=40.0,
         )
     )
+    client.coming_up = AsyncMock(return_value=None)
     client.upcoming = AsyncMock(return_value=None)
     client.movie_release = AsyncMock(return_value=None)
     client.title_detail = AsyncMock(return_value=None)

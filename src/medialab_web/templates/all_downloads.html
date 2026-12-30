@@ -1,6 +1,9 @@
 {% extends "base.html" %}
+{% block title %}{{ all_downloads_label }} - {% endblock %}
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
+<p class="back"><a href="{{ maintenance_path }}">&larr; {{ settings_group_labels[settings_group.MAINTENANCE] }}</a></p>
+<h1>{{ all_downloads_label }}</h1>
 <section id="storage" hx-get="/partials/storage" hx-trigger="load, every {{ jobs_refresh_seconds }}s" hx-swap="innerHTML">
   <p class="muted">Loading storage...</p>
 </section>
@@ -50,6 +53,11 @@
   <button type="button" class="link" onclick="setSelectMode(false)">{{ cancel_label }}</button>
 </form>
 <script>
+  // The table comes after the page, too late for the browser to find the row of a link.
+  document.getElementById("jobs").addEventListener("htmx:afterSettle", function () {
+    const row = location.hash && document.getElementById(location.hash.slice(1));
+    if (row) { location.replace(location.hash); row.scrollIntoView({ block: "center" }); }
+  }, { once: true });
   function selectedBoxes() { return document.querySelectorAll("#jobs input[name='job_ids']:checked"); }
   function updateSelectedCount() {
     var count = selectedBoxes().length;

@@ -25,9 +25,15 @@ async def test_opens_on_the_chosen_page(logged_in, page):
 
 async def test_a_form_without_the_choice_keeps_it(logged_in):
     form = {"theme": "slate", "mode": "system"}
-    await logged_in.post("/settings/appearance", data={**form, "start": "jobs"})
+    await logged_in.post("/settings/appearance", data={**form, "start": "library"})
     await logged_in.post("/settings/appearance", data=form)
-    assert (await logged_in.get("/")).headers["location"] == "/jobs"
+    assert (await logged_in.get("/")).headers["location"] == "/library"
+
+
+async def test_who_chose_jobs_gets_coming_up(logged_in):
+    logged_in.cookies.set(START_PAGE_COOKIE, "jobs")
+    assert (await logged_in.get("/")).headers["location"] == "/coming-up"
+    assert '<option value="watchlist" selected>' in (await logged_in.get("/settings")).text
 
 
 async def test_an_unknown_choice_opens_discover(logged_in):
@@ -54,10 +60,12 @@ async def test_signed_out_goes_to_login(client):
     assert (await client.get("/")).headers["location"].startswith("/login")
 
 
-async def test_jobs_is_near_the_end_of_the_menu(logged_in):
-    nav = re.search(r"<nav>.*?</nav>", (await logged_in.get("/jobs")).text, re.S).group()
+async def test_the_menu(logged_in):
+    nav = re.search(
+        r"<nav>.*?</nav>", (await logged_in.get("/settings/downloads")).text, re.S
+    ).group()
     labels = re.findall(r">([A-Z][\w ]+)</a>", nav)
-    assert labels == ["Discover", "Coming Up", "Library", "Jobs", "Settings"]
+    assert labels == ["Discover", "Coming Up", "Library", "Settings"]
     assert re.findall(r'<a href="([^"]+)"', nav)[-2:] == ["/notifications", "/search"]
     assert 'aria-label="Search"' in nav
 

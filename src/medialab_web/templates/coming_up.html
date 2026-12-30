@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ coming_up_label }} - {% endblock %}
+{% block nav %}{% include "partials/nav.html" %}{% endblock %}
+{% block content %}
+<h1>{{ coming_up_label }}</h1>
+{# The page draws itself again; what was open stays open. #}
+<div id="coming-up" hx-on::before-swap="keepOpen()" hx-on::after-swap="openAgain()">
+{% include "partials/coming_up.html" %}
+</div>
+<script>
+  let openCards = [];
+  function keepOpen() {
+    // Nothing to remember while the gateway did not answer.
+    if (!document.querySelector("#coming-up section, #coming-up details")) { return; }
+    openCards = Array.from(document.querySelectorAll("#coming-up details[open]"), function (card) { return card.id; });
+  }
+  function openAgain() {
+    openCards.forEach(function (id) { const card = document.getElementById(id); if (card) { card.open = true; } });
+  }
+  // A link to a show leads to its episodes.
+  const linked = document.getElementById(location.hash.slice(1));
+  if (linked && linked.tagName === "DETAILS") { linked.open = true; }
+</script>
+{% endblock %}
+{% block footer %}{% include "partials/tmdb_footer.html" %}{% endblock %}

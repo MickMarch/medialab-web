@@ -17,6 +17,7 @@ from medialab_web.limiter import limiter
 from medialab_web.rendering import STATIC_DIR, STATIC_PATH, failure_dialog, render
 from medialab_web.routes import (
     bot_people,
+    coming_up,
     discover,
     jobs,
     leftovers,
@@ -81,6 +82,7 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
     app.mount(STATIC_PATH, StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.include_router(system.router)
     app.include_router(pages.router)
+    app.include_router(coming_up.router)
     app.include_router(jobs.router)
     app.include_router(search.router)
     app.include_router(settings.router)
