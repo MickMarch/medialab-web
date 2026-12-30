@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-30
+
 ### Added
 
 - Library: sort by release year, rating and length, and reverse any sort. Filter by genre, people, watched, quality, years, length and whether a show still runs; what is chosen shows above the list and is in the address (MickMarch/medialab#256).
