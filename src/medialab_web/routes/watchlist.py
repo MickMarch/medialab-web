@@ -12,7 +12,6 @@ from medialab_contracts import (
     FollowRequest,
     FollowStartMode,
     MediaType,
-    SeasonFollowMode,
 )
 
 from medialab_web.adding import follow_as_usual, follow_title
@@ -30,7 +29,6 @@ from medialab_web.constants import (
     KEEP_ADDING_PARTIAL_PATH,
     NO_SEASON_CHOSEN_MESSAGE,
     NOTHING_SUBMITTED_NOTICE,
-    SEASON_DECISION_PARTIAL_PATH,
     START_ALL_PARTIAL_PATH,
     WATCHLIST_PARTIAL_PATH,
     WATCHLIST_SHOW_PARTIAL_PATH,
@@ -64,7 +62,6 @@ _MOVIE_RETRY_ROUTE = WATCHLIST_PARTIAL_PATH + "/movie/{tmdb_id}/retry"
 _NOT_CHANGED = "Could not change it."
 _EPISODES_ROUTE = WATCHLIST_SHOW_PARTIAL_PATH + "/episodes"
 _SUBMISSION_ROUTE = _EPISODES_ROUTE + "/{season}/{episode}/submission"
-_MODE = Form(...)
 
 CardQuery = Annotated[CardItem, Query()]
 MovieOptionsBody = Annotated[MovieOptionsForm, Form()]
@@ -261,21 +258,6 @@ async def _episode_list(request: Request, client: OrchestratorClient, tmdb_id: i
     if show is None:
         return failure_dialog(request, CHANGE_SAVED_NOT_SHOWN_MESSAGE)
     return render(request, _EPISODE_LIST_FRAGMENT, episode_list_context(show))
-
-
-@router.post(SEASON_DECISION_PARTIAL_PATH, response_class=HTMLResponse, dependencies=_ADMIN)
-async def decide_season(
-    request: Request,
-    tmdb_id: int,
-    season: int,
-    mode: SeasonFollowMode = _MODE,
-    client: OrchestratorClient = _CLIENT,
-) -> HTMLResponse:
-    """How a season whose pack was not found continues; the episode list is
-    re-rendered so the season shows its new state."""
-    if await client.decide_season(tmdb_id, season, mode) is None:
-        return failure_dialog(request, "Could not record the choice for that season.")
-    return await _episode_list(request, client, tmdb_id)
 
 
 @router.delete(_SUBMISSION_ROUTE, response_class=HTMLResponse)
