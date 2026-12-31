@@ -68,20 +68,20 @@
 {% if titles %}
 <div class="library-count">
   <p class="muted" id="library-count" role="status">{{ titles | length }} title{{ "" if titles | length == 1 else "s" }}, {{ titles | sum(attribute="size_bytes") | format_size }}</p>
-  <button id="library-select" aria-pressed="false">Select</button>
+  {% if is_admin %}<button id="library-select" aria-pressed="false">Select</button>{% endif %}
 </div>
 <div class="title-list" id="library-list">
   {% for title in titles %}{% include "partials/library_row.html" %}{% endfor %}
 </div>
 <p class="muted" id="library-none" hidden>No title has that name.</p>
-<form class="bulk-bar" id="library-bulk" data-most="{{ library_plans_max }}" hx-post="{{ library_plans_path }}" hx-target="#{{ dialog_slot_id }}" hx-include="#library-list .library-tick:checked" hx-disabled-elt="find .danger">
+{% if is_admin %}<form class="bulk-bar" id="library-bulk" data-most="{{ library_plans_max }}" hx-post="{{ library_plans_path }}" hx-target="#{{ dialog_slot_id }}" hx-include="#library-list .library-tick:checked" hx-disabled-elt="find .danger">
   <span id="library-selected" role="status"></span>
   <span class="library-bulk-actions">
     <button type="button" id="library-all">Select all shown</button>
     <button type="button" id="library-cancel">{{ cancel_label }}</button>
     <button class="danger" disabled>Delete</button>
   </span>
-</form>
+</form>{% endif %}
 {% elif chips %}
 <p class="muted">No title fits these filters.</p>
 {% else %}

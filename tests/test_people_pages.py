@@ -345,5 +345,5 @@ async def test_person_credits_are_rows_with_the_role(logged_in, people_client):
 
 
 async def test_sign_out_is_on_the_settings_page_only(logged_in, people_client):
-    assert 'action="/logout"' in (await logged_in.get("/settings")).text
+    assert 'action="/logout"' in (await logged_in.get("/profile")).text
     assert 'action="/logout"' not in (await logged_in.get("/search")).text

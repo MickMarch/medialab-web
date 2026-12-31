@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 from medialab_contracts import EpisodeState, MediaType, Season, ShowBrowseResponse, WatchlistKind
 
-from medialab_web.auth import require_session
+from medialab_web.auth import require_session, visitor_of
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import MIN_TARGETABLE_SEASON, RELEASE_SEASON_NAME_PREFIX, SHOW_PATH
 from medialab_web.deps import get_client
@@ -135,7 +135,7 @@ async def show_page(
     if show is None:
         return render(request, "show.html", {"show": None})
     actions, search_timeout = await gather(
-        actions_for(client, show_card(show)), search_timeout_seconds(client)
+        actions_for(client, show_card(show), visitor_of(request)), search_timeout_seconds(client)
     )
     return render(
         request,

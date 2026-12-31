@@ -16,7 +16,7 @@ from medialab_contracts import (
 )
 
 from medialab_web.adding import follow_as_usual, follow_title
-from medialab_web.auth import require_session
+from medialab_web.auth import AdminRequired, require_admin, require_session, visitor_of
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
     ADD_SHOW_PARTIAL_PATH,
@@ -53,6 +53,7 @@ from medialab_web.title_actions import actions_for, as_listed_now
 router = APIRouter(dependencies=[Depends(require_session)])
 
 _CLIENT = Depends(get_client)
+_ADMIN = [Depends(require_admin)]
 _NOTICE_FRAGMENT = "partials/notice.html"
 _ACTIONS_FRAGMENT = "partials/title_actions.html"
 _ADD_SHOW_FRAGMENT = "partials/add_show.html"
@@ -73,14 +74,14 @@ LevelFormBody = Annotated[LevelForm, Form()]
 
 
 async def _actions(request: Request, client: OrchestratorClient, item: CardItem) -> HTMLResponse:
-    context = {"item": item, "actions": await actions_for(client, item)}
+    context = {"item": item, "actions": await actions_for(client, item, visitor_of(request))}
     return render(request, _ACTIONS_FRAGMENT, context)
 
 
 # --- add, change and stop ---
 
 
-@router.get(FOLLOW_PARTIAL_PATH, response_class=HTMLResponse)
+@router.get(FOLLOW_PARTIAL_PATH, response_class=HTMLResponse, dependencies=_ADMIN)
 async def movie_options(
     request: Request, item: CardQuery, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
@@ -92,7 +93,7 @@ async def movie_options(
     return render(request, _MOVIE_PICKER_FRAGMENT, {"item": item, "options": listed.movie})
 
 
-@router.put(FOLLOW_PARTIAL_PATH, response_class=HTMLResponse)
+@router.put(FOLLOW_PARTIAL_PATH, response_class=HTMLResponse, dependencies=_ADMIN)
 async def save_movie_options(
     request: Request, form: MovieOptionsBody, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
@@ -171,7 +172,9 @@ async def keep_adding(
     if not form.on and follow and follow.start.mode is FollowStartMode.NEW_ONLY:
         return await stop(request, item, client)
     if follow is None:
-        followed = await follow_as_usual(client, item, FollowLevel.DOWNLOAD)
+        followed = await follow_as_usual(
+            client, item, FollowLevel.DOWNLOAD, is_admin=visitor_of(request).is_admin
+        )
     else:
         options = follow.model_dump(include=set(FollowOptions.model_fields))
         wanted = FollowRequest.model_validate({**options, "new_episodes": form.on})
@@ -190,13 +193,16 @@ async def follow_now(
     """Put the title on the list with the usual options, to be added when it can
     be or only for news. The title's own buttons change along."""
     item = form.card
-    followed = await follow_as_usual(client, item, form.level)
+    is_admin = visitor_of(request).is_admin
+    if form.level is FollowLevel.UPDATES and not is_admin:
+        raise AdminRequired()
+    followed = await follow_as_usual(client, item, form.level, is_admin=is_admin)
     if followed is None:
         return failure_dialog(request, NOT_ADDED_MESSAGE)
     return await added_dialog(request, client, item, followed, form.level)
 
 
-@router.post(FOLLOW_LEVEL_PARTIAL_PATH, response_class=HTMLResponse)
+@router.post(FOLLOW_LEVEL_PARTIAL_PATH, response_class=HTMLResponse, dependencies=_ADMIN)
 async def change_level(
     request: Request, form: LevelFormBody, client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
@@ -216,7 +222,7 @@ async def stop(
     return await _actions(request, client, item.as_listed(None))
 
 
-@router.post(START_ALL_PARTIAL_PATH, response_class=HTMLResponse)
+@router.post(START_ALL_PARTIAL_PATH, response_class=HTMLResponse, dependencies=_ADMIN)
 async def start_all(request: Request, client: OrchestratorClient = _CLIENT) -> Response:
     if await client.start_all_movies() is None:
         return failure_dialog(request, "Could not start the movies.")
@@ -257,7 +263,7 @@ async def _episode_list(request: Request, client: OrchestratorClient, tmdb_id: i
     return render(request, _EPISODE_LIST_FRAGMENT, episode_list_context(show))
 
 
-@router.post(SEASON_DECISION_PARTIAL_PATH, response_class=HTMLResponse)
+@router.post(SEASON_DECISION_PARTIAL_PATH, response_class=HTMLResponse, dependencies=_ADMIN)
 async def decide_season(
     request: Request,
     tmdb_id: int,

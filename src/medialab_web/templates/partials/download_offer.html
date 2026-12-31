@@ -14,7 +14,8 @@
   {% if follow_item %}<p>{% with offer_label = add_when_found_label %}{% include "partials/follow_offer.html" %}{% endwith %}</p>{% endif %}
   {% endif %}
   <form class="dialog-actions" method="dialog">
-    <button>{{ cancel_label }}</button>
+    <button{% if not is_admin %} class="primary" autofocus{% endif %}>{{ cancel_label if is_admin else dialog_dismiss_label }}</button>
+    {% if is_admin %}
     <fieldset>
     <button type="button"{% if not offer %} class="primary" autofocus{% endif %} data-pair="{{ pair }}" data-season="{{ season or "" }}" data-episode="{{ episode or "" }}" data-title-url="{{ title_page }}" onclick="chooseFromList(this)">{{ choose_from_list_label }}</button>
     {% if offer %}
@@ -22,6 +23,7 @@
             hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="closest fieldset" hx-indicator="next .dialog-busy">Add {{ offer.resolution }}</button>
     {% endif %}
     </fieldset>
+    {% endif %}
   </form>
   <p class="htmx-indicator muted dialog-busy">Working...</p>
 </dialog>

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - {% endblock %}
+{% block nav %}{% if visitor %}{% include "partials/nav.html" %}{% endif %}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ title }}</h1>
+  <p>{{ message }}</p>
+  {% if visitor %}<a class="button" href="{{ discover_path }}">Go to Discover</a>{% else %}<a class="button" href="">Try again</a>{% endif %}
+</section>
+{% endblock %}

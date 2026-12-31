@@ -19,8 +19,14 @@ logic: every action is one gateway call and a re-rendered fragment. The
 gateway client (`client/`, `schemas/`) is a copy of the bot's; extract into a
 shared package on the third consumer, not before.
 
-Auth is one shared password and an `itsdangerous` signed cookie. Every page
-route depends on `require_session`; `/login`, `/health` and `/static` do not.
+Auth: a Jellyfin account through the gateway (`POST /household/sign-in`), or the
+emergency key. An `itsdangerous` signed cookie holds the gateway session.
+`require_session` asks the gateway who that is (kept for a few seconds) and gives a
+`Visitor`; `require_admin` is on every admin route. A route that changes something
+and is not an admin's must be named in `tests/test_roles.py`. The gateway decides
+again on every call: `get_client` sends who it is for (`X-Medialab-Person`), so never call
+the app's own client for a page. What a page needs for itself goes through
+`client.as_service()`. `/login`, `/health` and `/static` need no session.
 
 ## Module layout
 
@@ -29,8 +35,8 @@ src/medialab_web/
 ├── main.py         app factory, routers, static mount, startup password check
 ├── config.py       AppConfig (pydantic-settings)
 ├── constants.py    named limits and cookie/session values
-├── auth.py         password check, cookie sign/verify, require_session
-├── deps.py         request-scoped gateway client
+├── auth.py         the cookie, who is asking (Visitor), require_session, require_admin
+├── deps.py         the gateway client for whoever is asking
 ├── format.py       presentation helpers (show, browse and job URLs, episode codes, follow start text)
 ├── client/         OrchestratorClient mixins (copied from medialab-bot); _shows.py and
 │                   _watchlist.py (start, stop, level, dates, check, episodes, retry) are web-only
@@ -45,8 +51,9 @@ src/medialab_web/
 │                   and bulk dismiss),
 │                   search (/search, tmdb/scope/torrents partials, /downloads, /downloads/best, the progress
 │                   partial the searching bar polls while a search runs),
-│                   settings (/settings page, save and reset rows, the services partial), bot_people (the Discord
-│                   people section of Settings: approve, remove, forget), messages (the Discord
+│                   settings (/settings page, save and reset rows, the services partial), household (the People section
+│                   of Settings: approve, role, Discord, remove, and who is on Discord only),
+│                   profile (/profile: name, picture, look, messages; everyone's picture), messages (the Discord
 │                   messages section of Settings: states, send again, send test), system (/health),
 │                   discover (/discover grid and detail partial),
 │                   coming_up (/coming-up, the partial it draws itself again with, and the
@@ -85,4 +92,4 @@ src/medialab_web/
 - `httpx.AsyncClient` with `ASGITransport` against the app; the gateway client
   is a `MagicMock` installed through `app.state.client`. Never mock `httpx`
   except in `test_client.py`.
-- `logged_in` fixture posts the password once and reuses the cookie.
+- `logged_in` is an admin with the emergency key; `general` is Alex, a general user.

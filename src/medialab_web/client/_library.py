@@ -18,7 +18,7 @@ from medialab_contracts import (
     TidyRunResponse,
 )
 
-from medialab_web.client._base import _BaseClient, logger
+from medialab_web.client._base import _BaseClient
 from medialab_web.schemas.errors import GatewayError
 
 _LIBRARY_PATH = f"{API_PREFIX}/library"
@@ -38,15 +38,7 @@ class _LibraryMixin(_BaseClient):
 
     async def library_poster(self, item_id: str) -> tuple[bytes, str] | None:
         """The image and its content type; None when there is none."""
-        path = f"{_LIBRARY_PATH}/{item_id}/poster"
-        try:
-            response = await self._http.get(path)
-        except httpx.HTTPError:
-            logger.warning("GET %s failed with network error", path)
-            return None
-        if response.status_code != httpx.codes.OK:
-            return None
-        return response.content, response.headers.get("Content-Type", "")
+        return await self._image(f"{_LIBRARY_PATH}/{item_id}/poster")
 
     async def library_deletion_plan(
         self, selection: LibrarySelection

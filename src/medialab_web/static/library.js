@@ -52,19 +52,21 @@
 
   const nameBox = document.querySelector(".library-filter");
   const bar = document.getElementById("library-bulk");
-  const most = Number(bar.dataset.most);
+  // Only an admin can select and delete.
+  const most = bar ? Number(bar.dataset.most) : 0;
 
   function rows() { return Array.from(list.querySelectorAll(".library-row")); }
   function shownRows() { return rows().filter(function (row) { return !row.hidden; }); }
   function tick(row) { return row.querySelector(".library-tick"); }
   function total(some) { return some.reduce(function (sum, row) { return sum + Number(row.dataset.size); }, 0); }
-  function chosen() { return rows().filter(function (row) { return tick(row).checked; }); }
+  function chosen() { return !bar ? [] : rows().filter(function (row) { return tick(row).checked; }); }
 
   function count() {
     const shown = shownRows();
     document.getElementById("library-count").textContent =
       shown.length + (shown.length === 1 ? " title, " : " titles, ") + size(total(shown));
     document.getElementById("library-none").hidden = shown.length > 0;
+    if (!bar) { return; }
     const picked = chosen();
     document.getElementById("library-selected").textContent =
       picked.length + " selected, " + size(total(picked)) + (picked.length > most ? ". At most " + most + " at a time." : "");
@@ -77,14 +79,16 @@
     rows().forEach(function (row) {
       row.hidden = !row.dataset.name.includes(wanted);
       // What cannot be seen is never deleted.
-      if (row.hidden) { tick(row).checked = false; }
+      if (bar && row.hidden) { tick(row).checked = false; }
     });
     count();
   }
   nameBox.addEventListener("input", filterByName);
   // The browser may refill the box, and the ticks, when coming back to the page.
-  addEventListener("pageshow", function () { selecting(false); filterByName(); });
+  addEventListener("pageshow", function () { if (bar) { selecting(false); } filterByName(); });
   document.addEventListener("htmx:afterSettle", filterByName);
+
+  if (!bar) { filterByName(); return; }
 
   // --- selecting ---
 

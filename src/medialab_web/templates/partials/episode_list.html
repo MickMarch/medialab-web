@@ -25,7 +25,7 @@
     {% with one_tap = is_open, find = dict(find, season=season.season), slot = "#stage", slot_swap = "innerHTML show:#stage:top", bar = "#searching" %}{% include "partials/download_pair.html" %}{% endwith %}
   </summary>
   <div class="season-extras">
-    {% if state and state.mode == season_mode.PACK_NOT_FOUND %}
+    {% if is_admin and state and state.mode == season_mode.PACK_NOT_FOUND %}
     {%- set decision_path = watchlist_partial_path ~ "/" ~ show.tmdb_id ~ "/seasons/" ~ season.season ~ "/decision" -%}
     <div class="season-decision">
       <span class="notice-muted">{{ pack_not_found_text }}</span>
@@ -63,7 +63,7 @@
         {% if ep.overview %}<p class="overview clamp">{{ ep.overview }}</p>{% endif %}
       </div>
       <div class="episode-actions">
-        {% if following and ep.submitted %}
+        {% if following and ep.submitted and (actions is not defined or actions.may_change) %}
         <button class="retry" hx-delete="{{ episodes_path }}/{{ ep.season }}/{{ ep.episode }}/submission"
                 hx-target="closest .{{ episodes_slot_class }}" hx-swap="innerHTML" hx-indicator="#busy">{{ retry_label }}</button>
         {% endif %}

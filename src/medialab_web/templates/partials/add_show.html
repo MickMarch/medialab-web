@@ -26,13 +26,13 @@
   <label class="switch keep-adding"><input type="checkbox" role="switch" name="keep_adding" value="true"{% if (is_running if chosen.new_episodes is none else chosen.new_episodes) %} checked{% endif %}> {{ keep_adding_label }}</label>
   <details class="more-options">
     <summary>{{ more_options_label }}</summary>
-    <label>Resolution
+    {% if is_admin %}<label>Resolution
       <select name="resolution">
         <option value="">From the settings</option>
         {% for r in follow_resolutions %}<option value="{{ r }}"{% if r == chosen.resolution %} selected{% endif %}>{{ r }}</option>
         {% endfor %}
       </select>
-    </label>
+    </label>{% endif %}
     {%- set offered = episode_groups | map(attribute="id") | map("string") | list -%}
     {%- set is_offered = chosen.numbering in (numbering_auto, numbering_tmdb) or (chosen.numbering | replace(numbering_group_prefix, "", 1)) in offered %}
     {#- What cannot be shown here stays as it is. -#}

@@ -1,0 +1,7 @@
+{#- The switch of whoever is signed in. ``messages_on`` is none while it is not known. -#}
+{% if messages_on is none %}
+<p class="muted">medialab cannot tell right now whether messages are on.</p>
+{% else %}
+<button type="button" class="switch" role="switch" aria-checked="{{ "true" if messages_on else "false" }}"
+        hx-{{ "delete" if messages_on else "put" }}="{{ profile_messages_path }}" hx-target="closest .profile-messages" hx-swap="innerHTML" hx-disabled-elt="this">Messages {{ "on" if messages_on else "off" }}</button>
+{% endif %}

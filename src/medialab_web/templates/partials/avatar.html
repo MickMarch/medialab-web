@@ -1,0 +1,7 @@
+{#- avatar(person, size=""): the picture of somebody, or the first letter of the
+    name on a colour. ``person`` has ``id``, ``name`` and ``picture_tag``. -#}
+{% macro avatar(person, size="") -%}
+<span class="avatar {{ size }}{% if not person.picture_tag %} {{ person.id | avatar_class }}{% endif %}" aria-hidden="true">
+{%- if person.picture_tag %}<img src="{{ person | person_picture_url }}" alt="">{% else %}{{ person.name[:1] | upper }}{% endif -%}
+</span>
+{%- endmacro %}

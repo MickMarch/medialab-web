@@ -1,0 +1,94 @@
+{#- Everyone who may use medialab, with those who wait, and below them who is on
+    Discord only. Context: ``household`` (HouseholdResponse or None), ``bot``
+    (BotPeopleResponse or None), ``by_discord_id`` and ``discord_only``. -#}
+{% from "partials/avatar.html" import avatar %}
+{%- set target -%}
+hx-target="#{{ people_section_id }}-list" hx-swap="innerHTML"
+{%- endset -%}
+{% macro messages_switch(p, name) -%}
+{% if p.messages_on is not none %}
+<button type="button" id="messages-switch-{{ p.discord_user_id }}" class="switch" role="switch" aria-checked="{{ "true" if p.messages_on else "false" }}" aria-label="Messages for {{ name }}"
+        hx-{{ "delete" if p.messages_on else "put" }}="{{ bot_people_path }}/{{ p.discord_user_id }}/messages" {{ target }}>Messages {{ "on" if p.messages_on else "off" }}</button>
+{% endif %}
+{%- endmacro %}
+{% if household is none %}
+<p class="error">Could not load people from the gateway.</p>
+{% else %}
+<p>To let somebody in, have them sign in on this page with their Jellyfin name and password. Then approve them here. Best is a password they use nowhere else.</p>
+<ul class="plain people-list">
+  {% for person in household.people | sort(attribute="state", reverse=true) %}
+  {%- set is_waiting = person.state == person_state.WAITING -%}
+  {%- set path = household_path ~ "/" ~ person.id -%}
+  {%- set on_discord = by_discord_id.get(person.discord_user_id) %}
+  <li>
+    {{ avatar(person) }}
+    <div>
+      <p><strong><bdi>{{ person.name }}</bdi></strong> <span class="badge{% if not is_waiting %} ok{% endif %}">{{ "Waiting" if is_waiting else role_labels[person.role] }}</span></p>
+      <p class="muted">{% if person.account_name | lower != person.name | lower %}Signs in as <bdi>{{ person.account_name }}</bdi>. {% endif %}{% if person.last_seen_at %}Last here {{ person.last_seen_at | when }} UTC{% else %}Not here yet{% endif %}</p>
+      {% if not person.is_enabled %}<p class="error">Jellyfin no longer lets this account in, so medialab does not either.</p>{% endif %}
+      <div class="person-actions">
+      {% if is_waiting %}
+      <button type="button" class="primary" hx-post="{{ path }}/approve" hx-vals='{{ {"role": role.GENERAL.value} | tojson }}' {{ target }}>Approve</button>
+      <button type="button" hx-post="{{ path }}/approve" hx-vals='{{ {"role": role.ADMIN.value} | tojson }}' {{ target }}
+              hx-confirm="Approve {{ person.name }} as an admin? An admin can delete everything and let other people in.">Approve as admin</button>
+      <button type="button" class="link" hx-delete="{{ path }}" {{ target }}>Refuse</button>
+      {% else %}
+      {% if bot %}
+      <label>On Discord
+        <select name="discord" hx-put="{{ path }}" {{ target }} autocomplete="off">
+          <option value="0">Not connected</option>
+          {% if person.discord_user_id %}<option value="{{ person.discord_user_id }}" selected>{{ on_discord.display_name if on_discord else "Somebody unknown" }}</option>{% endif %}
+          {% for p in discord_only if p.state == bot_person_state.APPROVED %}<option value="{{ p.discord_user_id }}">{{ p.display_name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      {% if on_discord %}{{ messages_switch(on_discord, person.name) }}{% endif %}
+      {% endif %}
+      {% if person.role == role.ADMIN %}
+      <button type="button" class="link" hx-put="{{ path }}" hx-vals='{{ {"role": role.GENERAL.value} | tojson }}' {{ target }}
+              hx-confirm="Make {{ person.name }} a general user? They can then add titles, but not delete or change settings.">Make general</button>
+      {% else %}
+      <button type="button" class="link" hx-put="{{ path }}" hx-vals='{{ {"role": role.ADMIN.value} | tojson }}' {{ target }}
+              hx-confirm="Make {{ person.name }} an admin? An admin can delete everything and let other people in.">Make admin</button>
+      {% endif %}
+      <button type="button" class="link" hx-delete="{{ path }}" {{ target }}
+              hx-confirm="Remove {{ person.name }}? They are signed out everywhere, on Discord too. What they added stays.">Remove</button>
+      {% endif %}
+      </div>
+    </div>
+  </li>
+  {% else %}
+  <li><p>Nobody has signed in with a name yet.</p></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if bot is none %}
+<p class="error">Could not load the people on Discord from the gateway.</p>
+{% else %}
+<h3>On Discord only</h3>
+<p>The bot is rude to everyone except the people approved here. To let someone in, have them write anything to the bot in a private message, then press Look again and Approve. They can do what a general user can.</p>
+{% if discord_only %}
+<ul class="plain people-list">
+  {% for p in discord_only %}
+  {%- set is_approved = p.state == bot_person_state.APPROVED %}
+  <li>
+    <div>
+      <p><strong><bdi>{{ p.display_name }}</bdi></strong> <span class="muted">(<bdi>@{{ p.username }}</bdi>)</span> <span class="badge{% if is_approved %} ok{% endif %}">{{ "Approved" if is_approved else "Waiting" }}</span></p>
+      <p class="muted">{% if p.last_seen_at %}Last wrote to the bot {{ p.last_seen_at | when }} UTC{% else %}Has not written to the bot yet{% endif %}</p>
+      <div class="person-actions">
+      {% if is_approved %}
+      {{ messages_switch(p, p.display_name) }}
+      <button type="button" class="link" hx-delete="{{ bot_people_path }}/{{ p.discord_user_id }}" {{ target }}
+              hx-confirm="Remove @{{ p.username }}? The bot is rude to them from now on, and their messages stop.">Remove</button>
+      {% else %}
+      <button type="button" hx-post="{{ bot_people_path }}/{{ p.discord_user_id }}/approve" {{ target }}>Approve</button>
+      <button type="button" class="link" hx-delete="{{ bot_people_path }}/{{ p.discord_user_id }}" {{ target }}>Forget</button>
+      {% endif %}
+      </div>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endif %}
+<button type="button" hx-get="{{ household_path }}" {{ target }}>Look again</button>

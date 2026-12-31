@@ -12,7 +12,7 @@ from medialab_contracts import (
     TidyState,
 )
 
-from medialab_web.auth import require_session
+from medialab_web.auth import require_admin
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
     TIDY_CONTINUE_PATH,
@@ -26,7 +26,7 @@ from medialab_web.deps import get_client
 from medialab_web.rendering import failure_dialog, render
 from medialab_web.schemas.errors import GatewayError
 
-router = APIRouter(dependencies=[Depends(require_session)])
+router = APIRouter(dependencies=[Depends(require_admin)])
 
 _CLIENT = Depends(get_client)
 _UNREACHABLE = "Jellyfin, qBittorrent or the gateway is not reachable. Nothing was renamed."

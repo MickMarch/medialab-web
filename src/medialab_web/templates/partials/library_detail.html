@@ -3,7 +3,7 @@
 {%- if season is not none %}{% set scope = dict(scope, season=season) %}{% endif -%}
 {%- if episode is not none %}{% set scope = dict(scope, episode=episode) %}{% endif -%}
 {%- if path is not none %}{% set scope = dict(scope, path=path) %}{% endif -%}
-<button class="danger-outline" hx-post="{{ library_plan_path }}" hx-vals='{{ scope | tojson }}' hx-target="#{{ dialog_slot_id }}" aria-label="Delete {{ name }}">{{ label }}</button>
+{% if is_admin %}<button class="danger-outline" hx-post="{{ library_plan_path }}" hx-vals='{{ scope | tojson }}' hx-target="#{{ dialog_slot_id }}" aria-label="Delete {{ name }}">{{ label }}</button>{% endif %}
 {%- endmacro -%}
 {% if title is none %}
 <p class="error">Could not load this title. Jellyfin or the gateway is not reachable.</p>
@@ -35,7 +35,7 @@
     <span class="muted">{{ files | length }} file{{ "" if files | length == 1 else "s" }}, {{ files | sum(attribute="size_bytes") | format_size }}</span>
   </summary>
   <ul class="plain library-episodes">
-    <li>{{ delete_button("Delete " ~ season_name | lower, season_name) }}</li>
+    {% if is_admin %}<li>{{ delete_button("Delete " ~ season_name | lower, season_name) }}</li>{% endif %}
     {% for file in files %}
     <li>
       <span>{{ file | file_code }} <span class="muted">{{ [file.resolution, file.size_bytes | format_size] | select | join(" \u00b7 ") }}</span></span>

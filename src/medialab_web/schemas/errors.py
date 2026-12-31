@@ -2,7 +2,7 @@
 
 from medialab_contracts import ErrorResponse
 
-__all__ = ["ErrorResponse", "GatewayError"]
+__all__ = ["ErrorResponse", "GatewayError", "NotAllowedError"]
 
 
 class GatewayError(ErrorResponse):
@@ -14,3 +14,8 @@ class GatewayError(ErrorResponse):
 
     status: str = "error"
     status_code: int
+
+
+class NotAllowedError(Exception):
+    """The gateway says this person may not do it; ``str()`` of it says why. Raised
+    where a caller only learns whether it worked, and turned into a dialog by the app."""

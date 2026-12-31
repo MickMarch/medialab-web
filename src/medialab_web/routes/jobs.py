@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import HTMLResponse
 from medialab_contracts import MediaType
 
-from medialab_web.auth import require_session
+from medialab_web.auth import require_admin
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
     CREDENTIAL_FIX_COMMAND,
@@ -34,7 +34,7 @@ from medialab_web.schemas.downloads import DownloadResponse
 from medialab_web.schemas.jobs import JobView
 from medialab_web.schemas.system import HealthResponse
 
-router = APIRouter(dependencies=[Depends(require_session)])
+router = APIRouter(dependencies=[Depends(require_admin)])
 
 _CLIENT = Depends(get_client)
 

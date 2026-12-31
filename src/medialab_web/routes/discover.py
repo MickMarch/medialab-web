@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse
 from medialab_contracts import DiscoverList, DiscoverResponse, Genre, MediaType
 from pydantic import BeforeValidator
 
-from medialab_web.auth import require_session
+from medialab_web.auth import require_session, visitor_of
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import DISCOVER_PATH, FIRST_PAGE, KIDS_SHOWS_GENRE
 from medialab_web.deps import get_client
@@ -123,7 +123,7 @@ async def detail(
 ) -> HTMLResponse:
     item = detail.card()
     actions, search_timeout = await gather(
-        actions_for(client, item), search_timeout_seconds(client)
+        actions_for(client, item, visitor_of(request)), search_timeout_seconds(client)
     )
     return render(
         request,

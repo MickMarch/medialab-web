@@ -9,6 +9,7 @@ from medialab_contracts import (
     CREDENTIAL_TMDB_API_KEY,
     DEFAULT_FOLLOW_RESOLUTION,
     PICK_RESOLUTIONS,
+    AccessCode,
     DiscoverList,
     FollowLevel,
     FollowStartMode,
@@ -20,13 +21,21 @@ from medialab_contracts import (
     NoticeState,
     NoticeWarning,
     ReleaseKind,
+    Role,
     TidyState,
     TitleEnding,
 )
 
 SESSION_COOKIE_NAME = "medialab_session"
-SESSION_VALUE = "ok"
+PERSON_SESSION_PREFIX = "person:"
+EMERGENCY_SESSION_PREFIX = "emergency:"
+CALLER_FRESH_SECONDS = 10.0
+"""How long a role is believed before the gateway is asked again."""
+CALLERS_MAX = 200
 LOGIN_PATH = "/login"
+EMERGENCY_LOGIN_PATH = LOGIN_PATH + "/emergency"
+LOGOUT_PATH = "/logout"
+SIGN_OUT_EVERYWHERE_PATH = LOGOUT_PATH + "/everywhere"
 HOME_PATH = "/"
 """Opens the chosen start page."""
 JOBS_PATH = "/jobs"
@@ -56,6 +65,13 @@ COMING_ON_TEXT = "Coming {day}"
 COMING_UNDATED_LABEL = "Coming, no date yet"
 LOOKING_LABEL = "Looking for a good copy"
 DELAYED_LABEL = "Delayed"
+WAITS_FOR_ADMIN_LABEL = "Waits for an admin"
+WAITS_FOR_ADMIN_TITLE = "An admin has to agree first"
+WAITS_FOR_ADMIN_MESSAGE = (
+    "This is more than can be added without asking. It is on the list of an admin now, "
+    "and comes by itself once they agree."
+)
+CALL_OFF_LABEL = "Don't add it"
 NEXT_EPISODE_TEXT = "Next episode {day}."
 KEEP_ADDING_LABEL = "Keep adding new episodes"
 STOP_REST_LABEL = "Stop adding the rest"
@@ -200,6 +216,8 @@ SHOWN_ERROR_CODES = frozenset(
         TMDB_UNAVAILABLE_CODE,
         ALREADY_DOWNLOADED_CODE,
         COPY_NOT_REPLACEABLE_CODE,
+        AccessCode.ADMIN_ONLY.value,
+        AccessCode.NOT_YOURS.value,
     }
 )
 DOWNLOAD_FAILED_MESSAGE = "It could not be added; nothing was started."
@@ -224,6 +242,8 @@ DISCOVER_LIST_LABELS = {
 }
 COMING_UP_PATH = "/coming-up"
 COMING_UP_PARTIAL_PATH = "/partials/coming-up"
+COMING_UP_TITLE_PATH = COMING_UP_PARTIAL_PATH + "/{media_type}/{tmdb_id}"
+OVER_LIMIT_PATH = COMING_UP_TITLE_PATH + "/over-limit"
 COMING_UP_ID_PREFIX = "coming-"
 OLD_COMING_UP_PATHS = (JOBS_PATH, "/following", "/watchlist", "/wishlist")
 """Its earlier addresses, which lead there."""
@@ -390,7 +410,15 @@ SEARCH_MODE_MEDIA_TYPES = {
 }
 """The one kind of title a mode keeps; ``TITLES`` keeps both."""
 
-APPEARANCE_PATH = "/settings/appearance"
+PROFILE_PATH = "/profile"
+PROFILE_LABEL = "Profile"
+PROFILE_NAME_PATH = PROFILE_PATH + "/name"
+PROFILE_PICTURE_PATH = PROFILE_PATH + "/picture"
+PROFILE_MESSAGES_PATH = "/partials/profile/messages"
+APPEARANCE_PATH = PROFILE_PATH + "/look"
+PERSON_PICTURE_PATH = "/household/{person_id}/picture"
+AVATAR_COLOURS = 6
+"""How many ``.avatar-N`` classes app.css has."""
 THEME_COOKIE = "theme"
 THEME_MODE_COOKIE = "theme_mode"
 APPEARANCE_COOKIE_SECONDS = 365 * 24 * 60 * 60
@@ -429,21 +457,23 @@ THEME_MODE_LABELS = {
     ThemeMode.DARK: "Dark",
 }
 
+HOUSEHOLD_PARTIAL_PATH = "/partials/people"
+HOUSEHOLD_PERSON_PATH = HOUSEHOLD_PARTIAL_PATH + "/{person_id}"
+HOUSEHOLD_APPROVE_PATH = HOUSEHOLD_PERSON_PATH + "/approve"
+PEOPLE_SECTION_ID = "bot-people"
+"""Kept from when it listed Discord people only: old links name it."""
+ROLE_LABELS = {Role.ADMIN: "Admin", Role.GENERAL: "General"}
+
 BOT_PEOPLE_PARTIAL_PATH = "/partials/bot-people"
 BOT_PERSON_PATH = BOT_PEOPLE_PARTIAL_PATH + "/{discord_user_id}"
 BOT_PERSON_APPROVE_PATH = BOT_PERSON_PATH + "/approve"
 BOT_PERSON_MESSAGES_PATH = BOT_PERSON_PATH + "/messages"
-BOT_PEOPLE_SECTION_ID = "bot-people"
 
 MESSAGES_PARTIAL_PATH = "/partials/messages"
 MESSAGES_TEST_PATH = MESSAGES_PARTIAL_PATH + "/test"
 MESSAGE_RETRY_PATH = MESSAGES_PARTIAL_PATH + "/{notice_id}/retry"
 MESSAGE_RECIPIENT_PATH = MESSAGES_PARTIAL_PATH + "/recipients/{recipient_id}"
 MESSAGES_SECTION_ID = "messages"
-# Who gets messages shows in both Discord sections; each tells the other.
-PEOPLE_CHANGED_EVENT = "people-changed"
-RECIPIENTS_CHANGED_EVENT = "recipients-changed"
-HX_TRIGGER_HEADER = "HX-Trigger"
 MESSAGES_REFRESH_SECONDS = 5
 """How often the list reloads while a message is still waiting."""
 RECIPIENT_TAIL_LENGTH = 4
@@ -467,6 +497,12 @@ NOTICE_WARNING_TEXT = {
     NoticeWarning.OVERDUE: "A Discord message has not arrived for a long time.",
     NoticeWarning.BOT_SILENT: "The Discord bot is not collecting messages; it may be stopped.",
 }
+ADMIN_ONLY_TITLE = "Only for an admin"
+ADMIN_ONLY_MESSAGE = "Only an admin of medialab can open or change this."
+NOT_ALLOWED_TITLE = "Not changed"
+GATEWAY_AWAY_TITLE = "medialab is not answering"
+GATEWAY_AWAY_MESSAGE = "It may be starting. Try again in a moment."
+FOREIGN_FORM_MESSAGE = "This was sent from another website, so nothing was done."
 GATEWAY_DOWN_TEXT = "The gateway is not answering, so problems cannot be checked right now."
 HX_REQUEST_HEADER = "HX-Request"
 HX_REDIRECT_HEADER = "HX-Redirect"

@@ -10,6 +10,8 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from medialab_contracts import (
     LIBRARY_PLANS_MAX,
+    PERSON_NAME_MAX_LENGTH,
+    AttentionKind,
     BotPersonState,
     ExistingCopy,
     FollowLevel,
@@ -19,6 +21,8 @@ from medialab_contracts import (
     MovieStage,
     NoticeState,
     PartState,
+    PersonState,
+    Role,
     SeasonFollowMode,
     SubmissionState,
     image_url,
@@ -28,6 +32,7 @@ from medialab_contracts import (
 
 from medialab_web import coming_up, releases
 from medialab_web import format as fmt
+from medialab_web.auth import Visitor
 from medialab_web.constants import (
     ACTION_FAILED_TITLE,
     ADD_LABEL,
@@ -42,10 +47,10 @@ from medialab_web.constants import (
     BEST_DOWNLOAD_PATH,
     BIOGRAPHY_PREVIEW_CHARS,
     BOT_PEOPLE_PARTIAL_PATH,
-    BOT_PEOPLE_SECTION_ID,
     BROWSE_LABEL,
     BULK_BAR_ID,
     BULK_PLAN_ID,
+    CALL_OFF_LABEL,
     CANCEL_LABEL,
     CAST_PARTIAL_PATH,
     CAUSE_TORRENT_GONE,
@@ -73,6 +78,7 @@ from medialab_web.constants import (
     DISMISS_SELECTED_LABEL,
     DOWNLOAD_SLOT_CLASS,
     DOWNLOADS_PATH,
+    EMERGENCY_LOGIN_PATH,
     EPISODE_BY_EPISODE_LABEL,
     EPISODES_SLOT_CLASS,
     FOLLOW_BADGE_LABELS,
@@ -84,6 +90,7 @@ from medialab_web.constants import (
     FOLLOW_RESOLUTIONS,
     GATEWAY_DOWN_TEXT,
     GO_TO_JOBS_LABEL,
+    HOUSEHOLD_PARTIAL_PATH,
     IGNORED_LABEL,
     IN_LIBRARY_LABEL,
     JOB_ROW_ID_PREFIX,
@@ -102,6 +109,8 @@ from medialab_web.constants import (
     LIBRARY_PATH,
     LIBRARY_PLAN_PATH,
     LIBRARY_PLANS_PATH,
+    LOGIN_PATH,
+    LOGOUT_PATH,
     MANIFEST_PATH,
     MEDIA_KIND_LABELS,
     MEDIA_TYPE_LABELS,
@@ -131,13 +140,17 @@ from medialab_web.constants import (
     OPTIONS_LABEL,
     OTHER_RESULTS_LABEL,
     PACK_NOT_FOUND_TEXT,
-    PEOPLE_CHANGED_EVENT,
     PEOPLE_PATH,
+    PEOPLE_SECTION_ID,
+    PROFILE_LABEL,
+    PROFILE_MESSAGES_PATH,
+    PROFILE_NAME_PATH,
+    PROFILE_PATH,
+    PROFILE_PICTURE_PATH,
     QUEUED_LABEL,
     READ_LESS_LABEL,
     READ_MORE_LABEL,
     RECIPIENT_TAIL_LENGTH,
-    RECIPIENTS_CHANGED_EVENT,
     REDO_LABEL,
     REDO_NOTICE,
     REMOVE_LABEL,
@@ -146,6 +159,7 @@ from medialab_web.constants import (
     RETRY_LONGER_LABEL,
     RETRY_SEEDERS_LABEL,
     RETRYING_PACK_LABEL,
+    ROLE_LABELS,
     SAVE_OPTIONS_LABEL,
     SEARCH_LABEL,
     SEARCH_PATH,
@@ -163,6 +177,7 @@ from medialab_web.constants import (
     SETTINGS_PATH,
     SHOW_PART_LABELS,
     SHOWTIMES_LABEL,
+    SIGN_OUT_EVERYWHERE_PATH,
     START_ALL_LABEL,
     START_ALL_PARTIAL_PATH,
     START_PAGE_COOKIE,
@@ -325,6 +340,7 @@ templates.env.filters["movie_part"] = coming_up.movie_part
 templates.env.filters["next_text"] = coming_up.next_text
 templates.env.filters["part_text"] = coming_up.part_text
 templates.env.filters["scope_text"] = coming_up.scope_text
+templates.env.filters["hold_text"] = coming_up.hold_text
 templates.env.filters["problem_text"] = coming_up.problem_text
 templates.env.filters["problem_url"] = coming_up.problem_url
 templates.env.globals["watchlist_partial_path"] = WATCHLIST_PARTIAL_PATH
@@ -448,10 +464,26 @@ templates.env.globals["settings_group"] = SettingsGroup
 templates.env.globals["settings_group_labels"] = SETTINGS_GROUP_LABELS
 templates.env.globals["setting_source_labels"] = SETTING_SOURCE_LABELS
 templates.env.filters["setting_name"] = setting_name
-templates.env.globals["people_changed_event"] = PEOPLE_CHANGED_EVENT
-templates.env.globals["recipients_changed_event"] = RECIPIENTS_CHANGED_EVENT
+templates.env.globals["household_path"] = HOUSEHOLD_PARTIAL_PATH
+templates.env.globals["role_labels"] = ROLE_LABELS
+templates.env.globals["role"] = Role
+templates.env.globals["person_state"] = PersonState
+templates.env.globals["person_name_max"] = PERSON_NAME_MAX_LENGTH
+templates.env.globals["attention_kind"] = AttentionKind
+templates.env.globals["login_path"] = LOGIN_PATH
+templates.env.globals["emergency_login_path"] = EMERGENCY_LOGIN_PATH
+templates.env.globals["logout_path"] = LOGOUT_PATH
+templates.env.globals["sign_out_everywhere_path"] = SIGN_OUT_EVERYWHERE_PATH
+templates.env.globals["profile_path"] = PROFILE_PATH
+templates.env.globals["profile_label"] = PROFILE_LABEL
+templates.env.globals["profile_name_path"] = PROFILE_NAME_PATH
+templates.env.globals["profile_picture_path"] = PROFILE_PICTURE_PATH
+templates.env.globals["profile_messages_path"] = PROFILE_MESSAGES_PATH
+templates.env.globals["call_off_label"] = CALL_OFF_LABEL
+templates.env.filters["avatar_class"] = fmt.avatar_class
+templates.env.filters["person_picture_url"] = fmt.person_picture_url
 templates.env.globals["bot_people_path"] = BOT_PEOPLE_PARTIAL_PATH
-templates.env.globals["bot_people_section_id"] = BOT_PEOPLE_SECTION_ID
+templates.env.globals["people_section_id"] = PEOPLE_SECTION_ID
 templates.env.globals["bot_person_state"] = BotPersonState
 templates.env.globals["messages_path"] = MESSAGES_PARTIAL_PATH
 templates.env.globals["messages_section_id"] = MESSAGES_SECTION_ID
@@ -487,8 +519,14 @@ def render(
         "theme_mode": remembered(request, THEME_MODE_COOKIE, DEFAULT_THEME_MODE),
         "start_page": remembered(request, START_PAGE_COOKIE, DEFAULT_START_PAGE),
     }
+    visitor: Visitor | None = getattr(request.state, "visitor", None)
+    seen_by = {"visitor": visitor, "is_admin": visitor is not None and visitor.is_admin}
     return templates.TemplateResponse(
-        request, name, {**appearance, **context}, status_code=status_code, headers=headers
+        request,
+        name,
+        {**appearance, **seen_by, **context},
+        status_code=status_code,
+        headers=headers,
     )
 
 

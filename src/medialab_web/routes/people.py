@@ -18,7 +18,7 @@ from medialab_contracts import (
     PersonCredit,
 )
 
-from medialab_web.auth import require_session
+from medialab_web.auth import require_session, visitor_of
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
     ALL_KIND_LABEL,
@@ -84,7 +84,7 @@ async def title_page(
     if title is not None:
         item = CardItem.from_title(title)
         actions, search_timeout = await gather(
-            actions_for(client, item), search_timeout_seconds(client)
+            actions_for(client, item, visitor_of(request)), search_timeout_seconds(client)
         )
         context |= {
             "item": item,
