@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta
 from urllib.parse import quote_plus
 
 from medialab_contracts import (
+    AttentionItem,
     FollowedTitle,
     MediaType,
     MovieInCinemas,
@@ -83,7 +84,7 @@ def showtimes_url(title: str) -> str:
     return SHOWTIMES_URL.format(query=quote_plus(SHOWTIMES_QUERY.format(title=title)))
 
 
-def listed_name(title: FollowedTitle) -> str:
+def listed_name(title: FollowedTitle | AttentionItem) -> str:
     """``The Office (UK, 2001)`` when another show has the name, else the title."""
     origin = origin_text(title)
     return f"{title.title} ({origin})" if origin else title.title

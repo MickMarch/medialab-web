@@ -416,3 +416,12 @@ def test_the_country_stands_before_the_episode(country, name):
         episode=3,
     )
     assert release_name(release) == name
+
+
+def test_problems_with_two_shows_of_one_name_are_told_apart():
+    items = [
+        AttentionItem(id=f"job-{n}", kind=AttentionKind.STUCK_DOWNLOAD, **OFFICE, country=country)
+        for n, country in enumerate(("UK", "USA", "USA"))
+    ]
+    titles = page_context(_page(attention=items))["problem_titles"]
+    assert titles == ["The Office (UK, 2001)", "The Office (USA, 2001)"]

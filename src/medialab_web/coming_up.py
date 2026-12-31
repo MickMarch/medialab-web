@@ -35,7 +35,7 @@ from medialab_web.format import (
     job_url,
     title_url,
 )
-from medialab_web.releases import by_nearness, day_text
+from medialab_web.releases import by_nearness, day_text, listed_name
 
 TitleKey = tuple[MediaType, int]
 
@@ -194,7 +194,7 @@ def page_context(page: ComingUpResponse) -> dict[str, object]:
             if item.tmdb_id and item.kind in _PROBLEM_KINDS
         ),
         "attention_count": len(page.attention),
-        "problem_titles": list(dict.fromkeys(item.title for item in page.attention)),
+        "problem_titles": list(dict.fromkeys(listed_name(item) for item in page.attention)),
         "dated": by_nearness(not_out.releases),
         "has_not_out": bool(
             not_out.releases or not_out.in_cinemas or not_out.undated or not_out.ended
