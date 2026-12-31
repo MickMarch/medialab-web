@@ -11,6 +11,7 @@ from fastapi.templating import Jinja2Templates
 from medialab_contracts import (
     LIBRARY_PLANS_MAX,
     PERSON_NAME_MAX_LENGTH,
+    AttentionAction,
     AttentionKind,
     BotPersonState,
     ExistingCopy,
@@ -25,6 +26,7 @@ from medialab_contracts import (
     Role,
     SeasonFollowMode,
     SubmissionState,
+    attention_label,
     image_url,
     still_url,
     youtube_embed_url,
@@ -42,6 +44,7 @@ from medialab_web.constants import (
     ALL_DOWNLOADS_PATH,
     APP_ICON,
     APPEARANCE_PATH,
+    ATTENTION_COUNT_PATH,
     BELL_MOST,
     BELL_PARTIAL_PATH,
     BEST_DOWNLOAD_PATH,
@@ -60,6 +63,7 @@ from medialab_web.constants import (
     CHOOSE_LABEL,
     COMING_UP_LABEL,
     COMING_UP_PARTIAL_PATH,
+    COMING_UP_PATH,
     CONFIRM_DIALOG_ID,
     CONFIRM_VALUE,
     CREDENTIAL_BANNER_REFRESH_SECONDS,
@@ -76,6 +80,7 @@ from medialab_web.constants import (
     DISMISS_LABEL,
     DISMISS_SELECTED_ID,
     DISMISS_SELECTED_LABEL,
+    DONE_WITH_LABEL,
     DOWNLOAD_SLOT_CLASS,
     DOWNLOADS_PATH,
     EMERGENCY_LOGIN_PATH,
@@ -284,6 +289,7 @@ templates.env.globals["start_mode_new"] = FollowStartMode.NEW_ONLY
 templates.env.globals["level_updates"] = FollowLevel.UPDATES
 templates.env.globals["add_label"] = ADD_LABEL
 templates.env.globals["coming_up_label"] = COMING_UP_LABEL
+templates.env.globals["coming_up_path"] = COMING_UP_PATH
 templates.env.globals["keep_adding_label"] = KEEP_ADDING_LABEL
 templates.env.globals["stop_rest_label"] = STOP_REST_LABEL
 templates.env.globals["remove_label"] = REMOVE_LABEL
@@ -341,8 +347,8 @@ templates.env.filters["next_text"] = coming_up.next_text
 templates.env.filters["part_text"] = coming_up.part_text
 templates.env.filters["scope_text"] = coming_up.scope_text
 templates.env.filters["hold_text"] = coming_up.hold_text
-templates.env.filters["problem_text"] = coming_up.problem_text
-templates.env.filters["problem_url"] = coming_up.problem_url
+templates.env.filters["attention_question"] = coming_up.question
+templates.env.filters["choice_url"] = coming_up.choice_url
 templates.env.globals["watchlist_partial_path"] = WATCHLIST_PARTIAL_PATH
 templates.env.globals["follow_partial_path"] = FOLLOW_PARTIAL_PATH
 templates.env.globals["follow_button_partial_path"] = FOLLOW_BUTTON_PARTIAL_PATH
@@ -470,6 +476,10 @@ templates.env.globals["role"] = Role
 templates.env.globals["person_state"] = PersonState
 templates.env.globals["person_name_max"] = PERSON_NAME_MAX_LENGTH
 templates.env.globals["attention_kind"] = AttentionKind
+templates.env.globals["attention_action"] = AttentionAction
+templates.env.globals["attention_label"] = attention_label
+templates.env.globals["attention_count_path"] = ATTENTION_COUNT_PATH
+templates.env.globals["done_with_label"] = DONE_WITH_LABEL
 templates.env.globals["login_path"] = LOGIN_PATH
 templates.env.globals["emergency_login_path"] = EMERGENCY_LOGIN_PATH
 templates.env.globals["logout_path"] = LOGOUT_PATH

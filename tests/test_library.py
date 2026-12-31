@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock
 import pytest
 from medialab_contracts import (
     LIBRARY_PLANS_MAX,
+    AttentionResult,
     LibraryDeleteResult,
     LibraryDeletionPlan,
     LibraryFile,
@@ -291,3 +292,17 @@ async def test_signed_out_sees_nothing(client):
     assert (await client.post("/library/plans", data={})).status_code == 303
     assert (await client.get("/library")).status_code == 303
     assert (await client.post("/library/delete", data={})).status_code == 303
+
+
+async def test_whoever_may_not_delete_tells_the_admins(general, gateway):
+    text = (await general.get(f"/partials/library/{SHOW_ID}")).text
+    path = f"/partials/library/{SHOW_ID}/done-with"
+    assert f'hx-post="{path}"' in text and "danger-outline" not in text
+    gateway.done_with = AsyncMock(return_value=AttentionResult(text="Sam decides."))
+    assert "Sam decides." in (await general.post(path)).text
+    gateway.done_with = AsyncMock(return_value=None)
+    assert "Please try again." in (await general.post(path)).text
+
+
+async def test_an_admin_deletes_instead(logged_in, gateway):
+    assert "done-with" not in (await logged_in.get(f"/partials/library/{SHOW_ID}")).text

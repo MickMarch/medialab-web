@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from medialab_contracts import (
     LIBRARY_ITEM_ID_PATTERN,
     LIBRARY_PLANS_MAX,
+    AttentionResult,
     LibraryDeleteRequest,
     LibraryFile,
     LibraryFilesResponse,
@@ -22,6 +23,8 @@ from medialab_web import format as fmt
 from medialab_web.auth import require_admin, require_session
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
+    DONE_WITH_LABEL,
+    DONE_WITH_PATH,
     LIBRARY_DELETE_PATH,
     LIBRARY_DETAIL_PATH,
     LIBRARY_PATH,
@@ -47,6 +50,7 @@ router = APIRouter(dependencies=[Depends(require_session)])
 
 _CLIENT = Depends(get_client)
 _ADMIN = [Depends(require_admin)]
+_NO_ANSWER = "Jellyfin or the gateway is not reachable. Please try again."
 _UNREACHABLE = "Jellyfin or the gateway is not reachable. Nothing was deleted."
 
 ItemId = Annotated[str, Path(pattern=LIBRARY_ITEM_ID_PATTERN)]
@@ -110,6 +114,18 @@ async def detail(
         "partials/library_detail.html",
         {"item_id": item_id, **_detail_context(await client.library_files(item_id))},
     )
+
+
+@router.post(DONE_WITH_PATH, response_class=HTMLResponse)
+async def done_with(
+    request: Request, item_id: ItemId, client: OrchestratorClient = _CLIENT
+) -> HTMLResponse:
+    """Whoever may not delete tells the admins instead."""
+    result = await client.done_with(item_id)
+    if not isinstance(result, AttentionResult):
+        detail = result.detail if isinstance(result, GatewayError) else _NO_ANSWER
+        return failure_dialog(request, detail)
+    return outcome_dialog(request, DONE_WITH_LABEL, message=result.text)
 
 
 @router.post(LIBRARY_PLAN_PATH, response_class=HTMLResponse, dependencies=_ADMIN)

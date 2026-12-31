@@ -3,7 +3,7 @@
 from collections import Counter
 
 from medialab_contracts import (
-    AttentionCause,
+    AttentionAction,
     AttentionItem,
     AttentionKind,
     ComingUpCard,
@@ -11,7 +11,6 @@ from medialab_contracts import (
     ComingUpResponse,
     FollowedTitle,
     FollowLevel,
-    LimitReason,
     MediaType,
     PartState,
     ReleaseKind,
@@ -32,9 +31,7 @@ from medialab_web.format import (
     coming_up_id,
     format_eta,
     format_percent,
-    format_size,
     job_url,
-    show_url,
     title_url,
 )
 from medialab_web.releases import by_nearness, day_text
@@ -43,21 +40,16 @@ TitleKey = tuple[MediaType, int]
 
 _WAITING_TURN_TEXT = "Waiting for its turn"
 _NO_PROGRESS_TEXT = "Downloading"
-_ATTENTION_TEXT = {
-    AttentionKind.SEASON_NOT_FOUND: "It was not found as one download.",
-    AttentionKind.MOVIE_STOPPED: "Its copy failed or was deleted.",
+_PROBLEM_KINDS = frozenset(
+    {AttentionKind.STUCK_DOWNLOAD, AttentionKind.SEASON_NOT_FOUND, AttentionKind.MOVIE_STOPPED}
+)
+_ASKED_FIRST = {
+    AttentionAction.GIVE_UP: "Give up on {title}? It is not looked for anymore.",
+    AttentionAction.DECLINE: "Do not add {title}?",
+    AttentionAction.APPROVE_ADMIN: "Let {title} in as an admin? An admin can change and delete"
+    " everything.",
+    AttentionAction.REFUSE: "Do not let {title} in?",
 }
-_CAUSE_TEXT = {
-    AttentionCause.TORRENT_GONE: "The download disappeared.",
-    AttentionCause.DOWNLOAD_ERROR: "The download stopped with an error.",
-    AttentionCause.RENAME: "It could not be put into the library.",
-    AttentionCause.SCAN: "Jellyfin could not be told about it.",
-}
-_LIMIT_TEXT = {
-    LimitReason.SIZE: "more than one request may take",
-    LimitReason.DISK: "more than the disk has room for",
-}
-_STOPPED_TEXT = "The download stopped."
 _STATE_COUNT_TEXT = {
     PartState.DOWNLOADING: "{count} downloading",
     PartState.FINISHING: "{count} almost ready",
@@ -75,7 +67,7 @@ def card_id(card: ComingUpCard) -> str:
     return f"{COMING_UP_ID_PREFIX}{card.parts[0].job_id}"
 
 
-def scope_text(scope: ComingUpPart | AttentionItem) -> str:
+def scope_text(scope: ComingUpPart) -> str:
     """``Season 2, episode 6``, ``Season 2`` or ``The whole show``."""
     if scope.season is None:
         return WHOLE_SHOW_TEXT
@@ -150,20 +142,14 @@ def hold_text(card: ComingUpCard) -> str:
     return DELAYED_LABEL if card.is_delayed else ""
 
 
-def problem_text(problem: AttentionItem) -> str:
-    if problem.limit is not None:
-        size = format_size(problem.size_bytes) if problem.size_bytes else "This"
-        return f"{size} is {_LIMIT_TEXT[problem.limit]}."
-    if problem.cause is not None:
-        return _CAUSE_TEXT.get(problem.cause, _STOPPED_TEXT)
-    return _ATTENTION_TEXT.get(problem.kind, _STOPPED_TEXT)
+def choice_url(item: AttentionItem) -> str:
+    """Where another version of it is chosen."""
+    return title_url(item) if item.job_id is None else job_url(item.job_id)
 
 
-def problem_url(problem: AttentionItem) -> str:
-    """Where it can be solved."""
-    if problem.job_id is not None:
-        return job_url(problem.job_id)
-    return show_url(problem.tmdb_id) if problem.season is not None else title_url(problem)
+def question(item: AttentionItem, action: AttentionAction) -> str:
+    """What is asked before the action; empty when it can be made up for."""
+    return _ASKED_FIRST.get(action, "").format(title=item.title)
 
 
 def _posted_movies(page: ComingUpResponse) -> int:
@@ -195,17 +181,10 @@ def page_context(page: ComingUpResponse) -> dict[str, object]:
         "problems": Counter(
             (item.media_type, item.tmdb_id)
             for item in page.attention
-            if item.tmdb_id and item.kind is not AttentionKind.OVER_LIMIT
+            if item.tmdb_id and item.kind in _PROBLEM_KINDS
         ),
-        "attention_count": len(page.attention) + len(page.people_waiting),
-        "problem_titles": list(
-            dict.fromkeys(
-                [
-                    *(person.name for person in page.people_waiting),
-                    *(item.title for item in page.attention),
-                ]
-            )
-        ),
+        "attention_count": len(page.attention),
+        "problem_titles": list(dict.fromkeys(item.title for item in page.attention)),
         "dated": by_nearness(not_out.releases),
         "has_not_out": bool(
             not_out.releases or not_out.in_cinemas or not_out.undated or not_out.ended

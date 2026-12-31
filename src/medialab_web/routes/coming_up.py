@@ -2,21 +2,22 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Request, status
+from fastapi import APIRouter, Depends, Path, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
-from medialab_contracts import CancelResult, MediaType, OverLimitDecision
+from medialab_contracts import AttentionAction, AttentionResult, CancelResult, MediaType
 
-from medialab_web.auth import require_admin, require_session
+from medialab_web.auth import require_session
 from medialab_web.client import OrchestratorClient
 from medialab_web.coming_up import has_progress, page_context
 from medialab_web.constants import (
+    ATTENTION_COUNT_PATH,
+    ATTENTION_PATH,
     COMING_UP_PARTIAL_PATH,
     COMING_UP_PATH,
     COMING_UP_TITLE_PATH,
     JOBS_ACTIVE_REFRESH_SECONDS,
     JOBS_REFRESH_SECONDS,
     OLD_COMING_UP_PATHS,
-    OVER_LIMIT_PATH,
 )
 from medialab_web.deps import get_client
 from medialab_web.rendering import failure_dialog, render
@@ -25,6 +26,8 @@ from medialab_web.schemas.errors import GatewayError
 router = APIRouter(dependencies=[Depends(require_session)])
 
 _CLIENT = Depends(get_client)
+# It becomes part of the address at the gateway.
+_ITEM_ID_PATTERN = r"^[A-Za-z0-9-]{1,100}$"
 _NO_ANSWER = "The gateway did not answer. Reload the page to see what is left."
 
 
@@ -67,17 +70,25 @@ async def call_off(
     return await coming_up(request, client)
 
 
-@router.post(OVER_LIMIT_PATH, response_class=HTMLResponse, dependencies=[Depends(require_admin)])
-async def decide_over_limit(
+@router.post(ATTENTION_PATH, response_class=HTMLResponse)
+async def deal_with(
     request: Request,
-    media_type: MediaType,
-    tmdb_id: int,
-    decision: Annotated[OverLimitDecision, Form()],
+    item_id: Annotated[str, Path(pattern=_ITEM_ID_PATTERN)],
+    action: AttentionAction,
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
-    done = await client.decide_over_limit(media_type, tmdb_id, decision)
-    if isinstance(done, GatewayError):
-        return failure_dialog(request, done.detail)
-    if not done:
-        return failure_dialog(request, _NO_ANSWER)
-    return await coming_up(request, client)
+    """The gateway knows who may do what about which item."""
+    result = await client.deal_with(item_id, action)
+    if not isinstance(result, AttentionResult):
+        detail = result.detail if isinstance(result, GatewayError) else _NO_ANSWER
+        return failure_dialog(request, detail)
+    context = await _context(client)
+    return render(request, "partials/coming_up.html", {**context, "outcome": result.text})
+
+
+@router.get(ATTENTION_COUNT_PATH, response_class=HTMLResponse)
+async def attention_count(request: Request, client: OrchestratorClient = _CLIENT) -> HTMLResponse:
+    """How much the visitor can do something about, for the menu."""
+    items = await client.attention()
+    count = sum(1 for item in items if item.actions) if items else 0
+    return render(request, "partials/attention_count.html", {"count": count})

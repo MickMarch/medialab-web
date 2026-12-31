@@ -260,10 +260,10 @@ ul.coming-parts { padding: 0 .75rem .5rem; }
 .attention { border-color: var(--warn); margin-bottom: 1rem; }
 .attention > summary { cursor: pointer; overflow-wrap: anywhere; }
 .attention > summary h2 { display: inline; text-transform: none; letter-spacing: normal; margin-right: .5rem; color: var(--fg); }
-.attention li { display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem 0; border-top: 1px solid var(--line); }
+.attention li { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; padding: .6rem 0; border-top: 1px solid var(--line); }
 .attention li:first-child { margin-top: .75rem; }
 .attention li > div { min-width: 0; overflow-wrap: anywhere; }
-.attention li p { margin: .15rem 0 0; }
+.attention li p { margin: 0; overflow-wrap: anywhere; }
 .attention .button { flex: none; }
 tr[id^="job-"]:target { outline: 2px solid var(--accent); }
 .upcoming h3 { margin: 0 0 .25rem; font-size: 1rem; color: var(--muted); }
@@ -431,6 +431,7 @@ header.top nav a[aria-current="page"] { font-weight: 600; }
 .library-filter { flex: 1 1 8rem; min-width: 0; }
 .nav-icons { display: flex; align-items: center; }
 .nav-search { position: relative; }
+.nav-count { display: inline-block; min-width: 1.1rem; margin-left: .3rem; padding: 0 .25rem; border-radius: 999px; background: var(--bad); color: var(--on-bad); font-size: .7rem; font-weight: 400; line-height: 1.1rem; text-align: center; }
 .bell-count { position: absolute; top: .1rem; right: 0; min-width: 1.1rem; padding: 0 .25rem; border-radius: 999px; background: var(--bad); color: var(--on-bad); font-size: .7rem; line-height: 1.1rem; text-align: center; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .library-sort { display: flex; gap: .5rem; flex: 0 1 auto; min-width: 0; }
@@ -527,7 +528,7 @@ ul.tidy-moves { padding: 0 1rem .75rem; font-size: .8rem; overflow-wrap: anywher
 .watchlist-actions > .added-by { flex: 1 0 100%; color: var(--muted); }
 .with-avatar { display: flex; gap: .75rem; align-items: center; }
 .with-avatar > div { min-width: 0; }
-.over-limit { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; flex: none; }
+.attention-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 div.coming-card { flex-wrap: wrap; }
 div.coming-card .coming-body { flex: 1 1 13rem; }
 .call-off { margin-left: auto; }
