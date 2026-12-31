@@ -69,11 +69,10 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
   <span class="upcoming-name"><a id="listed-{{ title.media_type.value }}-{{ title.tmdb_id }}" href="{{ title | title_url }}">{{ name }}</a> <span class="badge">{{ media_kind_labels[title.media_type] }}</span>{{ problem_mark(title) }}</span>
   <span class="upcoming-day">{{ detail }}</span></div>{% if caller is defined %}{{ caller() }}{% endif %}</li>
 {%- endmacro %}
-<div hx-get="{{ coming_up_partial_path }}" hx-trigger="every {{ refresh_seconds }}s [!document.querySelector('dialog[open]')]" hx-swap="outerHTML">
+<div hx-get="{{ coming_up_partial_path }}" hx-trigger="every {{ refresh_seconds }}s [!document.querySelector('dialog[open], .attention-actions .htmx-request')], {{ coming_up_changed_event }} from:body" hx-swap="outerHTML">
 {% if page is none %}
 <p class="error">Could not load what is coming up from the gateway.</p>
 {% else %}
-{% if outcome %}<p class="notice" role="status">{{ outcome }}</p>{% endif %}
 {% if attention_count %}
 <details class="card attention" id="coming-attention">
   <summary id="coming-attention-open"><h2>Needs attention ({{ attention_count }})</h2><span class="muted">{{ problem_titles | join(", ") }}</span></summary>
@@ -82,7 +81,7 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
     <li>
       {% if item.kind == attention_kind.NEW_PERSON and item.added_by %}<div class="with-avatar">{{ avatar(item.added_by) }}<p>{{ item.text }}</p></div>
       {% else %}<p>{{ item.text }}</p>{% endif %}
-      <div class="attention-actions">
+      <fieldset class="attention-actions" aria-label="{{ item.title }}">
         {% for action in item.actions %}
         {%- set label = attention_label(action, item.admin) -%}
         {%- set button_id = item.id ~ "-" ~ action.value -%}
@@ -91,15 +90,15 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
         {% elif action == attention_action.DELETE %}
         <button type="button" class="danger-outline" id="{{ button_id }}" hx-post="{{ library_plan_path }}" hx-vals='{{ {"item_id": item.item_id} | tojson }}' hx-target="#{{ dialog_slot_id }}" aria-label="{{ label }}: {{ item.title }}">{{ label }}</button>
         {% else %}
-        <button type="button"{% if loop.first %} class="primary"{% endif %} id="{{ button_id }}" hx-post="{{ coming_up_partial_path }}/attention/{{ item.id }}/{{ action.value }}" hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest .attention-actions"
+        <button type="button"{% if loop.first %} class="primary"{% endif %} id="{{ button_id }}" hx-post="{{ coming_up_partial_path }}/attention/{{ item.id }}/{{ action.value }}" hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest fieldset"
                 {% with asked = item | attention_question(action) %}{% if asked %}hx-confirm="{{ asked }}" {% endif %}{% endwith %}aria-label="{{ label }}: {{ item.title }}">{{ label }}</button>
         {% endif %}
         {% endfor %}
-        {% if not is_admin and item.tmdb_id %}
-        <button type="button" id="{{ item.id }}-off" hx-delete="{{ coming_up_partial_path }}/{{ item.media_type.value }}/{{ item.tmdb_id }}" hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest .attention-actions"
+        {% if not is_admin and item | can_be_called_off %}
+        <button type="button" id="{{ item.id }}-off" hx-delete="{{ coming_up_partial_path }}/{{ item.media_type.value }}/{{ item.tmdb_id }}" hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest fieldset"
                 hx-confirm="{{ call_off_question(item.title) }}" aria-label="{{ call_off_label }}: {{ item.title }}">{{ call_off_label }}</button>
         {% endif %}
-      </div>
+      </fieldset>
     </li>
     {% endfor %}
   </ul>

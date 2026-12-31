@@ -174,7 +174,9 @@ async def test_what_needs_attention_starts_closed(logged_in, mock_client):
     assert '<span class="muted">Stick, Dune</span>' in text
     assert "Alex is waiting for Stick S2 E5. The download is gone." in text
     assert "2 problems</span>" in text
-    assert "attention" not in await _text(logged_in, mock_client, _page(downloading=[BUSY_SHOW]))
+    assert 'id="coming-attention"' not in await _text(
+        logged_in, mock_client, _page(downloading=[BUSY_SHOW])
+    )
 
 
 async def test_what_can_be_done_is_there_as_buttons(logged_in, mock_client):
@@ -208,13 +210,19 @@ async def test_a_press_says_what_came_of_it(general, mock_client):
     mock_client.deal_with = AsyncMock(return_value=AttentionResult(text="Sam is <b>on it."))
     path = f"{PARTIAL}/attention/job-bad1/ask_admin"
     text = (await general.post(path)).text
-    assert "Sam is &lt;b&gt;on it." in text and 'role="status"' in text
+    assert (
+        "Sam is &lt;b&gt;on it." in text and 'id="coming-outcome" hx-swap-oob="innerHTML"' in text
+    )
+    page = (await general.get("/coming-up")).text
+    assert '<div id="coming-outcome" role="status"></div>' in page  # outside what is redrawn
     mock_client.deal_with.assert_awaited_once_with("job-bad1", AttentionAction.ASK_ADMIN)
     refusal = GatewayError(code="INVALID_INPUT", detail="Already taken care of.", status_code=409)
     mock_client.deal_with = AsyncMock(return_value=refusal)
     response = await general.post(path)
     assert "Already taken care of." in response.text
     assert response.headers["hx-retarget"] == "#dialog-slot"
+    assert response.headers["hx-trigger"] == "coming-up-changed"
+    assert "coming-up-changed from:body" in page
     mock_client.deal_with = AsyncMock(return_value=None)
     assert "did not answer" in (await general.post(path)).text
 
@@ -230,6 +238,8 @@ async def test_an_item_cannot_lead_somewhere_else(logged_in, mock_client, bad):
 async def test_their_own_stuck_title_can_still_be_called_off(general, mock_client):
     text = await _text(general, mock_client, _page(attention=[STUCK]))
     assert CALL_OFF in text
+    not_placed = STUCK.model_copy(update={"cause": AttentionCause.RENAME})
+    assert CALL_OFF not in await _text(general, mock_client, _page(attention=[not_placed]))
 
 
 @pytest.mark.parametrize(
@@ -308,7 +318,7 @@ async def test_the_focus_and_an_open_question_survive_a_redraw(logged_in, mock_c
     body = text.split('id="coming-up"')[1].split("<script>")[0]
     focusable = re.findall(r"<(?:a|summary|button)\b[^>]*>", body)
     assert focusable and all(" id=" in tag for tag in focusable)
-    assert "[!document.querySelector('dialog[open]')]" in body
+    assert "[!document.querySelector('dialog[open], .attention-actions .htmx-request')]" in body
 
 
 # --- who added it, and what waits for an admin ---

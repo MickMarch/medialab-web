@@ -528,7 +528,8 @@ ul.tidy-moves { padding: 0 1rem .75rem; font-size: .8rem; overflow-wrap: anywher
 .watchlist-actions > .added-by { flex: 1 0 100%; color: var(--muted); }
 .with-avatar { display: flex; gap: .75rem; align-items: center; }
 .with-avatar > div { min-width: 0; }
-.attention-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.attention-actions { display: flex; flex-wrap: wrap; gap: .5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.attention-actions .htmx-request::after { content: "..."; }
 div.coming-card { flex-wrap: wrap; }
 div.coming-card .coming-body { flex: 1 1 13rem; }
 .call-off { margin-left: auto; }

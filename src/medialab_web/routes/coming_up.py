@@ -12,6 +12,7 @@ from medialab_web.coming_up import has_progress, page_context
 from medialab_web.constants import (
     ATTENTION_COUNT_PATH,
     ATTENTION_PATH,
+    COMING_UP_CHANGED_EVENT,
     COMING_UP_PARTIAL_PATH,
     COMING_UP_PATH,
     COMING_UP_TITLE_PATH,
@@ -81,9 +82,12 @@ async def deal_with(
     result = await client.deal_with(item_id, action)
     if not isinstance(result, AttentionResult):
         detail = result.detail if isinstance(result, GatewayError) else _NO_ANSWER
-        return failure_dialog(request, detail)
+        refusal = failure_dialog(request, detail)
+        # Somebody else may have dealt with it, or it was tried and is still there.
+        refusal.headers["HX-Trigger"] = COMING_UP_CHANGED_EVENT
+        return refusal
     context = await _context(client)
-    return render(request, "partials/coming_up.html", {**context, "outcome": result.text})
+    return render(request, "partials/attention_outcome.html", {**context, "outcome": result.text})
 
 
 @router.get(ATTENTION_COUNT_PATH, response_class=HTMLResponse)

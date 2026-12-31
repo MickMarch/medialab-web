@@ -4,6 +4,7 @@ from collections import Counter
 
 from medialab_contracts import (
     AttentionAction,
+    AttentionCause,
     AttentionItem,
     AttentionKind,
     ComingUpCard,
@@ -142,9 +143,17 @@ def hold_text(card: ComingUpCard) -> str:
     return DELAYED_LABEL if card.is_delayed else ""
 
 
+_DOWNLOADED_CAUSES = frozenset({AttentionCause.RENAME, AttentionCause.SCAN})
+
+
 def choice_url(item: AttentionItem) -> str:
     """Where another version of it is chosen."""
     return title_url(item) if item.job_id is None else job_url(item.job_id)
+
+
+def can_be_called_off(item: AttentionItem) -> bool:
+    """Whether its owner can still drop it. What was downloaded is for an admin."""
+    return bool(item.tmdb_id) and item.cause not in _DOWNLOADED_CAUSES
 
 
 def question(item: AttentionItem, action: AttentionAction) -> str:

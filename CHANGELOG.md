@@ -13,6 +13,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Coming Up in the menu carries how many things need you (MickMarch/medialab#263).
 - "We're done with this" on a title in the library, for whoever may not delete. An admin decides under Needs attention (MickMarch/medialab#263).
 
+### Changed
+
+- All downloads offers Redo for every download that needs attention and placed nothing, not only when its torrent is gone (MickMarch/medialab#263).
+
 ## [0.46.0] - 2026-12-30
 
 ### Added

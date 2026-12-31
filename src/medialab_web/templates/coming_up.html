@@ -3,6 +3,8 @@
 {% block nav %}{% include "partials/nav.html" %}{% endblock %}
 {% block content %}
 <h1>{{ coming_up_label }}</h1>
+{# What the last button did; it stays when the page draws itself again. #}
+<div id="coming-outcome" role="status"></div>
 {# The page draws itself again; what was open stays open. #}
 <div id="coming-up" hx-on::before-swap="keepOpen()" hx-on::after-swap="openAgain()">
 {% include "partials/coming_up.html" %}

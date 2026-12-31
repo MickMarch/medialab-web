@@ -23,6 +23,7 @@ from medialab_web import format as fmt
 from medialab_web.auth import require_admin, require_session
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
+    COMING_UP_CHANGED_EVENT,
     DONE_WITH_LABEL,
     DONE_WITH_PATH,
     LIBRARY_DELETE_PATH,
@@ -201,9 +202,12 @@ async def delete(
         )
     if isinstance(result, GatewayError):
         return failure_dialog(request, result.detail)
-    return outcome_dialog(
+    done = outcome_dialog(
         request,
         f"Deleted {fmt.selection_name(result.title, payload)}",
         message=f"{fmt.format_size(result.bytes_freed)} freed.",
         **await _what_is_left(client, payload),
     )
+    # The button can also be on Coming Up, for a title somebody is done with.
+    done.headers["HX-Trigger"] = COMING_UP_CHANGED_EVENT
+    return done

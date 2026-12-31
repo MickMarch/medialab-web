@@ -180,7 +180,8 @@ CHOOSE_FROM_LIST_LABEL = "Choose from list"
 OTHER_RESULTS_LABEL = "Other results"
 JOB_ROW_ID_PREFIX = "job-"
 LOGIN_RATE_LIMIT = "10/minute"
-RETRYABLE_STATUSES = frozenset({"FAILED", "NEEDS_ATTENTION"})
+STATUS_NEEDS_ATTENTION = "NEEDS_ATTENTION"
+RETRYABLE_STATUSES = frozenset({"FAILED", STATUS_NEEDS_ATTENTION})
 TERMINAL_STATUS_DELETED = "DELETED"
 STATUS_DONE = "DONE"
 STATUS_DISMISSED = "DISMISSED"
@@ -241,6 +242,8 @@ DISCOVER_LIST_LABELS = {
     DiscoverList.KIDS: "Kids",
 }
 COMING_UP_PATH = "/coming-up"
+COMING_UP_CHANGED_EVENT = "coming-up-changed"
+"""Sent to the page, which then draws Coming Up again."""
 COMING_UP_PARTIAL_PATH = "/partials/coming-up"
 COMING_UP_TITLE_PATH = COMING_UP_PARTIAL_PATH + "/{media_type}/{tmdb_id}"
 ATTENTION_PATH = COMING_UP_PARTIAL_PATH + "/attention/{item_id}/{action}"
