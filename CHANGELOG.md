@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-31
+
 ### Removed
 
 - The question what to do with a season that is not there as one download: Auto-download goes on by itself (MickMarch/medialab#274).
