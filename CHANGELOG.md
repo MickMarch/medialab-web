@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-31
+
 ### Added
 
 - Six themes that colour the whole page, each dark and light: Ocean, Forest, Berry, Sunset, Royal and Cherry (MickMarch/medialab#272).
