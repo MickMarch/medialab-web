@@ -48,6 +48,7 @@ _ASKED_FIRST = {
     AttentionAction.APPROVE_ADMIN: "Let {title} in as an admin? An admin can change and delete"
     " everything.",
     AttentionAction.REFUSE: "Do not let {title} in?",
+    AttentionAction.WRONG_SHOW: "Delete this download? Another copy of {title} is looked for.",
 }
 _STATE_COUNT_TEXT = {
     PartState.DOWNLOADING: "{count} downloading",
@@ -141,7 +142,9 @@ def hold_text(card: ComingUpCard) -> str:
     return DELAYED_LABEL if card.is_delayed else ""
 
 
-_DOWNLOADED_CAUSES = frozenset({AttentionCause.RENAME, AttentionCause.SCAN})
+_DOWNLOADED_CAUSES = frozenset(
+    {AttentionCause.RENAME, AttentionCause.SCAN, AttentionCause.MAY_BE_WRONG}
+)
 
 
 def choice_url(item: AttentionItem) -> str:
