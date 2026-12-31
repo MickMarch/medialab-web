@@ -134,11 +134,19 @@ async def show_page(
     show = await load_show(client, tmdb_id)
     if show is None:
         return render(request, "show.html", {"show": None})
-    actions, search_timeout = await gather(
-        actions_for(client, show_card(show), visitor_of(request)), search_timeout_seconds(client)
+    actions, search_timeout, detail = await gather(
+        actions_for(client, show_card(show), visitor_of(request)),
+        search_timeout_seconds(client),
+        client.title_detail(MediaType.SHOW, tmdb_id),
     )
+    country = detail.country if detail else None
     return render(
         request,
         "show.html",
-        {**episode_list_context(show), "actions": actions, "search_timeout": search_timeout},
+        {
+            **episode_list_context(show),
+            "actions": actions,
+            "search_timeout": search_timeout,
+            "origin": ", ".join(part for part in (country, show.year) if part),
+        },
     )

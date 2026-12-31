@@ -1,4 +1,5 @@
-from medialab_contracts import MediaType
+import pytest
+from medialab_contracts import DiscoverItem, MediaType
 
 from medialab_web.constants import SHORT_ID_LENGTH
 from medialab_web.format import (
@@ -9,6 +10,7 @@ from medialab_web.format import (
     format_speed,
     job_title,
     long_date,
+    origin_text,
     redo_vals,
     short_date,
     short_id,
@@ -116,3 +118,20 @@ def test_episode_code_shows_the_release_code_when_mapped() -> None:
 def test_long_date():
     assert long_date("1956-07-09") == "July 9, 1956"
     assert long_date("1956") == "1956"
+
+
+@pytest.mark.parametrize(
+    ("country", "year", "beside_a_name", "on_a_card"),
+    [
+        ("UK", "2001", "UK, 2001", "UK, 2001"),
+        ("UK", None, "UK", "UK"),
+        (None, "2001", "", "2001"),
+        (None, None, "", ""),
+    ],
+)
+def test_where_a_title_is_from(country, year, beside_a_name, on_a_card):
+    item = DiscoverItem(
+        tmdb_id=1, media_type=MediaType.SHOW, title="The Office", year=year, country=country
+    )
+    assert origin_text(item) == beside_a_name
+    assert origin_text(item, always_year=True) == on_a_card

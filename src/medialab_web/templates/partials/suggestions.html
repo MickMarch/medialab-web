@@ -6,7 +6,7 @@
   <span class="{{ "face" if person else "row-poster" }}">{% if src %}<img src="{{ src }}" alt="">{% elif person %}{{ s.name[:1] }}{% endif %}</span>
   <span class="person-text">
     <span class="person-name">{{ s.name }}</span>
-    <span class="person-role">{% if person %}Person{% else %}{{ media_kind_labels[s.media_type] }}{% if s.year %} · {{ s.year }}{% endif %}{% endif %}</span>
+    <span class="person-role">{% if person %}Person{% else %}{{ media_kind_labels[s.media_type] }}{% for part in [s.country, s.year] | select %} · {{ part }}{% endfor %}{% endif %}</span>
   </span>
 </a>
 {% endfor %}

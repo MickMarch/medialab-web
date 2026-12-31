@@ -22,6 +22,7 @@ from medialab_contracts import (
     MediaType,
     PartState,
     ReleaseKind,
+    UndatedTitle,
     UpcomingRelease,
     UpcomingResponse,
 )
@@ -33,6 +34,7 @@ from medialab_web.constants import (
     LOOKING_LABEL,
     START_ALL_LABEL,
 )
+from medialab_web.releases import release_name
 from medialab_web.schemas.errors import GatewayError
 from tests.conftest import ALEX_ID
 
@@ -382,3 +384,44 @@ async def test_a_download_that_may_be_another_show(logged_in, mock_client):
     text = await _text(logged_in, mock_client, _page(attention=[held]))
     assert "It&#39;s the right one</button>" in text and "Wrong show</button>" in text
     assert "Delete this download? It is never picked for Stick again." in text
+
+
+OFFICE = {"media_type": MediaType.SHOW, "tmdb_id": 2996, "title": "The Office", "year": "2001"}
+
+
+async def test_only_a_shared_name_has_its_country_and_year(logged_in, mock_client):
+    titles = [UndatedTitle(**OFFICE, country="UK"), UndatedTitle(**STICK, year="2025")]
+    page = _page(
+        downloading=[ComingUpCard(**OFFICE, country="UK", parts=[_part(PartState.DOWNLOADING, 1)])],
+        waiting=[ComingUpCard(**STICK, year="2025", looking_for=1)],
+        not_out=UpcomingResponse(releases=[], undated=titles),
+    )
+    text = await _text(logged_in, mock_client, page)
+    assert 'The Office</a> <span class="muted">(UK, 2001)</span>' in text
+    assert "The Office (UK, 2001)</a>" in text
+    assert "2025" not in text
+
+
+@pytest.mark.parametrize(
+    ("country", "name"),
+    [("UK", "The Office (UK, 2001), season 2 episode 3"), (None, "The Office, season 2 episode 3")],
+)
+def test_the_country_stands_before_the_episode(country, name):
+    release = UpcomingRelease(
+        **OFFICE,
+        country=country,
+        kind=ReleaseKind.EPISODE,
+        day=date(2030, 1, 1),
+        season=2,
+        episode=3,
+    )
+    assert release_name(release) == name
+
+
+def test_problems_with_two_shows_of_one_name_are_told_apart():
+    items = [
+        AttentionItem(id=f"job-{n}", kind=AttentionKind.STUCK_DOWNLOAD, **OFFICE, country=country)
+        for n, country in enumerate(("UK", "USA", "USA"))
+    ]
+    titles = page_context(_page(attention=items))["problem_titles"]
+    assert titles == ["The Office (UK, 2001)", "The Office (USA, 2001)"]

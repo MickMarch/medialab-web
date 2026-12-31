@@ -8,9 +8,13 @@
 {%- set count = problems[(title.media_type, title.tmdb_id)] -%}
 {% if count %} <span class="badge bad">{{ count }} problem{{ "" if count == 1 else "s" }}</span>{% endif %}
 {%- endmacro %}
+{#- Tells a show from another one of the same name. -#}
+{% macro origin(title) -%}
+{% with text = title | origin_text %}{% if text %} <span class="muted">({{ text }})</span>{% endif %}{% endwith %}
+{%- endmacro %}
 {#- What can be focused has an id, which keeps the focus when the page is drawn again. -#}
 {% macro title_name(card) -%}
-{% if card.tmdb_id %}<a id="{{ card | coming_card_id }}-link" href="{{ card | title_url }}">{{ card.title }}</a>{% else %}{{ card.title | breakable }}{% endif %}
+{% if card.tmdb_id %}<a id="{{ card | coming_card_id }}-link" href="{{ card | title_url }}">{{ card.title }}</a>{{ origin(card) }}{% else %}{{ card.title | breakable }}{% endif %}
 {%- endmacro %}
 {% macro bar(part) -%}
 {% if part and part.progress and part.state == part_downloading %}<progress max="1" value="{{ part.progress.progress }}" aria-label="{{ part.progress.progress | percent }}"></progress>{% endif %}
@@ -113,7 +117,7 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
   <div class="card upcoming">
     <ul class="plain">
       {% for title in page.out_now %}
-      {{ row(title, title.title, "Can be added now") }}
+      {{ row(title, title | listed_name, "Can be added now") }}
       {% endfor %}
     </ul>
   </div>
@@ -147,7 +151,7 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
     <h3>{{ undated_label }}</h3>
     <ul class="plain">
       {% for title in page.not_out.undated %}
-      {{ row(title, title.title, title | awaited) }}
+      {{ row(title, title | listed_name, title | awaited) }}
       {% endfor %}
     </ul>
   </section>
@@ -157,7 +161,7 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
     <h3>{{ ended_label }}</h3>
     <ul class="plain">
       {% for title in page.not_out.ended %}
-      {{ row(title, title.title, ending_text[title.ending]) }}
+      {{ row(title, title | listed_name, ending_text[title.ending]) }}
       {% endfor %}
     </ul>
   </section>

@@ -14,7 +14,7 @@
     <span class="row-poster">{% if src %}<img src="{{ src }}" alt="" loading="lazy">{% endif %}</span>
     <span class="person-text">
       <span class="person-name">{{ item.title }}</span>
-      <span class="person-role"><span class="media-kind">{{ media_kind_labels[item.media_type] }}</span>{% for part in [item.year, note] | select %} · {{ part }}{% endfor %}</span>
+      <span class="person-role"><span class="media-kind">{{ media_kind_labels[item.media_type] }}</span>{% for part in [item.country, item.year, note] | select %} · {{ part }}{% endfor %}</span>
     </span>
     {% if item.in_library or item.followed_level %}<span class="row-badges">
       {%- if item.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}

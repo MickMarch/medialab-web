@@ -23,7 +23,9 @@ class CardItem(DiscoverItem):
     """``DiscoverItem`` read from a form or query string, where a missing
     year, poster or watchlist kind arrives as an empty string."""
 
-    @field_validator("year", "poster_path", "watchlist_kind", "follow_level", mode="before")
+    @field_validator(
+        "year", "poster_path", "watchlist_kind", "follow_level", "country", mode="before"
+    )
     @classmethod
     def _blank_is_none(cls, value: object) -> object:
         return value or None

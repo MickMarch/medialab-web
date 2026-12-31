@@ -13,7 +13,7 @@
 <section class="card show-header">
   {% if poster %}<img class="show-poster" src="{{ poster }}" alt="{{ show.title }} poster">{% endif %}
   <div class="show-summary">
-    <h2>{{ show.title }}{% if show.year %} <span class="muted">({{ show.year }})</span>{% endif %}</h2>
+    <h2>{{ show.title }}{% if origin %} <span class="muted">({{ origin }})</span>{% endif %}</h2>
     {% if show.status %}<p class="muted"><span class="badge">{{ show.status }}</span></p>{% endif %}
     {% if show.overview %}<p class="overview full">{{ show.overview }}</p>{% endif %}
     <span id="busy" class="htmx-indicator muted">Working...</span>

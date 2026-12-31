@@ -13,6 +13,7 @@ from medialab_contracts import (
     PosterSize,
     Season,
     ShowBrowseResponse,
+    TitleDetail,
     WatchlistKind,
     WatchlistResponse,
     poster_url,
@@ -416,3 +417,15 @@ async def test_a_mapped_show_is_grouped_by_release_season(logged_in, show_client
     assert text.count('class="season-name">Season 2<') == 1
     assert "S01E02 · S02E01" in text
     assert '"season": 2' in text
+
+
+@pytest.mark.parametrize(("country", "origin"), [("UK", "(UK, "), (None, "(")])
+async def test_the_page_says_the_country_of_a_shared_name(logged_in, show_client, country, origin):
+    show = _show()
+    show_client.title_detail = AsyncMock(
+        return_value=TitleDetail(
+            media_type=MediaType.SHOW, tmdb_id=SHOW_ID, title=show.title, country=country
+        )
+    )
+    text = (await logged_in.get(SHOW_PATH)).text
+    assert f'<span class="muted">{origin}{show.year})</span>' in text
