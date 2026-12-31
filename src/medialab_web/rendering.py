@@ -309,6 +309,7 @@ templates.env.globals["undated_label"] = UPCOMING_UNDATED_LABEL
 templates.env.globals["ended_label"] = UPCOMING_ENDED_LABEL
 templates.env.globals["ending_text"] = TITLE_ENDING_TEXT
 templates.env.filters["showtimes_url"] = releases.showtimes_url
+templates.env.filters["listed_name"] = releases.listed_name
 templates.env.filters["release_name"] = releases.release_name
 templates.env.filters["release_day"] = releases.release_day
 templates.env.filters["home_day"] = releases.home_day

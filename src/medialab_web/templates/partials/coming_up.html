@@ -70,7 +70,7 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
 {#- One title that is not here yet: its level, name, kind and what is to come; the caller adds a button. -#}
 {% macro row(title, name, detail) -%}
 <li>{{ level_icon(title.level) }}<div class="upcoming-body">
-  <span class="upcoming-name"><a id="listed-{{ title.media_type.value }}-{{ title.tmdb_id }}" href="{{ title | title_url }}">{{ name }}</a>{{ origin(title) }} <span class="badge">{{ media_kind_labels[title.media_type] }}</span>{{ problem_mark(title) }}</span>
+  <span class="upcoming-name"><a id="listed-{{ title.media_type.value }}-{{ title.tmdb_id }}" href="{{ title | title_url }}">{{ name }}</a> <span class="badge">{{ media_kind_labels[title.media_type] }}</span>{{ problem_mark(title) }}</span>
   <span class="upcoming-day">{{ detail }}</span></div>{% if caller is defined %}{{ caller() }}{% endif %}</li>
 {%- endmacro %}
 <div hx-get="{{ coming_up_partial_path }}" hx-trigger="every {{ refresh_seconds }}s [!document.querySelector('dialog[open], .attention-actions .htmx-request')], {{ coming_up_changed_event }} from:body" hx-swap="outerHTML">
@@ -117,7 +117,7 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
   <div class="card upcoming">
     <ul class="plain">
       {% for title in page.out_now %}
-      {{ row(title, title.title, "Can be added now") }}
+      {{ row(title, title | listed_name, "Can be added now") }}
       {% endfor %}
     </ul>
   </div>
@@ -151,7 +151,7 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
     <h3>{{ undated_label }}</h3>
     <ul class="plain">
       {% for title in page.not_out.undated %}
-      {{ row(title, title.title, title | awaited) }}
+      {{ row(title, title | listed_name, title | awaited) }}
       {% endfor %}
     </ul>
   </section>
@@ -161,7 +161,7 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
     <h3>{{ ended_label }}</h3>
     <ul class="plain">
       {% for title in page.not_out.ended %}
-      {{ row(title, title.title, ending_text[title.ending]) }}
+      {{ row(title, title | listed_name, ending_text[title.ending]) }}
       {% endfor %}
     </ul>
   </section>

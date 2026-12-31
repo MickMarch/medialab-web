@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta
 from urllib.parse import quote_plus
 
 from medialab_contracts import (
+    FollowedTitle,
     MediaType,
     MovieInCinemas,
     MovieReleaseState,
@@ -23,6 +24,7 @@ from medialab_web.constants import (
     UPCOMING_SOON_DAYS,
     UPCOMING_SOON_LABEL,
 )
+from medialab_web.format import origin_text
 
 
 @dataclass(frozen=True)
@@ -81,12 +83,19 @@ def showtimes_url(title: str) -> str:
     return SHOWTIMES_URL.format(query=quote_plus(SHOWTIMES_QUERY.format(title=title)))
 
 
+def listed_name(title: FollowedTitle) -> str:
+    """``The Office (UK, 2001)`` when another show has the name, else the title."""
+    origin = origin_text(title)
+    return f"{title.title} ({origin})" if origin else title.title
+
+
 def release_name(release: UpcomingRelease) -> str:
     """The title, with the season and episode that come out."""
+    name = listed_name(release)
     if release.season is None:
-        return release.title
+        return name
     episode = "" if release.episode is None else f" episode {release.episode}"
-    return f"{release.title}, season {release.season}{episode}"
+    return f"{name}, season {release.season}{episode}"
 
 
 def release_day(release: UpcomingRelease) -> str:
