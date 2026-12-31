@@ -26,6 +26,114 @@
 }
 
 @supports (color: light-dark(#000000, #ffffff)) {
+  :root[data-theme="ocean"] {
+    --bg: light-dark(#dff3f8, #06202f);
+    --card: light-dark(#f3fbfd, #0d3146);
+    --line: light-dark(#a5d3e0, #1f5570);
+    --fg: light-dark(#0b3345, #e6f6fb);
+    --muted: light-dark(#3d6474, #a3c9d8);
+    --accent: light-dark(#006b74, #5fe0d8);
+    --fill: light-dark(#007a84, #2dd4c8);
+    --on-fill: light-dark(#ffffff, #000000);
+    --selected: light-dark(#7a3aa8, #d3b0ff);
+    --on-selected: light-dark(#ffffff, #000000);
+    --ok: light-dark(#1f7a3d, #7fe08a);
+    --warn: light-dark(#e0a100, #ffd75e);
+    --bad: light-dark(#b3261e, #ff8f85);
+    --on-ok: light-dark(#ffffff, #000000);
+    --on-warn: light-dark(#000000, #000000);
+    --on-bad: light-dark(#ffffff, #000000);
+  }
+  :root[data-theme="forest"] {
+    --bg: light-dark(#e3f1df, #0c2418);
+    --card: light-dark(#f6fbf3, #143524);
+    --line: light-dark(#b2d3ac, #2b5a40);
+    --fg: light-dark(#16331f, #eef7ec);
+    --muted: light-dark(#47654c, #aecbb2);
+    --accent: light-dark(#24693a, #f2c14e);
+    --fill: light-dark(#2a7a43, #f2c14e);
+    --on-fill: light-dark(#ffffff, #000000);
+    --selected: light-dark(#8a5a00, #8fe3a5);
+    --on-selected: light-dark(#ffffff, #000000);
+    --ok: light-dark(#0f766e, #7fd6e0);
+    --warn: light-dark(#e0a100, #ff9f4a);
+    --bad: light-dark(#b3261e, #ff86a8);
+    --on-ok: light-dark(#ffffff, #000000);
+    --on-warn: light-dark(#000000, #000000);
+    --on-bad: light-dark(#ffffff, #000000);
+  }
+  :root[data-theme="berry"] {
+    --bg: light-dark(#fde6f1, #2a0c26);
+    --card: light-dark(#fff6fa, #3f1539);
+    --line: light-dark(#f0b5d2, #6c2c62);
+    --fg: light-dark(#4a1035, #fdeaf6);
+    --muted: light-dark(#7d4868, #dcaed0);
+    --accent: light-dark(#b0156f, #ff8fcb);
+    --fill: light-dark(#c2187b, #ff5fb3);
+    --on-fill: light-dark(#ffffff, #000000);
+    --selected: light-dark(#6b3fb5, #c9a0ff);
+    --on-selected: light-dark(#ffffff, #000000);
+    --ok: light-dark(#1f7a3d, #7fe0a0);
+    --warn: light-dark(#e0a100, #ffd75e);
+    --bad: light-dark(#a33400, #ff9468);
+    --on-ok: light-dark(#ffffff, #000000);
+    --on-warn: light-dark(#000000, #000000);
+    --on-bad: light-dark(#ffffff, #000000);
+  }
+  :root[data-theme="sunset"] {
+    --bg: light-dark(#ffe8d6, #331313);
+    --card: light-dark(#fff7ef, #4a1f1b);
+    --line: light-dark(#f5bf98, #7d3a30);
+    --fg: light-dark(#4d1f0f, #fff0e6);
+    --muted: light-dark(#7f4c38, #e6bba8);
+    --accent: light-dark(#b23c08, #ffa25c);
+    --fill: light-dark(#c2440c, #ff8a3d);
+    --on-fill: light-dark(#ffffff, #000000);
+    --selected: light-dark(#7a3aa8, #d3b0ff);
+    --on-selected: light-dark(#ffffff, #000000);
+    --ok: light-dark(#2f6f2f, #9fdc7c);
+    --warn: light-dark(#e0a100, #ffe08a);
+    --bad: light-dark(#a8123e, #ff8aa8);
+    --on-ok: light-dark(#ffffff, #000000);
+    --on-warn: light-dark(#000000, #000000);
+    --on-bad: light-dark(#ffffff, #000000);
+  }
+  :root[data-theme="royal"] {
+    --bg: light-dark(#e8e2ff, #1b1145);
+    --card: light-dark(#f8f5ff, #2a1d63);
+    --line: light-dark(#c4b6f5, #4a3a96);
+    --fg: light-dark(#25175c, #f0ecff);
+    --muted: light-dark(#5b4f8c, #bdb2e8);
+    --accent: light-dark(#5a35c8, #ffd75e);
+    --fill: light-dark(#6440d6, #ffd75e);
+    --on-fill: light-dark(#ffffff, #000000);
+    --selected: light-dark(#0b6b7a, #a99bff);
+    --on-selected: light-dark(#ffffff, #000000);
+    --ok: light-dark(#1f7a3d, #7fe0a0);
+    --warn: light-dark(#e0a100, #ffa84d);
+    --bad: light-dark(#b3261e, #ff8f9f);
+    --on-ok: light-dark(#ffffff, #000000);
+    --on-warn: light-dark(#000000, #000000);
+    --on-bad: light-dark(#ffffff, #000000);
+  }
+  :root[data-theme="cherry"] {
+    --bg: light-dark(#ffe4e6, #30060f);
+    --card: light-dark(#fff6f7, #480d1b);
+    --line: light-dark(#f6b3bb, #7d2033);
+    --fg: light-dark(#4f0a18, #ffecef);
+    --muted: light-dark(#85434f, #e8b0ba);
+    --accent: light-dark(#b8142f, #ff9aa8);
+    --fill: light-dark(#c81e3a, #ff6b81);
+    --on-fill: light-dark(#ffffff, #000000);
+    --selected: light-dark(#1f6a8a, #8fd0ee);
+    --on-selected: light-dark(#ffffff, #000000);
+    --ok: light-dark(#1f7a3d, #8fe0a0);
+    --warn: light-dark(#e0a100, #ffe08a);
+    --bad: light-dark(#7a3b00, #ffa14a);
+    --on-ok: light-dark(#ffffff, #000000);
+    --on-warn: light-dark(#000000, #000000);
+    --on-bad: light-dark(#ffffff, #000000);
+  }
   :root[data-theme="slate"] {
     --bg: light-dark(#fcfcfd, #111113);
     --card: light-dark(#f9f9fb, #18191b);
