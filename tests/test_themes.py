@@ -1,6 +1,7 @@
 """Themes: complete palettes, readable pairs, and the per-browser choice."""
 
 import re
+from math import dist
 
 import pytest
 
@@ -25,8 +26,8 @@ from medialab_web.rendering import (
 
 MIN_CONTRAST = 4.5
 MIN_SHAPE_CONTRAST = 3.0
-MIN_BUTTON_DISTANCE = 40.0
-"""Between two colours as points of red, green and blue."""
+MIN_COLOUR_DISTANCE = 0.08
+"""In OKLab, where equal steps look equally big."""
 TEXT_PAIRS = [
     ("fg", "bg"),
     ("fg", "card"),
@@ -85,16 +86,33 @@ def test_what_is_selected_stands_out_and_is_not_the_button_colour(theme: Theme) 
         assert _contrast(selected, palette["card"][side]) >= MIN_SHAPE_CONTRAST
 
 
-def _distance(one: str, other: str) -> float:
-    pairs = ((int(one[i : i + 2], 16), int(other[i : i + 2], 16)) for i in (1, 3, 5))
-    return sum((a - b) ** 2 for a, b in pairs) ** 0.5
+def _oklab(colour: str) -> tuple[float, ...]:
+    channels = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    long = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
+    medium = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
+    short = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
+    return (
+        0.2104542553 * long + 0.7936177850 * medium - 0.0040720468 * short,
+        1.9779984951 * long - 2.4285922050 * medium + 0.4505937099 * short,
+        0.0259040371 * long + 0.7827717662 * medium - 0.8086757660 * short,
+    )
 
 
 @pytest.mark.parametrize("theme", list(Theme))
-def test_deleting_does_not_look_like_the_main_button(theme: Theme) -> None:
+@pytest.mark.parametrize(
+    "pair", [("bad", "fill"), ("bad", "selected"), ("bad", "warn"), ("selected", "warn")]
+)
+def test_colours_with_a_meaning_differ(theme: Theme, pair: tuple[str, str]) -> None:
     palette = _palette(theme)
     for side in (0, 1):
-        assert _distance(palette["bad"][side], palette["fill"][side]) >= MIN_BUTTON_DISTANCE
+        one, other = (_oklab(palette[name][side]) for name in pair)
+        assert dist(one, other) >= MIN_COLOUR_DISTANCE, side
+
+
+def test_the_colourful_themes_come_first() -> None:
+    assert list(THEME_LABELS) == list(Theme)
+    assert list(Theme).index(DEFAULT_THEME) == list(Theme).index(Theme.CHERRY) + 1
 
 
 def test_layout_names_no_colour_itself() -> None:
