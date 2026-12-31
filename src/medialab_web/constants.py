@@ -180,7 +180,8 @@ CHOOSE_FROM_LIST_LABEL = "Choose from list"
 OTHER_RESULTS_LABEL = "Other results"
 JOB_ROW_ID_PREFIX = "job-"
 LOGIN_RATE_LIMIT = "10/minute"
-RETRYABLE_STATUSES = frozenset({"FAILED", "NEEDS_ATTENTION"})
+STATUS_NEEDS_ATTENTION = "NEEDS_ATTENTION"
+RETRYABLE_STATUSES = frozenset({"FAILED", STATUS_NEEDS_ATTENTION})
 TERMINAL_STATUS_DELETED = "DELETED"
 STATUS_DONE = "DONE"
 STATUS_DISMISSED = "DISMISSED"
@@ -241,9 +242,12 @@ DISCOVER_LIST_LABELS = {
     DiscoverList.KIDS: "Kids",
 }
 COMING_UP_PATH = "/coming-up"
+COMING_UP_CHANGED_EVENT = "coming-up-changed"
+"""Sent to the page, which then draws Coming Up again."""
 COMING_UP_PARTIAL_PATH = "/partials/coming-up"
 COMING_UP_TITLE_PATH = COMING_UP_PARTIAL_PATH + "/{media_type}/{tmdb_id}"
-OVER_LIMIT_PATH = COMING_UP_TITLE_PATH + "/over-limit"
+ATTENTION_PATH = COMING_UP_PARTIAL_PATH + "/attention/{item_id}/{action}"
+ATTENTION_COUNT_PATH = "/partials/attention-count"
 COMING_UP_ID_PREFIX = "coming-"
 OLD_COMING_UP_PATHS = (JOBS_PATH, "/following", "/watchlist", "/wishlist")
 """Its earlier addresses, which lead there."""
@@ -554,6 +558,8 @@ LIBRARY_KINDS = ((None, "All"), (MediaType.MOVIE, "Movies"), (MediaType.SHOW, "S
 LIBRARY_PARTIAL_PATH = "/partials/library"
 LIBRARY_POSTER_PATH = LIBRARY_PATH + "/{item_id}/poster"
 LIBRARY_DETAIL_PATH = LIBRARY_PARTIAL_PATH + "/{item_id}"
+DONE_WITH_PATH = LIBRARY_DETAIL_PATH + "/done-with"
+DONE_WITH_LABEL = "We're done with this"
 LIBRARY_PLAN_PATH = LIBRARY_PATH + "/plan"
 LIBRARY_PLANS_PATH = LIBRARY_PATH + "/plans"
 LIBRARY_DELETE_PATH = LIBRARY_PATH + "/delete"

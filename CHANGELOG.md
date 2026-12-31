@@ -6,6 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Needs attention on Coming Up has a button for everything that can be done: try another copy, try again, choose a version, give up, how to go on with a season, let somebody in, and more (MickMarch/medialab#263).
+- A general user sees their own stuck downloads there, and can try another copy or ask the admin (MickMarch/medialab#263).
+- Coming Up in the menu carries how many things need you (MickMarch/medialab#263).
+- "We're done with this" on a title in the library, for whoever may not delete. An admin decides under Needs attention (MickMarch/medialab#263).
+
+### Changed
+
+- All downloads offers Redo for every download that needs attention and placed nothing, not only when its torrent is gone (MickMarch/medialab#263).
+
 ## [0.46.0] - 2026-12-30
 
 ### Added

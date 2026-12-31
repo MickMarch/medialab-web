@@ -8,11 +8,11 @@ import pytest
 from medialab_contracts import (
     API_KEY_HEADER,
     PERSON_HEADER,
+    AttentionAction,
     Caller,
     CancelResult,
     HouseholdPerson,
     MediaType,
-    OverLimitDecision,
     PersonState,
     PersonUpdate,
     Role,
@@ -95,8 +95,6 @@ async def test_answers_without_a_body(gateway):
     gateway.answer = httpx.Response(204)
     client = gateway.for_person("x")
     assert await client.remove_person(ALEX_ID) is True
-    decision = OverLimitDecision(is_allowed=True)
-    assert await client.decide_over_limit(MediaType.MOVIE, 1, decision) is True
 
 
 async def test_a_refusal_keeps_its_words(gateway):
@@ -139,3 +137,20 @@ async def test_a_plain_change_raises_only_what_is_not_allowed(code):
         else:
             with pytest.raises(NotAllowedError, match="Sam added it"):
                 await call
+
+
+async def test_attention(gateway):
+    gateway.answer = httpx.Response(200, json={"items": []})
+    client = gateway.for_person("x")
+    assert await client.attention() == []
+    gateway.answer = httpx.Response(200, json={"text": "Sam is on it."})
+    answers = [
+        await client.deal_with("job-1", AttentionAction.ASK_ADMIN),
+        await client.done_with("a" * 32),
+    ]
+    assert [answer.text for answer in answers] == ["Sam is on it."] * 2
+    assert [(r.method, r.url.path) for r in gateway.seen] == [
+        ("GET", "/api/v1/attention"),
+        ("POST", "/api/v1/attention/job-1/ask_admin"),
+        ("POST", f"/api/v1/library/{'a' * 32}/done-with"),
+    ]

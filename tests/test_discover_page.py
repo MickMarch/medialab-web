@@ -254,7 +254,7 @@ async def test_nav_has_discover_and_watchlist_on_every_page(logged_in, discover_
     for path in ("/settings/downloads", "/search", "/settings", "/discover", "/coming-up"):
         text = (await logged_in.get(path)).text
         assert 'href="/discover"' in text, path
-        assert 'href="/coming-up"' in text and ">Coming Up</a>" in text, path
+        assert 'href="/coming-up"' in text and ">Coming Up<" in text, path
         assert "wishlist" not in text.lower(), path
 
 

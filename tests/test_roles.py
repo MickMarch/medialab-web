@@ -65,6 +65,9 @@ GENERAL_CHANGES = {
     ("PUT", "/partials/profile/messages"),
     ("DELETE", "/partials/profile/messages"),
     ("DELETE", "/partials/coming-up/{media_type}/{tmdb_id}"),
+    # The gateway decides by the item.
+    ("POST", "/partials/coming-up/attention/{item_id}/{action}"),
+    ("POST", "/partials/library/{item_id}/done-with"),
     ("POST", "/downloads/best"),
     ("POST", "/notifications/seen"),
     ("POST", "/partials/watchlist/add-show"),

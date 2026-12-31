@@ -28,11 +28,14 @@
   {% if card.added_by %}<span class="muted added-by">{{ added_by(card.added_by, visitor) }}</span>{% endif %}
 </span>
 {%- endmacro %}
+{% macro call_off_question(name) -%}
+Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in the library stays.
+{%- endmacro %}
 {#- For whoever added it, while it is not ready. -#}
 {% macro call_off(card) -%}
 {% if card.tmdb_id and visitor and visitor.may_change(card.added_by) %}
 <button type="button" class="call-off" id="{{ card | coming_card_id }}-off" hx-delete="{{ coming_up_partial_path }}/{{ card.media_type.value }}/{{ card.tmdb_id }}" hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="this"
-        hx-confirm="Do not add {{ card.title }}? Its downloads stop and it leaves Coming Up. What is in the library stays.">{{ call_off_label }}</button>
+        hx-confirm="{{ call_off_question(card.title) }}">{{ call_off_label }}</button>
 {% endif %}
 {%- endmacro %}
 {% macro group(label, cards, is_unfinished=true) -%}
@@ -66,7 +69,7 @@
   <span class="upcoming-name"><a id="listed-{{ title.media_type.value }}-{{ title.tmdb_id }}" href="{{ title | title_url }}">{{ name }}</a> <span class="badge">{{ media_kind_labels[title.media_type] }}</span>{{ problem_mark(title) }}</span>
   <span class="upcoming-day">{{ detail }}</span></div>{% if caller is defined %}{{ caller() }}{% endif %}</li>
 {%- endmacro %}
-<div hx-get="{{ coming_up_partial_path }}" hx-trigger="every {{ refresh_seconds }}s [!document.querySelector('dialog[open]')]" hx-swap="outerHTML">
+<div hx-get="{{ coming_up_partial_path }}" hx-trigger="every {{ refresh_seconds }}s [!document.querySelector('dialog[open], .attention-actions .htmx-request')], {{ coming_up_changed_event }} from:body" hx-swap="outerHTML">
 {% if page is none %}
 <p class="error">Could not load what is coming up from the gateway.</p>
 {% else %}
@@ -74,26 +77,28 @@
 <details class="card attention" id="coming-attention">
   <summary id="coming-attention-open"><h2>Needs attention ({{ attention_count }})</h2><span class="muted">{{ problem_titles | join(", ") }}</span></summary>
   <ul class="plain">
-    {% for person in page.people_waiting %}
+    {% for item in page.attention %}
     <li>
-      <div class="with-avatar">{{ avatar(person) }}<div><strong><bdi>{{ person.name }}</bdi></strong><p class="muted">Wants to use medialab.</p></div></div>
-      <a class="button" id="person-{{ person.id }}" href="{{ settings_path }}?group={{ settings_group.PEOPLE.value }}" aria-label="Look at it: {{ person.name }}">Look at it</a>
-    </li>
-    {% endfor %}
-    {% for problem in page.attention %}
-    <li>
-      <div><strong>{{ problem.title | breakable }}</strong>{% if problem.media_type == media_type_show %} <span>{{ problem | scope_text }}</span>{% endif %}<p class="muted">{{ problem | problem_text }}</p>{% if problem.added_by %}<p class="muted added-by">{{ added_by(problem.added_by, visitor) }}</p>{% endif %}</div>
-      {% if problem.kind == attention_kind.OVER_LIMIT %}
-      {%- set about = {"season": problem.season, "episode": problem.episode} -%}
-      <div class="over-limit">
-        {% for is_allowed, label in [(true, "Allow"), (false, "Not now")] %}
-        <button type="button"{% if is_allowed %} class="primary"{% endif %} id="limit-{{ loop.index }}-{{ problem.tmdb_id }}-{{ problem.season }}-{{ problem.episode }}" hx-post="{{ coming_up_partial_path }}/{{ problem.media_type.value }}/{{ problem.tmdb_id }}/over-limit"
-                hx-vals='{"is_allowed": {{ is_allowed | tojson }}{% for name, value in about.items() if value is not none %}, "{{ name }}": {{ value }}{% endfor %}}' hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest .over-limit" aria-label="{{ label }}: {{ problem.title }}">{{ label }}</button>
+      {% if item.kind == attention_kind.NEW_PERSON and item.added_by %}<div class="with-avatar">{{ avatar(item.added_by) }}<p>{{ item.text }}</p></div>
+      {% else %}<p>{{ item.text }}</p>{% endif %}
+      <fieldset class="attention-actions" aria-label="{{ item.title }}">
+        {% for action in item.actions %}
+        {%- set label = attention_label(action, item.admin) -%}
+        {%- set button_id = item.id ~ "-" ~ action.value -%}
+        {% if action == attention_action.CHOOSE_VERSION %}
+        <a class="button" id="{{ button_id }}" href="{{ item | choice_url }}" aria-label="{{ label }}: {{ item.title }}">{{ label }}</a>
+        {% elif action == attention_action.DELETE %}
+        <button type="button" class="danger-outline" id="{{ button_id }}" hx-post="{{ library_plan_path }}" hx-vals='{{ {"item_id": item.item_id} | tojson }}' hx-target="#{{ dialog_slot_id }}" aria-label="{{ label }}: {{ item.title }}">{{ label }}</button>
+        {% else %}
+        <button type="button"{% if loop.first %} class="primary"{% endif %} id="{{ button_id }}" hx-post="{{ coming_up_partial_path }}/attention/{{ item.id }}/{{ action.value }}" hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest fieldset"
+                {% with asked = item | attention_question(action) %}{% if asked %}hx-confirm="{{ asked }}" {% endif %}{% endwith %}aria-label="{{ label }}: {{ item.title }}">{{ label }}</button>
+        {% endif %}
         {% endfor %}
-      </div>
-      {% else %}
-      <a class="button" id="problem-{{ loop.index }}" href="{{ problem | problem_url }}" aria-label="Look at it: {{ problem.title }}{% if problem.media_type == media_type_show %}, {{ problem | scope_text }}{% endif %}">Look at it</a>
-      {% endif %}
+        {% if not is_admin and item | can_be_called_off %}
+        <button type="button" id="{{ item.id }}-off" hx-delete="{{ coming_up_partial_path }}/{{ item.media_type.value }}/{{ item.tmdb_id }}" hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest fieldset"
+                hx-confirm="{{ call_off_question(item.title) }}" aria-label="{{ call_off_label }}: {{ item.title }}">{{ call_off_label }}</button>
+        {% endif %}
+      </fieldset>
     </li>
     {% endfor %}
   </ul>

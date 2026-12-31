@@ -64,8 +64,8 @@ async def test_the_menu(logged_in):
     nav = re.search(
         r"<nav>.*?</nav>", (await logged_in.get("/settings/downloads")).text, re.S
     ).group()
-    labels = re.findall(r">([A-Z][\w ]+)</a>", nav)
-    assert labels == ["Discover", "Coming Up", "Library", "Settings"]
+    labels = re.findall(r">([A-Z][\w ]+)<", nav)
+    assert labels[:4] == ["Discover", "Coming Up", "Library", "Settings"]
     assert re.findall(r'<a href="([^"]+)"', nav)[-3:] == ["/notifications", "/search", "/profile"]
     assert 'aria-label="Search"' in nav
 

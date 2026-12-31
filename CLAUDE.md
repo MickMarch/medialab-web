@@ -40,7 +40,7 @@ src/medialab_web/
 ├── format.py       presentation helpers (show, browse and job URLs, episode codes, follow start text)
 ├── client/         OrchestratorClient mixins (copied from medialab-bot); _shows.py and
 │                   _watchlist.py (start, stop, level, dates, check, episodes, retry) are web-only
-├── coming_up.py    how the cards of Coming Up read, and where a problem is solved
+├── coming_up.py    how the cards of Coming Up read, and what is asked before an action
 ├── title_actions.py  what stands on a title: its state or Add to Library, and the choices beside it
 ├── adding.py       adding a title with the usual options
 ├── releases.py     which buttons a movie gets by its release dates, and how dates read

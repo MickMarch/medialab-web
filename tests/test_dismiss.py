@@ -31,7 +31,7 @@ async def test_torrent_gone_row_offers_redo_and_dismiss_not_retry(logged_in, moc
     assert "/retry" not in text
 
 
-async def test_other_attention_rows_offer_retry_and_dismiss_not_redo(logged_in, mock_client):
+async def test_other_attention_rows_offer_retry_and_dismiss(logged_in, mock_client):
     mock_client.list_jobs = _jobs(
         make_job("NEEDS_ATTENTION", "r", last_error="RENAME: x", attention_cause="RENAME"),
         make_job("FAILED", "f", last_error="SCAN: y", attention_cause="SCAN"),
@@ -39,7 +39,14 @@ async def test_other_attention_rows_offer_retry_and_dismiss_not_redo(logged_in, 
     text = (await logged_in.get("/partials/jobs")).text
     assert 'hx-post="/jobs/r/retry"' in text and 'hx-post="/jobs/r/dismiss"' in text
     assert 'hx-post="/jobs/f/retry"' in text and 'hx-post="/jobs/f/dismiss"' in text
-    assert "/redo" not in text
+    # A copy that is stuck can be replaced, which "Choose a version" leads to.
+    assert "/jobs/r/redo" in text
+    assert "/jobs/f/redo" not in text
+
+
+async def test_a_flagged_row_with_files_in_the_library_has_no_redo(logged_in, mock_client):
+    mock_client.list_jobs = _jobs(make_job("NEEDS_ATTENTION", "s", placed_paths=["/x/a.mkv"]))
+    assert "/redo" not in (await logged_in.get("/partials/jobs")).text
 
 
 async def test_done_and_dismissed_rows_have_no_dismiss(logged_in, mock_client):

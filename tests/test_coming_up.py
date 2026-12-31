@@ -7,9 +7,11 @@ from unittest.mock import AsyncMock
 import pytest
 from medialab_contracts import (
     AddedBy,
+    AttentionAction,
     AttentionCause,
     AttentionItem,
     AttentionKind,
+    AttentionResult,
     CancelResult,
     ComingUpCard,
     ComingUpPart,
@@ -17,17 +19,14 @@ from medialab_contracts import (
     FollowedTitle,
     FollowLevel,
     JobProgress,
-    LimitReason,
     MediaType,
-    OverLimitDecision,
     PartState,
-    PersonState,
     ReleaseKind,
     UpcomingRelease,
     UpcomingResponse,
 )
 
-from medialab_web.coming_up import card_text, next_text, page_context, problem_text, problem_url
+from medialab_web.coming_up import card_text, choice_url, next_text, page_context
 from medialab_web.constants import (
     JOBS_ACTIVE_REFRESH_SECONDS,
     JOBS_REFRESH_SECONDS,
@@ -35,7 +34,7 @@ from medialab_web.constants import (
     START_ALL_LABEL,
 )
 from medialab_web.schemas.errors import GatewayError
-from tests.conftest import ALEX_ID, make_person
+from tests.conftest import ALEX_ID
 
 PAGE = "/coming-up"
 PARTIAL = "/partials/coming-up"
@@ -65,6 +64,9 @@ BUSY_SHOW = _show(
     looking_for=1,
 )
 STUCK = AttentionItem(
+    id="job-bad1",
+    text="Alex is waiting for Stick S2 E5. The download is gone.",
+    actions=[AttentionAction.TRY_ANOTHER, AttentionAction.CHOOSE_VERSION, AttentionAction.GIVE_UP],
     kind=AttentionKind.STUCK_DOWNLOAD,
     **STICK,
     season=2,
@@ -72,8 +74,8 @@ STUCK = AttentionItem(
     job_id="bad1",
     cause=AttentionCause.TORRENT_GONE,
 )
-NOT_FOUND = AttentionItem(kind=AttentionKind.SEASON_NOT_FOUND, **STICK, season=3)
-STOPPED = AttentionItem(kind=AttentionKind.MOVIE_STOPPED, **DUNE)
+NOT_FOUND = AttentionItem(id="season-7-3", kind=AttentionKind.SEASON_NOT_FOUND, **STICK, season=3)
+STOPPED = AttentionItem(id="movie-1", kind=AttentionKind.MOVIE_STOPPED, **DUNE)
 
 
 async def _text(logged_in, mock_client, page: ComingUpResponse | None, path: str = PAGE) -> str:
@@ -170,22 +172,89 @@ async def test_what_needs_attention_starts_closed(logged_in, mock_client):
     text = await _text(logged_in, mock_client, page)
     assert '<details class="card attention" id="coming-attention">' in text
     assert '<span class="muted">Stick, Dune</span>' in text
-    assert "Season 2, episode 5" in text and "The download disappeared." in text
+    assert "Alex is waiting for Stick S2 E5. The download is gone." in text
     assert "2 problems</span>" in text
-    assert "attention" not in await _text(logged_in, mock_client, _page(downloading=[BUSY_SHOW]))
+    assert 'id="coming-attention"' not in await _text(
+        logged_in, mock_client, _page(downloading=[BUSY_SHOW])
+    )
+
+
+async def test_what_can_be_done_is_there_as_buttons(logged_in, mock_client):
+    text = await _text(logged_in, mock_client, _page(attention=[STUCK]))
+    assert f'hx-post="{PARTIAL}/attention/job-bad1/try_another"' in text
+    assert 'href="/settings/downloads#job-bad1"' in text
+    assert "Give up on Stick? It is not looked for anymore." in text
+    assert text.count("hx-confirm") == 1
+    assert CALL_OFF not in text
+
+
+def test_another_version_of_a_movie_is_chosen_on_its_page():
+    assert choice_url(STOPPED) == "/titles/movie/1"
+
+
+async def test_a_title_to_delete_shows_its_files_first(logged_in, mock_client):
+    item = AttentionItem(
+        id="done-x",
+        kind=AttentionKind.DONE_WITH,
+        **DUNE,
+        item_id="a" * 32,
+        actions=[AttentionAction.DELETE, AttentionAction.KEEP],
+    )
+    text = await _text(logged_in, mock_client, _page(attention=[item], downloading=[BUSY_SHOW]))
+    assert 'hx-post="/library/plan"' in text and f'{{"item_id": "{"a" * 32}"}}' in text
+    assert "attention/done-x/delete" not in text and "problem" not in text
+
+
+async def test_a_press_says_what_came_of_it(general, mock_client):
+    mock_client.coming_up = AsyncMock(return_value=_page())
+    mock_client.deal_with = AsyncMock(return_value=AttentionResult(text="Sam is <b>on it."))
+    path = f"{PARTIAL}/attention/job-bad1/ask_admin"
+    text = (await general.post(path)).text
+    assert (
+        "Sam is &lt;b&gt;on it." in text and 'id="coming-outcome" hx-swap-oob="innerHTML"' in text
+    )
+    page = (await general.get("/coming-up")).text
+    assert '<div id="coming-outcome" role="status"></div>' in page  # outside what is redrawn
+    mock_client.deal_with.assert_awaited_once_with("job-bad1", AttentionAction.ASK_ADMIN)
+    refusal = GatewayError(code="INVALID_INPUT", detail="Already taken care of.", status_code=409)
+    mock_client.deal_with = AsyncMock(return_value=refusal)
+    response = await general.post(path)
+    assert "Already taken care of." in response.text
+    assert response.headers["hx-retarget"] == "#dialog-slot"
+    assert response.headers["hx-trigger"] == "coming-up-changed"
+    assert "coming-up-changed from:body" in page
+    mock_client.deal_with = AsyncMock(return_value=None)
+    assert "did not answer" in (await general.post(path)).text
+
+
+@pytest.mark.parametrize("bad", ["a.b", "a%2Fb", "a%3Fb", "x" * 101])
+async def test_an_item_cannot_lead_somewhere_else(logged_in, mock_client, bad):
+    mock_client.deal_with = AsyncMock()
+    response = await logged_in.post(f"{PARTIAL}/attention/{bad}/keep")
+    assert not response.is_success
+    mock_client.deal_with.assert_not_awaited()
+
+
+async def test_their_own_stuck_title_can_still_be_called_off(general, mock_client):
+    text = await _text(general, mock_client, _page(attention=[STUCK]))
+    assert CALL_OFF in text
+    not_placed = STUCK.model_copy(update={"cause": AttentionCause.RENAME})
+    assert CALL_OFF not in await _text(general, mock_client, _page(attention=[not_placed]))
 
 
 @pytest.mark.parametrize(
-    ("problem", "url"),
-    [
-        (STUCK, "/settings/downloads#job-bad1"),
-        (NOT_FOUND, "/shows/7"),
-        (STOPPED, "/titles/movie/1"),
-    ],
+    ("items", "text"), [([STUCK, STUCK], ">2<"), ([STOPPED], ""), ([], ""), (None, "")]
 )
-def test_a_problem_leads_to_where_it_is_solved(problem, url):
-    assert problem_url(problem) == url
-    assert problem_text(problem)
+async def test_the_menu_counts_what_can_be_done(logged_in, mock_client, items, text):
+    mock_client.attention = AsyncMock(return_value=items)
+    count = (await logged_in.get("/partials/attention-count")).text.strip()
+    assert text in count and bool(count) is bool(text)
+
+
+async def test_the_menu_asks_on_every_other_page(logged_in, mock_client):
+    asks = 'hx-get="/partials/attention-count"'
+    assert asks in (await logged_in.get("/search")).text
+    assert asks not in await _text(logged_in, mock_client, _page())
 
 
 @pytest.mark.parametrize("path", [PAGE, PARTIAL])
@@ -249,7 +318,7 @@ async def test_the_focus_and_an_open_question_survive_a_redraw(logged_in, mock_c
     body = text.split('id="coming-up"')[1].split("<script>")[0]
     focusable = re.findall(r"<(?:a|summary|button)\b[^>]*>", body)
     assert focusable and all(" id=" in tag for tag in focusable)
-    assert "[!document.querySelector('dialog[open]')]" in body
+    assert "[!document.querySelector('dialog[open], .attention-actions .htmx-request')]" in body
 
 
 # --- who added it, and what waits for an admin ---
@@ -257,14 +326,6 @@ async def test_the_focus_and_an_open_question_survive_a_redraw(logged_in, mock_c
 ALEX = AddedBy(id=ALEX_ID, name="Alex")
 SAM = AddedBy(id="b" * 32, name="Sam")
 CALL_OFF = f'hx-delete="{PARTIAL}/show/7"'
-TOO_MUCH = AttentionItem(
-    kind=AttentionKind.OVER_LIMIT,
-    **STICK,
-    season=3,
-    limit=LimitReason.SIZE,
-    size_bytes=130 * 1024**3,
-    added_by=ALEX,
-)
 
 
 async def test_a_card_says_who_added_it(general, mock_client):
@@ -298,20 +359,16 @@ async def test_what_holds_a_title_up_is_said_in_plain_words(general, mock_client
     assert f'<span class="badge">{words}</span>' in text
 
 
-async def test_an_admin_decides_about_what_is_over_a_limit(logged_in, mock_client):
-    text = await _text(logged_in, mock_client, _page(attention=[TOO_MUCH]))
-    assert "more than one request may take" in text and "Added by <bdi>Alex</bdi>" in text
-    assert """'{"is_allowed": true, "season": 3}'""" in text and ">Not now<" in text
-    mock_client.decide_over_limit = AsyncMock(return_value=True)
-    path = f"{PARTIAL}/show/7/over-limit"
-    form = {"is_allowed": "false", "season": "3"}
-    assert (await logged_in.post(path, data=form)).status_code == 200
-    mock_client.decide_over_limit.assert_awaited_once_with(
-        MediaType.SHOW, 7, OverLimitDecision(is_allowed=False, season=3)
+async def test_a_new_person_is_let_in_there(logged_in, mock_client):
+    waiting = AttentionItem(
+        id=f"person-{ALEX_ID}",
+        kind=AttentionKind.NEW_PERSON,
+        title="Alex",
+        text='"Alex" wants to use medialab.',
+        actions=[AttentionAction.APPROVE, AttentionAction.APPROVE_ADMIN, AttentionAction.REFUSE],
+        added_by=ALEX,
     )
-
-
-async def test_whoever_waits_for_approval_is_on_top(logged_in, mock_client):
-    waiting = make_person(state=PersonState.WAITING)
-    text = await _text(logged_in, mock_client, _page(people_waiting=[waiting]))
-    assert "Needs attention (1)" in text and 'href="/settings?group=people"' in text
+    text = await _text(logged_in, mock_client, _page(attention=[waiting]))
+    assert "wants to use medialab." in text and 'class="avatar' in text
+    assert "Let Alex in as an admin?" in text and "Do not let Alex in?" in text
+    assert "Let Alex in?" not in text

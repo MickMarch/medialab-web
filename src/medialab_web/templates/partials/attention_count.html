@@ -1,0 +1,3 @@
+{#- What Coming Up carries in the menu: how much needs the visitor. Empty when
+    nothing does, or when the gateway does not say. -#}
+{% if count %}<span class="nav-count" aria-hidden="true">{{ count if count <= bell_most else bell_most ~ "+" }}</span><span class="visually-hidden">, {{ count }} need{{ "s" if count == 1 else "" }} attention</span>{% endif %}

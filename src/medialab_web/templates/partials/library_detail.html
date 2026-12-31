@@ -14,6 +14,7 @@
   <a class="button" href="{{ title | title_url }}">Open page</a>
   {% if title.media_type == media_type_show %}<a class="button" href="{{ title | browse_url }}">{{ browse_label }}</a>{% endif %}
   {% endif %}
+  {% if not is_admin %}<button hx-post="{{ library_partial_path }}/{{ title.item_id }}/done-with" hx-target="#{{ dialog_slot_id }}" hx-disabled-elt="this" aria-label="{{ done_with_label }}: {{ title.title }}">{{ done_with_label }}</button>{% endif %}
   {{ delete_button("Delete show" if title.media_type == media_type_show else "Delete all versions" if versions | length > 1 else "Delete movie", title.title) }}
 </div>
 {% if not title.tmdb_id %}<p class="muted">Jellyfin has not matched this title. Use Identify in Jellyfin to fix it.</p>{% endif %}

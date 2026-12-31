@@ -1,7 +1,7 @@
 {% from "partials/avatar.html" import avatar %}
 <nav>
   {% for path, label in nav_links if is_admin or path != settings_path %}
-  <a href="{{ path }}"{% if request.url.path == path %} aria-current="page"{% endif %}>{{ label }}</a>
+  <a href="{{ path }}"{% if request.url.path == path %} aria-current="page"{% endif %}>{{ label }}{% if path == coming_up_path and request.url.path != path %}<span hx-get="{{ attention_count_path }}" hx-trigger="load"></span>{% endif %}</a>
   {% endfor %}
   <span class="nav-icons">
   <a href="{{ notifications_path }}" class="nav-search" title="{{ notifications_label }}"{% if request.url.path == notifications_path %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/></svg><span class="visually-hidden">{{ notifications_label }}</span>{% if request.url.path != notifications_path %}<span hx-get="{{ bell_path }}" hx-trigger="load"></span>{% endif %}</a>
