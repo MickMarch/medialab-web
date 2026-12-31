@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-31
+
 ### Added
 
 - A download that nobody shares has "Keep waiting" among its buttons, and Settings says after how many hours it is replaced (MickMarch/medialab#280).
