@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A show that shares its name with another has its country beside the year, in Search, Discover, on its page and on Coming Up (MickMarch/medialab#274).
+
 ## [0.50.0] - 2026-12-31
 
 ### Added

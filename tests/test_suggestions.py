@@ -73,3 +73,12 @@ async def test_the_search_page_carries_what_the_script_needs(logged_in):
     url = rendering.static_url(rendering.SUGGEST_SCRIPT_NAME)
     assert f'<script src="{url}">' in text
     assert (await logged_in.get(url)).status_code == 200
+
+
+async def test_a_show_that_shares_its_name_has_its_country(logged_in, mock_client):
+    office = Suggestion(
+        media_type=MediaType.SHOW, tmdb_id=2996, name="The Office", year="2001", country="UK"
+    )
+    mock_client.suggest = _found(office)
+    text = (await logged_in.get(SUGGEST, params={"query": "the office"})).text
+    assert "Show · UK · 2001" in text

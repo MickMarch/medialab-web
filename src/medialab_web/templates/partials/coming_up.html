@@ -8,9 +8,13 @@
 {%- set count = problems[(title.media_type, title.tmdb_id)] -%}
 {% if count %} <span class="badge bad">{{ count }} problem{{ "" if count == 1 else "s" }}</span>{% endif %}
 {%- endmacro %}
+{#- Tells a show from another one of the same name. -#}
+{% macro origin(title) -%}
+{% with text = title | origin_text %}{% if text %} <span class="muted">({{ text }})</span>{% endif %}{% endwith %}
+{%- endmacro %}
 {#- What can be focused has an id, which keeps the focus when the page is drawn again. -#}
 {% macro title_name(card) -%}
-{% if card.tmdb_id %}<a id="{{ card | coming_card_id }}-link" href="{{ card | title_url }}">{{ card.title }}</a>{% else %}{{ card.title | breakable }}{% endif %}
+{% if card.tmdb_id %}<a id="{{ card | coming_card_id }}-link" href="{{ card | title_url }}">{{ card.title }}</a>{{ origin(card) }}{% else %}{{ card.title | breakable }}{% endif %}
 {%- endmacro %}
 {% macro bar(part) -%}
 {% if part and part.progress and part.state == part_downloading %}<progress max="1" value="{{ part.progress.progress }}" aria-label="{{ part.progress.progress | percent }}"></progress>{% endif %}
@@ -66,7 +70,7 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
 {#- One title that is not here yet: its level, name, kind and what is to come; the caller adds a button. -#}
 {% macro row(title, name, detail) -%}
 <li>{{ level_icon(title.level) }}<div class="upcoming-body">
-  <span class="upcoming-name"><a id="listed-{{ title.media_type.value }}-{{ title.tmdb_id }}" href="{{ title | title_url }}">{{ name }}</a> <span class="badge">{{ media_kind_labels[title.media_type] }}</span>{{ problem_mark(title) }}</span>
+  <span class="upcoming-name"><a id="listed-{{ title.media_type.value }}-{{ title.tmdb_id }}" href="{{ title | title_url }}">{{ name }}</a>{{ origin(title) }} <span class="badge">{{ media_kind_labels[title.media_type] }}</span>{{ problem_mark(title) }}</span>
   <span class="upcoming-day">{{ detail }}</span></div>{% if caller is defined %}{{ caller() }}{% endif %}</li>
 {%- endmacro %}
 <div hx-get="{{ coming_up_partial_path }}" hx-trigger="every {{ refresh_seconds }}s [!document.querySelector('dialog[open], .attention-actions .htmx-request')], {{ coming_up_changed_event }} from:body" hx-swap="outerHTML">

@@ -22,6 +22,7 @@ from medialab_contracts import (
     MediaType,
     PartState,
     ReleaseKind,
+    UndatedTitle,
     UpcomingRelease,
     UpcomingResponse,
 )
@@ -382,3 +383,18 @@ async def test_a_download_that_may_be_another_show(logged_in, mock_client):
     text = await _text(logged_in, mock_client, _page(attention=[held]))
     assert "It&#39;s the right one</button>" in text and "Wrong show</button>" in text
     assert "Delete this download? It is never picked for Stick again." in text
+
+
+OFFICE = {"media_type": MediaType.SHOW, "tmdb_id": 2996, "title": "The Office", "year": "2001"}
+
+
+async def test_only_a_shared_name_has_its_country_and_year(logged_in, mock_client):
+    titles = [UndatedTitle(**OFFICE, country="UK"), UndatedTitle(**STICK, year="2025")]
+    page = _page(
+        downloading=[ComingUpCard(**OFFICE, country="UK", parts=[_part(PartState.DOWNLOADING, 1)])],
+        waiting=[ComingUpCard(**STICK, year="2025", looking_for=1)],
+        not_out=UpcomingResponse(releases=[], undated=titles),
+    )
+    text = await _text(logged_in, mock_client, page)
+    assert text.count('The Office</a> <span class="muted">(UK, 2001)</span>') == len(titles)
+    assert "2025" not in text

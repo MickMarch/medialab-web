@@ -3,7 +3,7 @@
     card closes any other open card, so the grid holds at most one. -#}
 <article class="card detail" hx-on::load="document.querySelectorAll('.detail').forEach(function (card) { if (card !== this) card.remove(); }, this)">
   <button class="link close" type="button" onclick="this.closest('.detail').remove()" aria-label="Close">Close</button>
-  <h3>{{ item.title }}{% if item.year %} <span class="muted">({{ item.year }})</span>{% endif %}</h3>
+  <h3>{{ item.title }}{% with origin = item | origin_text(always_year=true) %}{% if origin %} <span class="muted">({{ origin }})</span>{% endif %}{% endwith %}</h3>
   <p class="card-links"><a class="button" href="{{ item | title_url }}">{{ open_page_label }}</a>{% set browse = item | browse_url %}{% if browse %}<a class="button" href="{{ browse }}">{{ browse_label }}</a>{% endif %}</p>
   <p class="muted"><span class="badge">{{ media_kind_labels[item.media_type] }}</span> rating {{ "%.1f" | format(item.vote_average) }}</p>
   {% if item.overview %}<p class="overview full">{{ item.overview }}</p>{% endif %}

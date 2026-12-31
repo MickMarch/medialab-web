@@ -11,7 +11,7 @@
 {% else %}
 {%- set poster = title.poster_path | poster_url -%}
 {%- set backdrop = title.backdrop_path | image_url(image_size.BACKDROP) -%}
-{%- set facts = [title.year, title.runtime_minutes | runtime if title.runtime_minutes, title.certification, "\u2605 %.1f" | format(title.vote_average) if title.vote_average] | select | list -%}
+{%- set facts = [title.country, title.year, title.runtime_minutes | runtime if title.runtime_minutes, title.certification, "\u2605 %.1f" | format(title.vote_average) if title.vote_average] | select | list -%}
 <section class="title-hero">
   {% if backdrop %}<img class="backdrop" src="{{ backdrop }}" alt="">{% endif %}
   <div class="title-head{% if backdrop %} on-backdrop{% endif %}{% if not poster %} no-poster{% endif %}">

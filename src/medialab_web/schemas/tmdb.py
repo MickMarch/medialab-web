@@ -15,6 +15,7 @@ class TmdbSearchResult(BaseModel):
     watchlist_kind: str | None = None
     follow_level: str | None = None
     in_library: bool = False
+    country: str | None = None
 
 
 class TmdbSearchResponse(BaseModel):

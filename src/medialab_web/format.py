@@ -79,6 +79,13 @@ class _Titled(Protocol):
     media_type: str | MediaType
 
 
+class _FromSomewhere(Protocol):
+    """A title that may share its name with another."""
+
+    year: str | None
+    country: str | None
+
+
 _GB = 1024**3
 _MB = 1024**2
 _KB = 1024
@@ -252,6 +259,13 @@ def follow_start_text(start: FollowStart) -> str:
 def when(moment: datetime | None) -> str:
     """A timestamp to the minute, or ``never``."""
     return moment.strftime(DATETIME_FORMAT) if moment else NEVER_TEXT
+
+
+def origin_text(item: _FromSomewhere, always_year: bool = False) -> str:
+    """``UK, 2015`` for a show that shares its name, else at most the year."""
+    if not item.country and not always_year:
+        return ""
+    return ", ".join(part for part in (item.country, item.year) if part)
 
 
 def card_vals(item: DiscoverItem) -> dict[str, object]:

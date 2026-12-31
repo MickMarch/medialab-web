@@ -303,3 +303,13 @@ async def test_detail_offers_to_add_or_to_stop(logged_in, discover_client):
         discover_client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[listed]))
         text = (await logged_in.get("/partials/discover/detail", params=params)).text
         assert f">{ADD_LABEL}<" not in text and stop in text
+
+
+async def test_a_show_that_shares_its_name_has_its_country(logged_in, mock_client):
+    office = _item(media_type=MediaType.SHOW, title="The Office", year="2001", country="UK")
+    mock_client.discover = AsyncMock(return_value=_page(office))
+    listed = (await logged_in.get("/partials/discover", params={"media_type": "show"})).text
+    assert "· UK · 2001" in listed
+    sent = {k: "" if v is None else v for k, v in office.model_dump(mode="json").items()}
+    card = (await logged_in.get("/partials/discover/detail", params=sent)).text
+    assert "(UK, 2001)" in card
