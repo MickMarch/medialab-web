@@ -374,3 +374,11 @@ async def test_a_new_person_is_let_in_there(logged_in, mock_client):
     assert "wants to use medialab." in text and 'class="avatar' in text
     assert "Let Alex in as an admin?" in text and "Do not let Alex in?" in text
     assert "Let Alex in?" not in text
+
+
+async def test_a_download_that_may_be_another_show(logged_in, mock_client):
+    actions = [AttentionAction.RIGHT_SHOW, AttentionAction.WRONG_SHOW]
+    held = STUCK.model_copy(update={"cause": AttentionCause.MAY_BE_WRONG, "actions": actions})
+    text = await _text(logged_in, mock_client, _page(attention=[held]))
+    assert "It&#39;s the right one</button>" in text and "Wrong show</button>" in text
+    assert "Delete this download? It is never picked for Stick again." in text

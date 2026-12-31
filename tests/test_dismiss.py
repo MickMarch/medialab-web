@@ -3,6 +3,8 @@ without touching files, singly or in bulk. Spec: dismiss-attention-jobs."""
 
 from unittest.mock import AsyncMock
 
+import pytest
+
 from medialab_web.constants import (
     DISMISS_LABEL,
     DISMISS_SELECTED_LABEL,
@@ -21,9 +23,10 @@ def _bulk_result(*entries: JobDismissResult) -> AsyncMock:
     return AsyncMock(return_value=BulkDismissResult(status="success", results=list(entries)))
 
 
-async def test_torrent_gone_row_offers_redo_and_dismiss_not_retry(logged_in, mock_client):
+@pytest.mark.parametrize("cause", ["TORRENT_GONE", "MAY_BE_WRONG"])
+async def test_torrent_gone_row_offers_redo_and_dismiss_not_retry(logged_in, mock_client, cause):
     mock_client.list_jobs = _jobs(
-        make_job("NEEDS_ATTENTION", "g", last_error=TORRENT_GONE, attention_cause="TORRENT_GONE")
+        make_job("NEEDS_ATTENTION", "g", last_error="x", attention_cause=cause)
     )
     text = (await logged_in.get("/partials/jobs")).text
     assert 'hx-get="/partials/jobs/g/redo"' in text

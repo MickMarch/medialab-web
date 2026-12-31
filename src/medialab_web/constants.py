@@ -188,6 +188,9 @@ STATUS_DISMISSED = "DISMISSED"
 # The gateway's attention_cause for a flagged job whose torrent vanished with
 # nothing placed: Redo is the one action that resolves it.
 CAUSE_TORRENT_GONE = "TORRENT_GONE"
+# Held until somebody says on the Coming Up page whether it is the right show.
+CAUSE_MAY_BE_WRONG = "MAY_BE_WRONG"
+NOT_RETRYABLE_CAUSES = frozenset({CAUSE_TORRENT_GONE, CAUSE_MAY_BE_WRONG})
 REDO_LABEL = "Redo"
 REDO_NOTICE = "Picking a torrent replaces the original download"
 REDO_FAILED_NOTICE = "Picking a torrent replaces the failed download"

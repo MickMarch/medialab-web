@@ -56,7 +56,6 @@ from medialab_web.constants import (
     CALL_OFF_LABEL,
     CANCEL_LABEL,
     CAST_PARTIAL_PATH,
-    CAUSE_TORRENT_GONE,
     CHANGE_ADDED_LABEL,
     CHECK_NOW_LABEL,
     CHOOSE_FROM_LIST_LABEL,
@@ -129,6 +128,7 @@ from medialab_web.constants import (
     MOVIE_QUALITY_LABELS,
     NAV_LINKS,
     NEVER_TEXT,
+    NOT_RETRYABLE_CAUSES,
     NOTICE_DETAIL_TEXT,
     NOTICE_STATE_CLASSES,
     NOTICE_STATE_LABELS,
@@ -377,7 +377,7 @@ templates.env.globals["redo_notice"] = REDO_NOTICE
 templates.env.globals["status_done"] = STATUS_DONE
 templates.env.globals["status_needs_attention"] = STATUS_NEEDS_ATTENTION
 templates.env.globals["status_dismissed"] = STATUS_DISMISSED
-templates.env.globals["cause_torrent_gone"] = CAUSE_TORRENT_GONE
+templates.env.globals["not_retryable_causes"] = NOT_RETRYABLE_CAUSES
 templates.env.globals["dismiss_label"] = DISMISS_LABEL
 templates.env.globals["dismiss_selected_label"] = DISMISS_SELECTED_LABEL
 templates.env.globals["dismiss_selected_id"] = DISMISS_SELECTED_ID
