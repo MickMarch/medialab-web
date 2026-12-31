@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-30
+
 ### Added
 
 - **Everyone signs in with their own Jellyfin name and password.** Whoever is new waits until an admin lets them in (MickMarch/medialab#262).
