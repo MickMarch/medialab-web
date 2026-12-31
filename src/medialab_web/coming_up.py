@@ -48,7 +48,7 @@ _ASKED_FIRST = {
     AttentionAction.APPROVE_ADMIN: "Let {title} in as an admin? An admin can change and delete"
     " everything.",
     AttentionAction.REFUSE: "Do not let {title} in?",
-    AttentionAction.WRONG_SHOW: "Delete this download? Another copy of {title} is looked for.",
+    AttentionAction.WRONG_SHOW: "Delete this download? It is never picked for {title} again.",
 }
 _STATE_COUNT_TEXT = {
     PartState.DOWNLOADING: "{count} downloading",

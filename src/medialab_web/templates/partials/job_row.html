@@ -16,11 +16,11 @@
   <td>{{ job.updated_at | short_date }}</td>
   <td class="actions">
     {#- A flagged row offers the one action that can end its attention state:
-        Redo when nothing was placed, Retry unless the torrent vanished,
+        Redo when nothing was placed, Retry unless the torrent vanished or it may be another show,
         and Dismiss either way. -#}
     {% set flagged = job.status in retryable %}
     {% set redoable = job.status == status_done or (job.status == status_needs_attention and not job.placed_paths) %}
-    {% if flagged and job.attention_cause != cause_torrent_gone %}
+    {% if flagged and job.attention_cause not in not_retryable_causes %}
     <button hx-post="/jobs/{{ job.id }}/retry" hx-target="#job-{{ job.id }}" hx-swap="outerHTML">{{ retry_label }}</button>
     {% endif %}
     {% if redoable %}
