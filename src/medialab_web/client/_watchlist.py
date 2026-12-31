@@ -4,8 +4,6 @@ from medialab_contracts import (
     MediaType,
     MovieFollowRequest,
     MovieReleaseState,
-    SeasonFollowMode,
-    SeasonFollowState,
     UpcomingResponse,
     WatchlistAddRequest,
     WatchlistItem,
@@ -108,15 +106,6 @@ class _WatchlistMixin(_BaseClient):
         episode, and the pack state per season."""
         data = await self._get(f"{_show_path(tmdb_id)}/episodes")
         return self._parse(FollowedShowView, data)
-
-    async def decide_season(
-        self, tmdb_id: int, season: int, mode: SeasonFollowMode
-    ) -> SeasonFollowState | None:
-        """How a season whose pack was not found continues."""
-        data = await self._post(
-            f"{_show_path(tmdb_id)}/seasons/{season}/decision", json={"mode": mode.value}
-        )
-        return self._parse(SeasonFollowState, data)
 
     async def retry_episode(self, tmdb_id: int, season: int, episode: int) -> bool:
         """Clear a submission so the next follow tick may fetch the episode again."""

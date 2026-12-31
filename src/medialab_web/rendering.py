@@ -145,7 +145,6 @@ from medialab_web.constants import (
     OPEN_PAGE_LABEL,
     OPTIONS_LABEL,
     OTHER_RESULTS_LABEL,
-    PACK_NOT_FOUND_TEXT,
     PEOPLE_PATH,
     PEOPLE_SECTION_ID,
     PROFILE_LABEL,
@@ -162,9 +161,6 @@ from medialab_web.constants import (
     REMOVE_LABEL,
     REPLACE_LABEL,
     RETRY_LABEL,
-    RETRY_LONGER_LABEL,
-    RETRY_SEEDERS_LABEL,
-    RETRYING_PACK_LABEL,
     ROLE_LABELS,
     SAVE_OPTIONS_LABEL,
     SEARCH_LABEL,
@@ -360,11 +356,7 @@ templates.env.globals["watchlist_actions_class"] = WATCHLIST_ACTIONS_CLASS
 templates.env.globals["episodes_slot_class"] = EPISODES_SLOT_CLASS
 templates.env.globals["season_mode"] = SeasonFollowMode
 templates.env.globals["season_pack_label"] = SEASON_PACK_LABEL
-templates.env.globals["pack_not_found_text"] = PACK_NOT_FOUND_TEXT
-templates.env.globals["retry_longer_label"] = RETRY_LONGER_LABEL
-templates.env.globals["retry_seeders_label"] = RETRY_SEEDERS_LABEL
 templates.env.globals["episode_by_episode_label"] = EPISODE_BY_EPISODE_LABEL
-templates.env.globals["retrying_pack_label"] = RETRYING_PACK_LABEL
 templates.env.globals["follow_notice_class"] = FOLLOW_NOTICE_CLASS
 templates.env.globals["check_now_label"] = CHECK_NOW_LABEL
 templates.env.globals["retry_label"] = RETRY_LABEL

@@ -74,7 +74,6 @@ STUCK = AttentionItem(
     job_id="bad1",
     cause=AttentionCause.TORRENT_GONE,
 )
-NOT_FOUND = AttentionItem(id="season-7-3", kind=AttentionKind.SEASON_NOT_FOUND, **STICK, season=3)
 STOPPED = AttentionItem(id="movie-1", kind=AttentionKind.MOVIE_STOPPED, **DUNE)
 
 
@@ -168,7 +167,10 @@ async def test_the_groups_come_in_order(logged_in, mock_client):
 
 
 async def test_what_needs_attention_starts_closed(logged_in, mock_client):
-    page = _page(attention=[STUCK, NOT_FOUND, STOPPED], downloading=[BUSY_SHOW])
+    page = _page(
+        attention=[STUCK, STUCK.model_copy(update={"id": "job-bad2"}), STOPPED],
+        downloading=[BUSY_SHOW],
+    )
     text = await _text(logged_in, mock_client, page)
     assert '<details class="card attention" id="coming-attention">' in text
     assert '<span class="muted">Stick, Dune</span>' in text

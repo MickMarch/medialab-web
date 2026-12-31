@@ -41,9 +41,7 @@ TitleKey = tuple[MediaType, int]
 
 _WAITING_TURN_TEXT = "Waiting for its turn"
 _NO_PROGRESS_TEXT = "Downloading"
-_PROBLEM_KINDS = frozenset(
-    {AttentionKind.STUCK_DOWNLOAD, AttentionKind.SEASON_NOT_FOUND, AttentionKind.MOVIE_STOPPED}
-)
+_PROBLEM_KINDS = frozenset({AttentionKind.STUCK_DOWNLOAD, AttentionKind.MOVIE_STOPPED})
 _ASKED_FIRST = {
     AttentionAction.GIVE_UP: "Give up on {title}? It is not looked for anymore.",
     AttentionAction.DECLINE: "Do not add {title}?",

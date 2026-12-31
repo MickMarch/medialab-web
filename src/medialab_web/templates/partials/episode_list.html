@@ -1,8 +1,7 @@
 {#- Seasons as collapsible rows with their episodes. Expects ``show``,
     ``seasons`` (season, episodes pairs), ``latest_season``, ``following``,
     which adds the Added / Skipped / Still to add badges and Retry, and
-    ``season_states`` (season -> SeasonFollowState) for the pack badges and
-    the not-found decision. -#}
+    ``season_states`` (season -> SeasonFollowState) for the pack badges. -#}
 {%- set find = {"tmdb_id": show.tmdb_id, "title": show.title, "year": show.year or "", "media_type": media_type_show.value, "query": show.title} -%}
 {%- set episodes_path = watchlist_partial_path ~ "/" ~ show.tmdb_id ~ "/episodes" -%}
 {% if not seasons %}<p class="muted">TMDB lists no seasons for this show yet.</p>{% endif %}
@@ -14,7 +13,6 @@
     {% set state = season_states.get(season.season) if season_states is defined else none %}
     {% if state %}
     {% if state.mode == season_mode.PACK and state.job_id %}<a class="badge pack" href="{{ item | coming_up_url }}">{{ season_pack_label }}</a>
-    {% elif state.mode in (season_mode.PACK_RETRY_TIMEOUT, season_mode.PACK_RETRY_SEEDERS) %}<span class="badge pack">{{ retrying_pack_label }}</span>
     {% elif state.mode == season_mode.EPISODES %}<span class="badge pack">{{ episode_by_episode_label }}</span>
     {% endif %}
     {% endif %}
@@ -25,18 +23,6 @@
     {% with one_tap = is_open, find = dict(find, season=season.season), slot = "#stage", slot_swap = "innerHTML show:#stage:top", bar = "#searching" %}{% include "partials/download_pair.html" %}{% endwith %}
   </summary>
   <div class="season-extras">
-    {% if is_admin and state and state.mode == season_mode.PACK_NOT_FOUND %}
-    {%- set decision_path = watchlist_partial_path ~ "/" ~ show.tmdb_id ~ "/seasons/" ~ season.season ~ "/decision" -%}
-    <div class="season-decision">
-      <span class="notice-muted">{{ pack_not_found_text }}</span>
-      <button hx-post="{{ decision_path }}" hx-vals='{{ {"mode": season_mode.PACK_RETRY_TIMEOUT.value} | tojson }}'
-              hx-target="closest .{{ episodes_slot_class }}" hx-swap="innerHTML" hx-indicator="#busy">{{ retry_longer_label }}</button>
-      <button hx-post="{{ decision_path }}" hx-vals='{{ {"mode": season_mode.PACK_RETRY_SEEDERS.value} | tojson }}'
-              hx-target="closest .{{ episodes_slot_class }}" hx-swap="innerHTML" hx-indicator="#busy">{{ retry_seeders_label }}</button>
-      <button hx-post="{{ decision_path }}" hx-vals='{{ {"mode": season_mode.EPISODES.value} | tojson }}'
-              hx-target="closest .{{ episodes_slot_class }}" hx-swap="innerHTML" hx-indicator="#busy">{{ episode_by_episode_label }}</button>
-    </div>
-    {% endif %}
     {% with trailer_vals = {"media_type": media_type_show.value, "tmdb_id": show.tmdb_id, "season": season.season} %}
     {% include "partials/trailer_button.html" %}
     {% endwith %}
