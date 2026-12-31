@@ -2,10 +2,17 @@ from unittest.mock import AsyncMock, MagicMock
 
 import httpx
 import pytest
-from medialab_contracts import MediaType
+from medialab_contracts import (
+    Caller,
+    HouseholdPerson,
+    MediaType,
+    PersonState,
+    Role,
+    SignInResult,
+)
 
 from medialab_web.config import AppConfig
-from medialab_web.constants import SESSION_COOKIE_NAME
+from medialab_web.constants import EMERGENCY_LOGIN_PATH, SESSION_COOKIE_NAME
 from medialab_web.limiter import limiter
 from medialab_web.main import create_app
 from medialab_web.schemas.jobs import JobsResponse, JobView
@@ -65,6 +72,9 @@ def mock_client():
         )
     )
     client.get_settings = AsyncMock(return_value=None)
+    client.get_bot_people = AsyncMock(return_value=None)
+    client.for_person = MagicMock(return_value=client)
+    client.as_service = MagicMock(return_value=client)
     client.close = AsyncMock()
     return client
 
@@ -104,8 +114,41 @@ async def client(app):
 
 @pytest.fixture
 async def logged_in(client):
-    response = await client.post("/login", data={"password": PASSWORD})
+    """An admin, with the emergency key."""
+    response = await client.post(EMERGENCY_LOGIN_PATH, data={"key": PASSWORD})
     assert response.status_code == 303
     assert SESSION_COOKIE_NAME in response.cookies
     client.cookies.set(SESSION_COOKIE_NAME, response.cookies[SESSION_COOKIE_NAME])
     return client
+
+
+ALEX_ID = "a" * 32
+
+
+def make_person(name: str = "Alex", person_id: str = ALEX_ID, **overrides) -> HouseholdPerson:
+    base = {
+        "id": person_id,
+        "name": name,
+        "account_name": name.lower(),
+        "role": Role.GENERAL,
+        "state": PersonState.APPROVED,
+    }
+    return HouseholdPerson(**{**base, **overrides})
+
+
+async def sign_in_as(client, mock_client, person: HouseholdPerson):
+    session = f"{person.id}.key"
+    mock_client.sign_in = AsyncMock(
+        return_value=SignInResult(state=PersonState.APPROVED, session=session)
+    )
+    caller = Caller(person=person, name=person.name, role=person.role)
+    mock_client.who_am_i = AsyncMock(return_value=caller)
+    response = await client.post("/login", data={"name": person.account_name, "password": "pw"})
+    client.cookies.set(SESSION_COOKIE_NAME, response.cookies[SESSION_COOKIE_NAME])
+    return client
+
+
+@pytest.fixture
+async def general(client, mock_client):
+    """Alex, who may add titles and nothing else."""
+    return await sign_in_as(client, mock_client, make_person())

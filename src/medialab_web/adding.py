@@ -49,17 +49,18 @@ async def follow_title(
 
 
 async def follow_as_usual(
-    client: OrchestratorClient, item: CardItem, level: FollowLevel
+    client: OrchestratorClient, item: CardItem, level: FollowLevel, *, is_admin: bool
 ) -> WatchlistItem | None:
     """A title that is on the list keeps its options and changes its level, also
-    when it was put there after the page was drawn."""
+    when it was put there after the page was drawn. Changing the level is for an
+    admin; anybody else adds the title with the usual options."""
     if not item.on_watchlist:
         added = await _put_on_list(client, item)
         if added is None:
             return None
         if added.kind is WatchlistKind.FOLLOWING:
             item = item.as_listed(added)
-    if item.following:
+    if item.following and is_admin:
         change = client.resume_follow if level is FollowLevel.DOWNLOAD else client.pause_follow
         return await change(item.media_type, item.tmdb_id)
     return await follow_title(client, item, usual_request(item, level))

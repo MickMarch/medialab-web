@@ -19,7 +19,7 @@ from medialab_contracts import (
 from pydantic import StringConstraints
 
 from medialab_web import format as fmt
-from medialab_web.auth import require_session
+from medialab_web.auth import require_admin, require_session
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
     LIBRARY_DELETE_PATH,
@@ -46,6 +46,7 @@ from medialab_web.schemas.errors import GatewayError
 router = APIRouter(dependencies=[Depends(require_session)])
 
 _CLIENT = Depends(get_client)
+_ADMIN = [Depends(require_admin)]
 _UNREACHABLE = "Jellyfin or the gateway is not reachable. Nothing was deleted."
 
 ItemId = Annotated[str, Path(pattern=LIBRARY_ITEM_ID_PATTERN)]
@@ -111,7 +112,7 @@ async def detail(
     )
 
 
-@router.post(LIBRARY_PLAN_PATH, response_class=HTMLResponse)
+@router.post(LIBRARY_PLAN_PATH, response_class=HTMLResponse, dependencies=_ADMIN)
 async def plan(
     request: Request,
     selection: Annotated[LibrarySelection, Form()],
@@ -130,7 +131,7 @@ async def plan(
     )
 
 
-@router.post(LIBRARY_PLANS_PATH, response_class=HTMLResponse)
+@router.post(LIBRARY_PLANS_PATH, response_class=HTMLResponse, dependencies=_ADMIN)
 async def plans(
     request: Request,
     item_id: Annotated[list[ItemIdText], Form(min_length=1, max_length=LIBRARY_PLANS_MAX)],
@@ -164,7 +165,7 @@ async def _what_is_left(client: OrchestratorClient, deleted: LibrarySelection) -
     return {"library_row": {**_detail_context(left), "open_season": deleted.season}}
 
 
-@router.post(LIBRARY_DELETE_PATH, response_model=None)
+@router.post(LIBRARY_DELETE_PATH, response_model=None, dependencies=_ADMIN)
 async def delete(
     request: Request,
     payload: Annotated[LibraryDeleteRequest, Form()],

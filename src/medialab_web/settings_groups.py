@@ -11,7 +11,7 @@ from medialab_contracts import SettingSource, SettingView
 
 
 class SettingsGroup(StrEnum):
-    APPEARANCE = "appearance"
+    PEOPLE = "people"
     DISCORD = "discord"
     DOWNLOADS = "downloads"
     FOLLOWING = "following"
@@ -20,7 +20,7 @@ class SettingsGroup(StrEnum):
 
 
 SETTINGS_GROUP_LABELS = {
-    SettingsGroup.APPEARANCE: "Appearance",
+    SettingsGroup.PEOPLE: "People",
     SettingsGroup.DISCORD: "Discord",
     SettingsGroup.DOWNLOADS: "Downloads",
     SettingsGroup.FOLLOWING: "Coming Up",
@@ -32,9 +32,9 @@ SETTING_SOURCE_LABELS = {
     SettingSource.ENV: "from .env",
     SettingSource.OVERRIDE: "changed here",
 }
-DEFAULT_SETTINGS_GROUP = SettingsGroup.APPEARANCE
+DEFAULT_SETTINGS_GROUP = SettingsGroup.PEOPLE
 # These have no settings of the gateway.
-GROUPS_WITHOUT_ROWS = frozenset({SettingsGroup.APPEARANCE, SettingsGroup.MAINTENANCE})
+GROUPS_WITHOUT_ROWS = frozenset({SettingsGroup.PEOPLE, SettingsGroup.MAINTENANCE})
 
 _NAMES: dict[SettingsGroup, dict[str, str]] = {
     SettingsGroup.DISCORD: {
@@ -49,6 +49,8 @@ _NAMES: dict[SettingsGroup, dict[str, str]] = {
         "audio_language_filter": "Releases in other languages",
         "minimum_seeders": "Fewest seeders",
         "search_timeout_seconds": "Longest search (seconds)",
+        "limit_request_gb": "Most a general user may add at once (GB)",
+        "limit_free_disk_gb": "Disk space a general user leaves free (GB)",
     },
     SettingsGroup.FOLLOWING: {
         "follow_delay_hours": "Wait after an episode airs (hours)",

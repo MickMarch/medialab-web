@@ -47,7 +47,7 @@ def _messages(*notices: NoticeView, recipients: int = 1, warnings=()) -> AsyncMo
 async def test_settings_loads_the_section_on_its_own(logged_in, mock_client):
     mock_client.get_settings = AsyncMock(return_value=None)
     assert (
-        f'hx-get="{MESSAGES}" hx-trigger="load, '
+        f'hx-get="{MESSAGES}" hx-trigger="load"'
         in (await logged_in.get("/settings?group=discord")).text
     )
 

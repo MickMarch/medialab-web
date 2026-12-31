@@ -117,3 +117,11 @@
     --on-bad: light-dark(#ffffff, #000000);
   }
 }
+
+/* Behind the first letter of somebody without a picture, the same in every theme. */
+.avatar-0 { background: #1f6f54; color: #ffffff; }
+.avatar-1 { background: #7c3aed; color: #ffffff; }
+.avatar-2 { background: #1d5fd1; color: #ffffff; }
+.avatar-3 { background: #a2360f; color: #ffffff; }
+.avatar-4 { background: #9f1853; color: #ffffff; }
+.avatar-5 { background: #005d5d; color: #ffffff; }

@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from medialab_web.constants import START_PAGE_COOKIE, START_PAGE_PATHS, StartPage
+from medialab_web.constants import APPEARANCE_PATH, START_PAGE_COOKIE, START_PAGE_PATHS, StartPage
 
 
 async def test_opens_on_discover_by_default(logged_in):
@@ -15,25 +15,25 @@ async def test_opens_on_discover_by_default(logged_in):
 @pytest.mark.parametrize("page", list(StartPage))
 async def test_opens_on_the_chosen_page(logged_in, page):
     form = {"theme": "slate", "mode": "system", "start": page.value}
-    saved = await logged_in.post("/settings/appearance", data=form)
+    saved = await logged_in.post(APPEARANCE_PATH, data=form)
     assert saved.status_code == 303
     response = await logged_in.get("/")
     assert response.headers["location"] == START_PAGE_PATHS[page]
-    settings = (await logged_in.get("/settings")).text
+    settings = (await logged_in.get("/profile")).text
     assert f'<option value="{page.value}" selected>' in settings
 
 
 async def test_a_form_without_the_choice_keeps_it(logged_in):
     form = {"theme": "slate", "mode": "system"}
-    await logged_in.post("/settings/appearance", data={**form, "start": "library"})
-    await logged_in.post("/settings/appearance", data=form)
+    await logged_in.post(APPEARANCE_PATH, data={**form, "start": "library"})
+    await logged_in.post(APPEARANCE_PATH, data=form)
     assert (await logged_in.get("/")).headers["location"] == "/library"
 
 
 async def test_who_chose_jobs_gets_coming_up(logged_in):
     logged_in.cookies.set(START_PAGE_COOKIE, "jobs")
     assert (await logged_in.get("/")).headers["location"] == "/coming-up"
-    assert '<option value="watchlist" selected>' in (await logged_in.get("/settings")).text
+    assert '<option value="watchlist" selected>' in (await logged_in.get("/profile")).text
 
 
 async def test_an_unknown_choice_opens_discover(logged_in):
@@ -43,16 +43,16 @@ async def test_an_unknown_choice_opens_discover(logged_in):
 
 async def test_saving_only_the_look_chooses_no_start_page(logged_in):
     form = {"theme": "slate", "mode": "system"}
-    saved = await logged_in.post("/settings/appearance", data=form)
+    saved = await logged_in.post(APPEARANCE_PATH, data=form)
     assert START_PAGE_COOKIE not in saved.cookies
-    text = (await logged_in.get("/settings")).text
+    text = (await logged_in.get("/profile")).text
     assert 'if (changed !== form.elements.start) { body.delete("start"); }' in text
 
 
 async def test_the_default_can_be_chosen_again(logged_in):
     form = {"theme": "slate", "mode": "system"}
     for page in ("library", "discover"):
-        saved = await logged_in.post("/settings/appearance", data={**form, "start": page})
+        saved = await logged_in.post(APPEARANCE_PATH, data={**form, "start": page})
         assert saved.cookies[START_PAGE_COOKIE] == page
 
 
@@ -66,7 +66,7 @@ async def test_the_menu(logged_in):
     ).group()
     labels = re.findall(r">([A-Z][\w ]+)</a>", nav)
     assert labels == ["Discover", "Coming Up", "Library", "Settings"]
-    assert re.findall(r'<a href="([^"]+)"', nav)[-2:] == ["/notifications", "/search"]
+    assert re.findall(r'<a href="([^"]+)"', nav)[-3:] == ["/notifications", "/search", "/profile"]
     assert 'aria-label="Search"' in nav
 
 

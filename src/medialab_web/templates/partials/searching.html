@@ -4,7 +4,7 @@
     real progress while the bar is shown; the base page's listener hands it
     the in-flight search's parameters as hx-vals. -#}
 <div{% if not in_card %} id="searching"{% endif %} class="htmx-indicator card {{ searching_class }}" style="--search-seconds: {{ search_timeout }}s">
-  <div {{ search_progress_attr }} hx-get="{{ search_progress_path }}" hx-trigger="every {{ search_progress_poll_seconds }}s [this.closest('.{{ searching_class }}').classList.contains('htmx-request')]" hx-swap="innerHTML">
+  <div{% if is_admin %} {{ search_progress_attr }} hx-get="{{ search_progress_path }}" hx-trigger="every {{ search_progress_poll_seconds }}s [this.closest('.{{ searching_class }}').classList.contains('htmx-request')]" hx-swap="innerHTML"{% endif %}>
     {% include "partials/search_progress.html" %}
   </div>
 </div>

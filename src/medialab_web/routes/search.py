@@ -20,7 +20,7 @@ from medialab_contracts import (
 )
 
 from medialab_web.adding import follow_as_usual
-from medialab_web.auth import require_session
+from medialab_web.auth import require_admin, require_session, visitor_of
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
     ADDED_MESSAGES,
@@ -58,6 +58,9 @@ from medialab_web.constants import (
     SUGGEST_PAUSE_MS,
     TITLE_PATH,
     TMDB_RESULTS_MAX,
+    WAITS_FOR_ADMIN_LABEL,
+    WAITS_FOR_ADMIN_MESSAGE,
+    WAITS_FOR_ADMIN_TITLE,
     WHOLE_SERIES,
     WHOLE_SERIES_MESSAGE,
     SearchMode,
@@ -69,11 +72,12 @@ from medialab_web.schemas.discover import CardItem
 from medialab_web.schemas.downloads import DownloadResponse
 from medialab_web.schemas.errors import GatewayError
 from medialab_web.schemas.torrents import TorrentResult
-from medialab_web.title_actions import JUST_ADDED, actions_for
+from medialab_web.title_actions import JUST_ADDED, TitleActions, actions_for
 
 router = APIRouter(dependencies=[Depends(require_session)])
 
 _CLIENT = Depends(get_client)
+_ADMIN = [Depends(require_admin)]
 _SEASONS_KEY = "seasons"
 _SEASON_NUMBER_KEY = "season_number"
 _EPISODE_COUNT_KEY = "episode_count"
@@ -97,7 +101,7 @@ def failure_message(result: GatewayError | None, generic: str) -> str:
 async def search_timeout_seconds(client: OrchestratorClient) -> int:
     """The downloader's configured search timeout, so the searching bar runs
     for the real ceiling; the default when the gateway is unreachable."""
-    suite = await client.get_settings()
+    suite = await client.as_service().get_settings()
     if suite is None:
         return DEFAULT_SEARCH_TIMEOUT_SECONDS
     for setting in suite.services.get(DOWNLOADER_SERVICE_NAME, []):
@@ -210,7 +214,7 @@ async def tmdb_results(
     )
 
 
-@router.get("/partials/search/scope", response_class=HTMLResponse)
+@router.get("/partials/search/scope", response_class=HTMLResponse, dependencies=_ADMIN)
 async def show_scope(
     request: Request,
     tmdb_id: int,
@@ -278,7 +282,7 @@ async def added_dialog(
         (ADDED_TITLE if is_added else POSTED_TITLE).format(title=item.title),
         message=ADDED_MESSAGES[item.media_type] if is_added else POSTED_MESSAGE,
         changed_item=changed,
-        actions=await actions_for(client, changed),
+        actions=await actions_for(client, changed, visitor_of(request)),
     )
 
 
@@ -287,7 +291,9 @@ async def _add_when_out(
 ) -> HTMLResponse:
     """A movie that turned out not to be out yet: it is added once it is."""
     item = await _title_card(client, MediaType.MOVIE, tmdb_id, title, year)
-    followed = await follow_as_usual(client, item, FollowLevel.DOWNLOAD)
+    followed = await follow_as_usual(
+        client, item, FollowLevel.DOWNLOAD, is_admin=visitor_of(request).is_admin
+    )
     if followed is None:
         return failure_dialog(request, NOT_ADDED_MESSAGE)
     return await added_dialog(request, client, item, followed, FollowLevel.DOWNLOAD)
@@ -304,6 +310,21 @@ def _started(request: Request, media_type: MediaType, tmdb_id: int, name: str) -
         release_name=name,
         changed_item=item if media_type is MediaType.MOVIE else None,
         actions=JUST_ADDED,
+    )
+
+
+def _asked_an_admin(
+    request: Request, media_type: MediaType, tmdb_id: int, name: str
+) -> HTMLResponse:
+    """Over a limit: an admin decides."""
+    item = CardItem(media_type=media_type, tmdb_id=tmdb_id, title=name)
+    return outcome_dialog(
+        request,
+        WAITS_FOR_ADMIN_TITLE,
+        message=WAITS_FOR_ADMIN_MESSAGE,
+        release_name=name,
+        changed_item=item if media_type is MediaType.MOVIE else None,
+        actions=TitleActions(state=WAITS_FOR_ADMIN_LABEL),
     )
 
 
@@ -328,7 +349,7 @@ def _cap(results: list[TorrentResult], limit: int) -> list[TorrentResult]:
     return shown if best in shown else [*shown[:-1], best]
 
 
-@router.get("/partials/search/torrents", response_class=HTMLResponse)
+@router.get("/partials/search/torrents", response_class=HTMLResponse, dependencies=_ADMIN)
 async def torrents(
     request: Request,
     tmdb_id: int,
@@ -345,7 +366,7 @@ async def torrents(
     )
 
 
-@router.get(SEARCH_PROGRESS_PARTIAL_PATH, response_class=HTMLResponse)
+@router.get(SEARCH_PROGRESS_PARTIAL_PATH, response_class=HTMLResponse, dependencies=_ADMIN)
 async def search_progress(
     request: Request,
     title: str,
@@ -577,6 +598,8 @@ async def download_best(
         )
     if result.job_id is not None:
         return _started(request, media_type, tmdb_id, subject)
+    if result.waits_for_admin:
+        return _asked_an_admin(request, media_type, tmdb_id, subject)
     if result.not_out_yet:
         return await _add_when_out(request, client, tmdb_id, title, year)
     asked: dict[str, Any] = {
@@ -611,7 +634,7 @@ def invalid_link(request: Request) -> HTMLResponse:
     return failure_dialog(request, "Invalid torrent link.", status.HTTP_422_UNPROCESSABLE_CONTENT)
 
 
-@router.post(DOWNLOADS_PATH, response_class=HTMLResponse)
+@router.post(DOWNLOADS_PATH, response_class=HTMLResponse, dependencies=_ADMIN)
 async def start_download(
     request: Request,
     source_url: str = _SOURCE_URL,
@@ -659,7 +682,7 @@ async def start_download(
     return _started(request, media_type, tmdb_id, file_name)
 
 
-@router.delete("/search/cache", response_class=HTMLResponse)
+@router.delete("/search/cache", response_class=HTMLResponse, dependencies=_ADMIN)
 async def clear_cache(request: Request, client: OrchestratorClient = _CLIENT) -> HTMLResponse:
     result = await client.clear_search_cache()
     if result is None or not result.cleared:

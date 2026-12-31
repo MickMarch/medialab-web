@@ -6,6 +6,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 from medialab_contracts import (
+    EMERGENCY_CALLER,
+    AddedBy,
+    Caller,
     FollowStart,
     FollowStartMode,
     MediaType,
@@ -13,6 +16,7 @@ from medialab_contracts import (
     MovieReleaseState,
     MovieStage,
     ReleaseKind,
+    Role,
     UndatedTitle,
     UpcomingRelease,
     UpcomingResponse,
@@ -21,6 +25,7 @@ from medialab_contracts import (
 )
 
 from medialab_web import title_actions
+from medialab_web.auth import Visitor
 from medialab_web.constants import (
     ADDING_LABEL,
     ALMOST_READY_LABEL,
@@ -33,7 +38,7 @@ from medialab_web.constants import (
 from medialab_web.schemas.discover import CardItem
 from medialab_web.schemas.jobs import JobsResponse
 from medialab_web.title_actions import TitleActions, actions_for
-from tests.conftest import make_job
+from tests.conftest import ALEX_ID, make_job, make_person
 from tests.test_watchlist_page import SHOW_ID, _follow, _following
 
 TODAY = date(2026, 12, 25)
@@ -44,6 +49,8 @@ OUT = MovieReleaseState(home_date=TODAY - timedelta(days=9), out_at_home=True)
 AHEAD = MovieReleaseState(home_date=SOON)
 NEW_ONLY = FollowStart(mode=FollowStartMode.NEW_ONLY)
 WHOLE = FollowStart(mode=FollowStartMode.BEGINNING)
+
+ADMIN = Visitor(EMERGENCY_CALLER, Caller(role=Role.ADMIN))
 
 
 @pytest.fixture(autouse=True)
@@ -84,7 +91,7 @@ async def _movie(client, *jobs, release=OUT, stage=MovieStage.WAITING, **card) -
     client.movie_release = AsyncMock(return_value=release)
     client.list_watchlist = AsyncMock(return_value=_listed(card, movie=_movie_state(stage)))
     fields = {"tmdb_id": 1, "media_type": MediaType.MOVIE, "title": "Dune", **card}
-    return await actions_for(client, CardItem(**fields))
+    return await actions_for(client, CardItem(**fields), ADMIN)
 
 
 async def _show(client, *jobs, start=None, new=True, upcoming=None, **card) -> TitleActions:
@@ -93,7 +100,7 @@ async def _show(client, *jobs, start=None, new=True, upcoming=None, **card) -> T
     client.list_watchlist = AsyncMock(return_value=_listed(card, follow=follow))
     client.upcoming = AsyncMock(return_value=upcoming)
     fields = {"tmdb_id": SHOW_ID, "media_type": MediaType.SHOW, "title": "Lost", **card}
-    return await actions_for(client, CardItem(**fields))
+    return await actions_for(client, CardItem(**fields), ADMIN)
 
 
 @pytest.mark.parametrize(
@@ -196,9 +203,9 @@ async def test_a_show_from_the_library_has_its_switch_off(mock_client):
 
 async def test_a_gateway_that_does_not_answer_leaves_the_buttons(mock_client):
     movie = CardItem(tmdb_id=1, media_type=MediaType.MOVIE, title="Dune", year="1984")
-    assert (await actions_for(mock_client, movie)).can_add
+    assert (await actions_for(mock_client, movie, ADMIN)).can_add
     show = CardItem(tmdb_id=2, media_type=MediaType.SHOW, title="Lost", **FOLLOWED)
-    actions = await actions_for(mock_client, show)
+    actions = await actions_for(mock_client, show, ADMIN)
     assert (actions.item, actions.keeps_adding) == (show, None)
 
 
@@ -208,11 +215,11 @@ async def test_the_list_decides_when_the_page_is_old(mock_client):
     client.title_jobs = AsyncMock(return_value=None)
     client.list_watchlist = AsyncMock(return_value=WatchlistResponse(items=[_following()]))
     fields = {"tmdb_id": SHOW_ID, "media_type": MediaType.SHOW, "title": "Lost"}
-    added = await actions_for(client, CardItem(**fields))
+    added = await actions_for(client, CardItem(**fields), ADMIN)
     assert added.item is not None and added.item.following
     assert (added.can_add, added.keeps_adding) == (False, True)
     client.list_watchlist.return_value = WatchlistResponse(items=[])
-    gone = await actions_for(client, CardItem(**fields, **FOLLOWED, in_library=True))
+    gone = await actions_for(client, CardItem(**fields, **FOLLOWED, in_library=True), ADMIN)
     assert (gone.state, gone.keeps_adding) == (IN_LIBRARY_LABEL, False)
 
 
@@ -236,3 +243,31 @@ async def test_a_show_with_news_only_asks_what_to_add_also_when_some_is_there(mo
     posted = {"on_watchlist": True, "watchlist_kind": "following", "follow_level": "updates"}
     actions = await _show(mock_client, in_library=True, **posted)
     assert (actions.state, actions.can_add, actions.keeps_adding) == (IN_LIBRARY_LABEL, True, None)
+
+
+# --- a general user ---
+
+ALEX = Visitor("s", Caller(person=make_person(), name="Alex", role=Role.GENERAL))
+
+
+@pytest.mark.parametrize(("who", "may_change"), [(ALEX_ID, True), ("b" * 32, False)])
+async def test_whoever_added_it_may_change_it(mock_client, who, may_change):
+    listed = _listed(FOLLOWED, movie=_movie_state(MovieStage.WAITING))
+    listed.items[0].added_by = AddedBy(id=who, name="Somebody")
+    listed.items[0].waits_for_admin = True
+    await _movie(mock_client, **FOLLOWED)
+    mock_client.list_watchlist = AsyncMock(return_value=listed)
+    card = CardItem(tmdb_id=1, media_type=MediaType.MOVIE, title="Dune", **FOLLOWED)
+    actions = await actions_for(mock_client, card, ALEX)
+    assert actions.may_change is may_change
+    assert actions.state == "Waits for an admin"
+
+
+async def test_a_general_user_adds_and_nothing_more(general, mock_client):
+    await _movie(mock_client)
+    mock_client.get_settings = AsyncMock(return_value=None)
+    card = {"tmdb_id": "1", "media_type": "movie", "title": "Dune"}
+    text = (await general.get("/partials/discover/detail", params=card)).text
+    assert "Add to Library" in text
+    for hidden in ("Choose a version", "Just keep me posted"):
+        assert hidden not in text

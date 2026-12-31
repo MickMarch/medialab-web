@@ -17,9 +17,9 @@
   </span>
   <span id="busy" class="htmx-indicator muted">Working...</span>
 </form>
-<p class="tools"><button class="link" hx-delete="/search/cache" hx-target="#cache-notice" hx-swap="innerHTML"
+{% if is_admin %}<p class="tools"><button class="link" hx-delete="/search/cache" hx-target="#cache-notice" hx-swap="innerHTML"
    title="Results are cached for a while; clear them to search fresh">Clear search cache</button>
-   <span id="cache-notice" aria-live="polite"></span></p>
+   <span id="cache-notice" aria-live="polite"></span></p>{% endif %}
 <section id="stage"{% if query %} hx-get="{{ search_partial_path }}?{{ {"query": query, "mode": mode.value} | urlencode }}" hx-trigger="load" hx-swap="innerHTML"{% endif %}>
   <p class="muted">Type a title and press Search. Pick a title to add it or watch a trailer.</p>
 </section>

@@ -64,20 +64,20 @@ async def test_each_group_has_its_own_address(logged_in, mock_client, group):
         for view in views:
             here = any(view is row for _, row in group_rows(SERVICES, group))
             assert (f'id="setting-{service}-{view.key}"' in text) is here
-    assert ('name="theme"' in text) is (group is SettingsGroup.APPEARANCE)
-    assert ("Discord people" in text) is (group is SettingsGroup.DISCORD)
+    assert ('name="theme"' in text) is False
+    assert ('hx-get="/partials/people"' in text) is (group is SettingsGroup.PEOPLE)
+    assert ('hx-get="/partials/messages"' in text) is (group is SettingsGroup.DISCORD)
 
 
 async def test_an_old_link_to_a_section_is_sent_to_its_group(logged_in):
-    text = (await logged_in.get("/settings")).text
-    assert (
-        '["messages", "bot-people"]' in text and '"/settings?group=discord" + location.hash' in text
-    )
+    for group in ("people", "discord"):
+        text = (await logged_in.get("/settings", params={"group": group})).text
+        assert '{"bot-people": "people", "messages": "discord"}' in text
 
 
 async def test_an_unknown_group_shows_the_first(logged_in):
     response = await logged_in.get("/settings", params={"group": "nonsense"})
-    assert response.status_code == 200 and 'name="theme"' in response.text
+    assert response.status_code == 200 and "/partials/people" in response.text
 
 
 async def test_a_row_shows_the_plain_name_and_the_key(logged_in, mock_client):

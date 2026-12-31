@@ -23,10 +23,10 @@
     <button type="button" hx-post="{{ list_path }}/follow/check" hx-target="next .{{ follow_notice_class }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ check_now_label }}</button>
     {% if listed.follow %}
     <button type="button" hx-get="{{ add_show_partial_path }}" hx-vals='{{ vals | tojson }}' hx-target="{{ target }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ change_added_label }}</button>
-    {% else %}
+    {% elif is_admin %}
     <button type="button" hx-get="{{ follow_partial_path }}" hx-vals='{{ vals | tojson }}' hx-target="next .{{ follow_notice_class }}" hx-swap="innerHTML">{{ options_label }}</button>
     {% endif %}
-    <button type="button" hx-post="{{ follow_level_partial_path }}" hx-vals='{{ dict(vals, level=level_updates.value) | tojson }}' hx-target="{{ target }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ keep_posted_label }}</button>
+    {% if is_admin %}<button type="button" hx-post="{{ follow_level_partial_path }}" hx-vals='{{ dict(vals, level=level_updates.value) | tojson }}' hx-target="{{ target }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ keep_posted_label }}</button>{% endif %}
   </div>
   <div class="{{ follow_notice_class }}"></div>
 </details>

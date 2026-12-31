@@ -1,6 +1,7 @@
 from medialab_web.client._bot_people import _BotPeopleMixin
 from medialab_web.client._coming_up import _ComingUpMixin
 from medialab_web.client._discover import _DiscoverMixin
+from medialab_web.client._household import _HouseholdMixin
 from medialab_web.client._jobs import _JobsMixin
 from medialab_web.client._library import _LibraryMixin
 from medialab_web.client._notices import _NoticesMixin
@@ -29,5 +30,6 @@ class OrchestratorClient(
     _BotPeopleMixin,
     _LibraryMixin,
     _ComingUpMixin,
+    _HouseholdMixin,
 ):
     """The web UI's single downstream dependency: the medialab-orchestrator gateway."""

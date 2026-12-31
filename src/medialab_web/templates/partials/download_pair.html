@@ -6,6 +6,6 @@
 <span class="download-pair" data-pair="{{ pair }}">
   {% if one_tap is not defined or one_tap %}<button class="primary" hx-post="{{ best_download_path }}" hx-vals='{{ dict(find, pair=pair) | tojson }}' hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML"
           hx-indicator="{{ bar }}" hx-disabled-elt="this">{{ add_label }}</button>{% endif %}
-  {% if choose is not defined or choose %}<button data-choose hx-get="/partials/search/torrents" hx-vals='{{ find | tojson }}'
+  {% if is_admin and (choose is not defined or choose) %}<button data-choose hx-get="/partials/search/torrents" hx-vals='{{ find | tojson }}'
           hx-target="{{ slot }}" hx-swap="{{ slot_swap }}" hx-indicator="{{ bar }}">{{ choose_label }}</button>{% endif %}
 </span>

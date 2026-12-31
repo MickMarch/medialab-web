@@ -9,16 +9,24 @@ from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
-from medialab_web.auth import LoginRequired, check_startup_config
+from medialab_web.auth import AdminRequired, Callers, LoginRequired, check_startup_config
 from medialab_web.client import OrchestratorClient
 from medialab_web.config import AppConfig, config
-from medialab_web.constants import HX_REDIRECT_HEADER, HX_REQUEST_HEADER, SCOPE_NOT_A_NUMBER_MESSAGE
+from medialab_web.constants import (
+    ADMIN_ONLY_MESSAGE,
+    ADMIN_ONLY_TITLE,
+    EMERGENCY_LOGIN_PATH,
+    HX_REDIRECT_HEADER,
+    HX_REQUEST_HEADER,
+    SCOPE_NOT_A_NUMBER_MESSAGE,
+    SESSION_COOKIE_NAME,
+)
 from medialab_web.limiter import limiter
 from medialab_web.rendering import STATIC_DIR, STATIC_PATH, failure_dialog, render
 from medialab_web.routes import (
-    bot_people,
     coming_up,
     discover,
+    household,
     jobs,
     leftovers,
     library,
@@ -26,6 +34,7 @@ from medialab_web.routes import (
     notifications,
     pages,
     people,
+    profile,
     search,
     settings,
     shows,
@@ -54,6 +63,7 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
 
     app = FastAPI(title="medialab-web", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.config = cfg
+    app.state.callers = Callers()
     app.state.limiter = limiter
     app.add_middleware(SlowAPIMiddleware)
 
@@ -61,8 +71,18 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
     async def _redirect_to_login(request: Request, exc: LoginRequired) -> Response:
         if HX_REQUEST_HEADER in request.headers:
             # A plain redirect would put the login page inside a piece of this one.
-            return Response(headers={HX_REDIRECT_HEADER: exc.location})
-        return RedirectResponse(exc.location, status_code=exc.status_code)
+            response = Response(headers={HX_REDIRECT_HEADER: exc.location})
+        else:
+            response = RedirectResponse(exc.location, status_code=exc.status_code)
+        response.delete_cookie(SESSION_COOKIE_NAME)
+        return response
+
+    @app.exception_handler(AdminRequired)
+    async def _admins_only(request: Request, exc: AdminRequired) -> Response:
+        if HX_REQUEST_HEADER in request.headers:
+            return failure_dialog(request, ADMIN_ONLY_MESSAGE, exc.status_code, ADMIN_ONLY_TITLE)
+        context = {"title": ADMIN_ONLY_TITLE, "message": ADMIN_ONLY_MESSAGE}
+        return render(request, "refused.html", context, status_code=exc.status_code)
 
     @app.exception_handler(search.ScopeError)
     async def _not_a_number(request: Request, exc: search.ScopeError) -> Response:
@@ -75,7 +95,10 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
         return render(
             request,
             "login.html",
-            {"error": "Too many attempts; wait a minute."},
+            {
+                "error": "Too many attempts; wait a minute.",
+                "is_emergency": request.url.path == EMERGENCY_LOGIN_PATH,
+            },
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         )
 
@@ -86,7 +109,8 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
     app.include_router(jobs.router)
     app.include_router(search.router)
     app.include_router(settings.router)
-    app.include_router(bot_people.router)
+    app.include_router(household.router)
+    app.include_router(profile.router)
     app.include_router(messages.router)
     app.include_router(notifications.router)
     app.include_router(discover.router)

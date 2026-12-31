@@ -6,17 +6,22 @@ from unittest.mock import AsyncMock
 
 import pytest
 from medialab_contracts import (
+    AddedBy,
     AttentionCause,
     AttentionItem,
     AttentionKind,
+    CancelResult,
     ComingUpCard,
     ComingUpPart,
     ComingUpResponse,
     FollowedTitle,
     FollowLevel,
     JobProgress,
+    LimitReason,
     MediaType,
+    OverLimitDecision,
     PartState,
+    PersonState,
     ReleaseKind,
     UpcomingRelease,
     UpcomingResponse,
@@ -29,6 +34,8 @@ from medialab_web.constants import (
     LOOKING_LABEL,
     START_ALL_LABEL,
 )
+from medialab_web.schemas.errors import GatewayError
+from tests.conftest import ALEX_ID, make_person
 
 PAGE = "/coming-up"
 PARTIAL = "/partials/coming-up"
@@ -243,3 +250,68 @@ async def test_the_focus_and_an_open_question_survive_a_redraw(logged_in, mock_c
     focusable = re.findall(r"<(?:a|summary|button)\b[^>]*>", body)
     assert focusable and all(" id=" in tag for tag in focusable)
     assert "[!document.querySelector('dialog[open]')]" in body
+
+
+# --- who added it, and what waits for an admin ---
+
+ALEX = AddedBy(id=ALEX_ID, name="Alex")
+SAM = AddedBy(id="b" * 32, name="Sam")
+CALL_OFF = f'hx-delete="{PARTIAL}/show/7"'
+TOO_MUCH = AttentionItem(
+    kind=AttentionKind.OVER_LIMIT,
+    **STICK,
+    season=3,
+    limit=LimitReason.SIZE,
+    size_bytes=130 * 1024**3,
+    added_by=ALEX,
+)
+
+
+async def test_a_card_says_who_added_it(general, mock_client):
+    text = await _text(general, mock_client, _page(waiting=[_show(added_by=ALEX)]))
+    assert "Added by you" in text and CALL_OFF in text
+    text = await _text(general, mock_client, _page(waiting=[_show(added_by=SAM)]))
+    assert "Added by <bdi>Sam</bdi>" in text and CALL_OFF not in text
+
+
+async def test_an_admin_can_call_off_anything_that_is_not_ready(logged_in, mock_client):
+    assert CALL_OFF in await _text(logged_in, mock_client, _page(waiting=[_show()]))
+    assert CALL_OFF not in await _text(logged_in, mock_client, _page(ready=[_show()]))
+
+
+async def test_calling_off_draws_the_page_again_or_says_why_not(general, mock_client):
+    mock_client.coming_up = AsyncMock(return_value=_page())
+    mock_client.cancel_title = AsyncMock(return_value=CancelResult(is_removed=True, downloads=1))
+    assert "Nothing" in (await general.delete(f"{PARTIAL}/show/7")).text
+    mock_client.cancel_title.assert_awaited_once_with(MediaType.SHOW, 7)
+    refusal = GatewayError(code="NOT_YOURS", detail="Sam added this.", status_code=403)
+    mock_client.cancel_title = AsyncMock(return_value=refusal)
+    assert "Sam added this." in (await general.delete(f"{PARTIAL}/show/7")).text
+
+
+@pytest.mark.parametrize(
+    ("fields", "words"),
+    [({"is_delayed": True}, "Delayed"), ({"waits_for_admin": True}, "Waits for an admin")],
+)
+async def test_what_holds_a_title_up_is_said_in_plain_words(general, mock_client, fields, words):
+    text = await _text(general, mock_client, _page(waiting=[_show(added_by=ALEX, **fields)]))
+    assert f'<span class="badge">{words}</span>' in text
+
+
+async def test_an_admin_decides_about_what_is_over_a_limit(logged_in, mock_client):
+    text = await _text(logged_in, mock_client, _page(attention=[TOO_MUCH]))
+    assert "more than one request may take" in text and "Added by <bdi>Alex</bdi>" in text
+    assert """'{"is_allowed": true, "season": 3}'""" in text and ">Not now<" in text
+    mock_client.decide_over_limit = AsyncMock(return_value=True)
+    path = f"{PARTIAL}/show/7/over-limit"
+    form = {"is_allowed": "false", "season": "3"}
+    assert (await logged_in.post(path, data=form)).status_code == 200
+    mock_client.decide_over_limit.assert_awaited_once_with(
+        MediaType.SHOW, 7, OverLimitDecision(is_allowed=False, season=3)
+    )
+
+
+async def test_whoever_waits_for_approval_is_on_top(logged_in, mock_client):
+    waiting = make_person(state=PersonState.WAITING)
+    text = await _text(logged_in, mock_client, _page(people_waiting=[waiting]))
+    assert "Needs attention (1)" in text and 'href="/settings?group=people"' in text

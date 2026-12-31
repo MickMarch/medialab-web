@@ -2,12 +2,36 @@
 {% block title %}Sign in - {% endblock %}
 {% block banner %}{% endblock %}
 {% block content %}
-<form class="card login" method="post" action="/login">
-  <h1>Sign in</h1>
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  <label>Password
-    <input type="password" name="password" autocomplete="current-password" autofocus required>
+{% if is_waiting %}
+<section class="card login">
+  <h1>Almost there</h1>
+  <p>Ask {{ admins | join(" or ") if admins else "whoever runs medialab" }} to let you in. Then sign in again.</p>
+  <a class="button primary" href="{{ login_path }}">Sign in again</a>
+</section>
+{% elif is_emergency %}
+<form class="card login" method="post" action="{{ emergency_login_path }}">
+  <h1>Emergency key</h1>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <p class="muted">For whoever runs medialab: to let the first person in, or while Jellyfin is down.</p>
+  <label>Emergency key
+    <input type="password" name="key" autocomplete="off" autofocus required>
   </label>
   <button type="submit" class="primary">Sign in</button>
+  <a href="{{ login_path }}">Sign in with a name</a>
 </form>
+{% else %}
+<form class="card login" method="post" action="{{ login_path }}">
+  <h1>Sign in</h1>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <p class="muted">With your Jellyfin name and password.</p>
+  <label>Name
+    <input type="text" name="name" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus required>
+  </label>
+  <label>Password
+    <input type="password" name="password" autocomplete="current-password" required>
+  </label>
+  <button type="submit" class="primary">Sign in</button>
+  <a class="muted" href="{{ emergency_login_path }}">Use the emergency key</a>
+</form>
+{% endif %}
 {% endblock %}

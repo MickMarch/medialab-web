@@ -6,6 +6,7 @@ import pytest
 
 from medialab_web.constants import (
     APPEARANCE_PATH,
+    AVATAR_COLOURS,
     DEFAULT_THEME,
     SESSION_COOKIE_NAME,
     THEME_COOKIE,
@@ -102,6 +103,12 @@ def test_fallback_is_the_default_theme_in_the_dark() -> None:
     assert fallback == {name: dark for name, (_, dark) in _palette(DEFAULT_THEME).items()}
 
 
+def test_a_letter_reads_well_on_every_avatar_colour() -> None:
+    rules = re.findall(r"\.avatar-(\d) \{ background: (#\w{6}); color: (#\w{6}); \}", _THEMES_CSS)
+    assert [int(number) for number, _, _ in rules] == list(range(AVATAR_COLOURS))
+    assert all(_contrast(back, text) >= MIN_CONTRAST for _, back, text in rules)
+
+
 def test_plain_badge_sets_its_own_text_colour() -> None:
     badge = re.search(r"^\.badge \{(.*?)\}", _LAYOUT_CSS, re.M)
     assert badge is not None and " color: var(--fg)" in badge.group(1)
@@ -120,7 +127,7 @@ async def test_default_follows_the_device(client) -> None:
 async def test_choice_is_kept_and_shown(logged_in) -> None:
     response = await logged_in.post(APPEARANCE_PATH, data={"theme": "gruvbox", "mode": "dark"})
     assert response.status_code == 303
-    page = (await logged_in.get("/settings")).text
+    page = (await logged_in.get("/profile")).text
     assert 'data-theme="gruvbox" data-mode="dark"' in page
     assert '<option value="gruvbox" selected>' in page
     assert '<option value="dark" selected>' in page

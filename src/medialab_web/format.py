@@ -3,7 +3,8 @@
 import re
 from datetime import UTC, date, datetime
 from typing import Protocol
-from urllib.parse import quote, quote_plus
+from urllib.parse import quote, quote_plus, urlencode
+from zlib import crc32
 
 from markupsafe import Markup, escape
 from medialab_contracts import (
@@ -25,6 +26,7 @@ from medialab_contracts import (
 
 from medialab_web.constants import (
     ALL_DOWNLOADS_PATH,
+    AVATAR_COLOURS,
     COMING_UP_ID_PREFIX,
     COMING_UP_PATH,
     DATE_LENGTH,
@@ -42,6 +44,7 @@ from medialab_web.constants import (
     NEVER_TEXT,
     NOT_CHECKED_TEXT,
     PEOPLE_PATH,
+    PERSON_PICTURE_PATH,
     RELEASE_CODE_SEPARATOR,
     RELEASE_NAME_SEPARATORS,
     ROTTEN_TOMATOES_SEARCH_URL,
@@ -60,6 +63,13 @@ from medialab_web.constants import (
 )
 from medialab_web.media import from_tmdb_media_type
 from medialab_web.schemas.jobs import JobView
+
+
+class _Pictured(Protocol):
+    @property
+    def id(self) -> str: ...
+    @property
+    def picture_tag(self) -> str | None: ...
 
 
 class _Titled(Protocol):
@@ -275,6 +285,17 @@ def review_links(title: TitleDetail) -> list[tuple[str, str]]:
 
 def person_url(person_id: int) -> str:
     return f"{PEOPLE_PATH}/{person_id}"
+
+
+def avatar_class(person_id: str) -> str:
+    """The colour behind the first letter of somebody without a picture; always the same."""
+    return f"avatar-{crc32(person_id.encode()) % AVATAR_COLOURS}"
+
+
+def person_picture_url(person: _Pictured) -> str:
+    """Another address once the picture changed, so no browser keeps the old one."""
+    path = PERSON_PICTURE_PATH.format(person_id=person.id)
+    return f"{path}?{urlencode({'v': person.picture_tag or ''})}"
 
 
 def follow_actions_id(item: _Titled) -> str:

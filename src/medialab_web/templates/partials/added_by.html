@@ -1,0 +1,5 @@
+{#- added_by(who, visitor): who added a title, with their picture. -#}
+{% from "partials/avatar.html" import avatar %}
+{% macro added_by(who, visitor) -%}
+{{ avatar(who, "small") }} Added by {% if visitor and visitor.added(who) %}you{% else %}<bdi>{{ who.name }}</bdi>{% endif %}
+{%- endmacro %}

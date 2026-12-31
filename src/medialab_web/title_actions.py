@@ -18,6 +18,7 @@ from medialab_contracts import (
     WatchlistItem,
 )
 
+from medialab_web.auth import Visitor
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
     ADDING_LABEL,
@@ -35,6 +36,7 @@ from medialab_web.constants import (
     NEXT_EPISODE_TEXT,
     PERCENT_MAX,
     RETRYABLE_STATUSES,
+    WAITS_FOR_ADMIN_LABEL,
 )
 from medialab_web.releases import day_text, home_text, local_today, movie_buttons
 from medialab_web.schemas.discover import CardItem
@@ -62,6 +64,8 @@ class TitleActions:
     """The title as the list has it now; the page may have been drawn before."""
     listed: WatchlistItem | None = None
     """Its entry on the list, for the options of a title that is being added."""
+    may_change: bool = True
+    """Whether whoever looks at it may stop or change it: they added it, or are an admin."""
 
 
 JUST_ADDED = TitleActions(state=ADDING_LABEL)
@@ -104,13 +108,20 @@ async def as_listed_now(
     return item.as_listed(entry), entry
 
 
-async def actions_for(client: OrchestratorClient, item: CardItem) -> TitleActions:
+async def actions_for(client: OrchestratorClient, item: CardItem, visitor: Visitor) -> TitleActions:
     now, jobs = await gather(as_listed_now(client, item), _jobs(client, item))
     item, listed = now or (item, None)
     draw = _movie_actions if item.media_type is MediaType.MOVIE else _show_actions
     is_added = item.followed_level is FollowLevel.DOWNLOAD
     actions = await draw(client, item, listed, jobs)
-    return replace(actions, item=item, listed=listed if is_added else None)
+    if listed is not None and listed.waits_for_admin and actions.state != IN_LIBRARY_LABEL:
+        actions = replace(actions, state=WAITS_FOR_ADMIN_LABEL)
+    return replace(
+        actions,
+        item=item,
+        listed=listed if is_added else None,
+        may_change=listed is None or visitor.may_change(listed.added_by),
+    )
 
 
 async def _movie_actions(

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "partials/avatar.html" import avatar %}
+{% block title %}{{ profile_label }} - {% endblock %}
+{% block nav %}{% include "partials/nav.html" %}{% endblock %}
+{% block content %}
+<h1>{{ profile_label }}</h1>
+{% if person %}
+<section class="card settings">
+  <div class="profile-picture">
+    {{ avatar(person, "large") }}
+    <div>
+      <div class="picture-buttons">
+        <label class="button file-button">{{ "Change picture" if person.picture_tag else "Add a picture" }}
+          <input type="file" class="visually-hidden" accept="image/jpeg,image/png,image/webp" onchange="savePicture(this)">
+        </label>
+        {% if person.picture_tag %}<button type="button" onclick="changePicture('DELETE')">Remove picture</button>{% endif %}
+      </div>
+      <p class="muted" id="picture-status" role="status">Jellyfin shows the same picture. JPEG, PNG or WebP, up to 10 MB.</p>
+    </div>
+  </div>
+  <form class="profile-name" method="post" action="{{ profile_name_path }}">
+    <label>Name
+      <input type="text" name="name" value="{{ person.name }}" maxlength="{{ person_name_max }}" autocomplete="nickname" required>
+    </label>
+    <button class="primary">Save</button>
+    {% if name_error %}<p class="error" role="alert">{{ name_error }}</p>{% endif %}
+  </form>
+  <p class="muted">You sign in as <bdi>{{ person.account_name }}</bdi>. That stays the same.</p>
+</section>
+<script>
+  function savePicture(input) {
+    if (input.files.length) { changePicture("PUT", input.files[0]); }
+    input.value = "";
+  }
+  async function changePicture(method, file) {
+    const status = document.getElementById("picture-status");
+    status.className = "muted";
+    status.textContent = "Working...";
+    let wrong = "medialab did not answer. Try again in a moment.";
+    try {
+      const response = await fetch("{{ profile_picture_path }}", {method: method, body: file, headers: file ? {"Content-Type": "application/octet-stream"} : {}});
+      // A redirect is the login page.
+      if (response.redirected || response.status === 204) { location.reload(); return; }
+      wrong = await response.text();
+    } catch (error) { /* said below */ }
+    status.className = "error";
+    status.textContent = wrong;
+  }
+</script>
+{% if person.discord_user_id %}
+<section class="card settings">
+  <h2>Discord messages</h2>
+  <p class="muted">A private message when something is ready to watch.</p>
+  <div class="profile-messages">{% include "partials/profile_messages.html" %}</div>
+</section>
+{% endif %}
+{% else %}
+<section class="card settings">
+  <p>You are signed in with the emergency key, which has no name or picture. Sign in with your own name for everyday use.</p>
+</section>
+{% endif %}
+<section class="card settings">
+  <h2>Look and start page</h2>
+  <p class="muted">Kept in this browser only.</p>
+  <form class="appearance" method="post" action="{{ appearance_path }}" onchange="applyAppearance(this, event.target)">
+    <label>Theme
+      <select name="theme">
+        {% for value, label in theme_labels.items() %}<option value="{{ value.value }}"{% if value == theme %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Light or dark
+      <select name="mode">
+        {% for value, label in theme_mode_labels.items() %}<option value="{{ value.value }}"{% if value == theme_mode %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Start page
+      <select name="start">
+        {% for value, label in start_page_labels.items() %}<option value="{{ value.value }}"{% if value == start_page %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <noscript><button>Apply</button></noscript>
+  </form>
+  <script>
+    // Applied and saved without a reload, so the menu keeps its focus.
+    function applyAppearance(form, changed) {
+      document.documentElement.dataset.theme = form.elements.theme.value;
+      document.documentElement.dataset.mode = form.elements.mode.value;
+      const body = new URLSearchParams(new FormData(form));
+      // Only a start page someone chose is saved: a new default still reaches the others.
+      if (changed !== form.elements.start) { body.delete("start"); }
+      fetch(form.action, {method: "POST", body: body, redirect: "manual"});
+    }
+  </script>
+</section>
+<form method="post" action="{{ logout_path }}"><button>Sign out</button></form>
+{% endblock %}
