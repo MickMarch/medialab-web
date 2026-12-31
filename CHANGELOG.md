@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-31
+
 ### Added
 
 - Needs attention on Coming Up has a button for everything that can be done: try another copy, try again, choose a version, give up, how to go on with a season, let somebody in, and more (MickMarch/medialab#263).
