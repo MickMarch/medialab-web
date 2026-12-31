@@ -25,6 +25,8 @@ from medialab_web.rendering import (
 
 MIN_CONTRAST = 4.5
 MIN_SHAPE_CONTRAST = 3.0
+MIN_BUTTON_DISTANCE = 40.0
+"""Between two colours as points of red, green and blue."""
 TEXT_PAIRS = [
     ("fg", "bg"),
     ("fg", "card"),
@@ -81,6 +83,18 @@ def test_what_is_selected_stands_out_and_is_not_the_button_colour(theme: Theme) 
         assert selected not in (palette["fill"][side], palette["accent"][side])
         assert _contrast(selected, palette["bg"][side]) >= MIN_SHAPE_CONTRAST
         assert _contrast(selected, palette["card"][side]) >= MIN_SHAPE_CONTRAST
+
+
+def _distance(one: str, other: str) -> float:
+    pairs = ((int(one[i : i + 2], 16), int(other[i : i + 2], 16)) for i in (1, 3, 5))
+    return sum((a - b) ** 2 for a, b in pairs) ** 0.5
+
+
+@pytest.mark.parametrize("theme", list(Theme))
+def test_deleting_does_not_look_like_the_main_button(theme: Theme) -> None:
+    palette = _palette(theme)
+    for side in (0, 1):
+        assert _distance(palette["bad"][side], palette["fill"][side]) >= MIN_BUTTON_DISTANCE
 
 
 def test_layout_names_no_colour_itself() -> None:

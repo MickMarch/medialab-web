@@ -431,6 +431,12 @@ APPEARANCE_COOKIE_SECONDS = 365 * 24 * 60 * 60
 class Theme(StrEnum):
     """A palette in ``static/themes.css``; remembered in ``THEME_COOKIE``."""
 
+    OCEAN = "ocean"
+    FOREST = "forest"
+    BERRY = "berry"
+    SUNSET = "sunset"
+    ROYAL = "royal"
+    CHERRY = "cherry"
     SLATE = "slate"
     CATPPUCCIN = "catppuccin"
     ROSE_PINE = "rose-pine"
@@ -449,6 +455,12 @@ class ThemeMode(StrEnum):
 DEFAULT_THEME = Theme.SLATE
 DEFAULT_THEME_MODE = ThemeMode.SYSTEM
 THEME_LABELS = {
+    Theme.OCEAN: "Ocean",
+    Theme.FOREST: "Forest",
+    Theme.BERRY: "Berry",
+    Theme.SUNSET: "Sunset",
+    Theme.ROYAL: "Royal",
+    Theme.CHERRY: "Cherry",
     Theme.SLATE: "Slate",
     Theme.CATPPUCCIN: "Catppuccin",
     Theme.ROSE_PINE: "Rose Pine",
