@@ -11,7 +11,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Everyone signs in with their own Jellyfin name and password.** Whoever is new waits until an admin lets them in (MickMarch/medialab#262).
 - **General users and admins.** A general user finds and adds titles, sees Coming Up and the library, and can call off what they added. Settings, All downloads, deleting, choosing a version and "Just keep me posted" are for admins (MickMarch/medialab#262).
 - **People** in Settings: approve, change the role of, connect to Discord and remove whoever uses medialab. It replaces Discord people, who are listed below it (MickMarch/medialab#262).
-- **Profile**, behind the picture in the top corner: name, picture, Discord messages, look, start page and Sign out (MickMarch/medialab#262).
+- **Profile**, behind the picture in the top corner: name, picture, Discord messages, look, start page, Sign out, and Sign out on every device (MickMarch/medialab#262).
 - Coming Up and each title say who added them. "Don't add it" calls off a title that is not ready yet. A title that needs an admin says "Delayed" or "Waits for an admin" (MickMarch/medialab#262).
 - Needs attention lists who waits to be let in, and what a general user added that is over a limit, with Allow and Not now (MickMarch/medialab#262).
 
@@ -19,6 +19,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `WEB_PASSWORD` is now the emergency key, behind a small link on the sign-in page. It opens everything as an admin without a name: to approve the first person, or while Jellyfin is down. Everyone signs in again once after this update (MickMarch/medialab#262).
 - The look and the start page moved from Settings to Profile.
+- A form that another website sent is refused (MickMarch/medialab#262).
 
 ## [0.45.0] - 2026-12-30
 

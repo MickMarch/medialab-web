@@ -4,15 +4,16 @@ from copy import copy
 from typing import Any, Self, TypeVar, cast
 
 import httpx
-from medialab_contracts import API_KEY_HEADER, PERSON_HEADER
+from medialab_contracts import API_KEY_HEADER, PERSON_HEADER, AccessCode
 from pydantic import BaseModel, ValidationError
 
-from medialab_web.schemas.errors import GatewayError
+from medialab_web.schemas.errors import GatewayError, NotAllowedError
 
 logger = logging.getLogger(__name__)
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 _CHANGE_TIMEOUT_SECONDS = 30.0
+_NOT_ALLOWED_CODES = frozenset({AccessCode.ADMIN_ONLY.value, AccessCode.NOT_YOURS.value})
 
 
 class _BaseClient:
@@ -76,6 +77,7 @@ class _BaseClient:
             response = await self._http.post(path, json=json or {}, timeout=timeout)
             if response.status_code != expected_status:
                 logger.warning("POST %s returned %d", path, response.status_code)
+                self._stop_when_not_allowed(response)
                 return None
             return response.json()
         except httpx.TimeoutException:
@@ -169,6 +171,7 @@ class _BaseClient:
             response = await self._http.put(path, json=json or {})
             if response.status_code != httpx.codes.OK:
                 logger.warning("PUT %s returned %d", path, response.status_code)
+                self._stop_when_not_allowed(response)
                 return None
             return response.json()
         except httpx.TimeoutException:
@@ -186,6 +189,7 @@ class _BaseClient:
             response = await self._http.delete(path, timeout=timeout)
             if response.status_code != httpx.codes.OK:
                 logger.warning("DELETE %s returned %d", path, response.status_code)
+                self._stop_when_not_allowed(response)
                 return None
             return response.json()
         except httpx.TimeoutException:
@@ -210,6 +214,7 @@ class _BaseClient:
             return False
         if response.status_code != httpx.codes.NO_CONTENT:
             logger.warning("POST %s returned %d", path, response.status_code)
+            self._stop_when_not_allowed(response)
             return False
         return True
 
@@ -222,6 +227,7 @@ class _BaseClient:
             return False
         if response.status_code != httpx.codes.NO_CONTENT:
             logger.warning("PUT %s returned %d", path, response.status_code)
+            self._stop_when_not_allowed(response)
             return False
         return True
 
@@ -234,8 +240,17 @@ class _BaseClient:
             return False
         if response.status_code != httpx.codes.NO_CONTENT:
             logger.warning("DELETE %s returned %d", path, response.status_code)
+            self._stop_when_not_allowed(response)
             return False
         return True
+
+    @classmethod
+    def _stop_when_not_allowed(cls, response: httpx.Response) -> None:
+        if response.status_code != httpx.codes.FORBIDDEN:
+            return
+        refusal = cls._parse_error(response.status_code, response.json())
+        if refusal is not None and refusal.code in _NOT_ALLOWED_CODES:
+            raise NotAllowedError(refusal.detail)
 
     @staticmethod
     def _parse(model: type[ModelT], data: dict | None) -> ModelT | None:

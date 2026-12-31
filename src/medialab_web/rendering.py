@@ -177,6 +177,7 @@ from medialab_web.constants import (
     SETTINGS_PATH,
     SHOW_PART_LABELS,
     SHOWTIMES_LABEL,
+    SIGN_OUT_EVERYWHERE_PATH,
     START_ALL_LABEL,
     START_ALL_PARTIAL_PATH,
     START_PAGE_COOKIE,
@@ -472,6 +473,7 @@ templates.env.globals["attention_kind"] = AttentionKind
 templates.env.globals["login_path"] = LOGIN_PATH
 templates.env.globals["emergency_login_path"] = EMERGENCY_LOGIN_PATH
 templates.env.globals["logout_path"] = LOGOUT_PATH
+templates.env.globals["sign_out_everywhere_path"] = SIGN_OUT_EVERYWHERE_PATH
 templates.env.globals["profile_path"] = PROFILE_PATH
 templates.env.globals["profile_label"] = PROFILE_LABEL
 templates.env.globals["profile_name_path"] = PROFILE_NAME_PATH

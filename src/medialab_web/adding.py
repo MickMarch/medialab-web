@@ -39,12 +39,15 @@ async def follow_title(
             return None
         # The page may be old: a title that was started since stays.
         is_new = added.kind is WatchlistKind.SAVED
-    if isinstance(request, FollowRequest):
-        followed = await client.follow_show(item.tmdb_id, request)
-    else:
-        followed = await client.follow_movie(item.tmdb_id, request)
-    if followed is None and is_new:
-        await client.remove_from_watchlist(item.media_type, item.tmdb_id)
+    followed = None
+    try:
+        if isinstance(request, FollowRequest):
+            followed = await client.follow_show(item.tmdb_id, request)
+        else:
+            followed = await client.follow_movie(item.tmdb_id, request)
+    finally:
+        if followed is None and is_new:
+            await client.remove_from_watchlist(item.media_type, item.tmdb_id)
     return followed
 
 

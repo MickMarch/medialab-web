@@ -70,6 +70,10 @@ class _HouseholdMixin(_BaseClient):
     async def remove_picture(self, person_id: str) -> HouseholdPerson | GatewayError | None:
         return self._person(await self._delete_or_error(self._picture_path(person_id)))
 
+    async def sign_out_everywhere(self, person_id: str) -> bool:
+        """Every browser this person signed in with has to sign in again."""
+        return await self._post_no_content(f"{_HOUSEHOLD_PATH}/{person_id}/sign-out")
+
     @staticmethod
     def _picture_path(person_id: str) -> str:
         return f"{_HOUSEHOLD_PATH}/{person_id}/picture"

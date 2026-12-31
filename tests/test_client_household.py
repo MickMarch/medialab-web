@@ -21,7 +21,7 @@ from medialab_contracts import (
 )
 
 from medialab_web.client import OrchestratorClient
-from medialab_web.schemas.errors import GatewayError
+from medialab_web.schemas.errors import GatewayError, NotAllowedError
 from tests.conftest import ALEX_ID, make_person
 
 BASE = "/api/v1/household"
@@ -119,3 +119,23 @@ async def test_a_picture_or_none(gateway):
     assert await client.person_picture(ALEX_ID) == (b"png", "image/png")
     gateway.answer = httpx.Response(404)
     assert await client.person_picture(ALEX_ID) is None
+
+
+@pytest.mark.parametrize("code", ["NOT_YOURS", "ADMIN_ONLY", "OTHER"])
+async def test_a_plain_change_raises_only_what_is_not_allowed(code):
+    body = {"status": "error", "code": code, "detail": "Sam added it."}
+    client = OrchestratorClient("http://gateway", "k")
+    client._http = httpx.AsyncClient(
+        base_url="http://gateway",
+        transport=httpx.MockTransport(lambda _: httpx.Response(403, json=body)),
+    )
+    for call in (
+        client.remove_from_watchlist(MediaType.MOVIE, 1),
+        client.retry_movie(1),
+        client.sign_out_everywhere("a"),
+    ):
+        if code == "OTHER":
+            assert not await call
+        else:
+            with pytest.raises(NotAllowedError, match="Sam added it"):
+                await call

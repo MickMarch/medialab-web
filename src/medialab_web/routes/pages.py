@@ -1,5 +1,6 @@
 """Full pages: signing in and out, and the shell of All downloads."""
 
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Request, status
@@ -15,6 +16,7 @@ from pydantic import SecretStr, ValidationError
 from slowapi.util import get_remote_address
 
 from medialab_web.auth import (
+    Visitor,
     is_emergency_key,
     issue_session,
     read_session,
@@ -29,7 +31,9 @@ from medialab_web.constants import (
     HOME_PATH,
     LOGIN_PATH,
     LOGOUT_PATH,
+    NOT_ALLOWED_TITLE,
     SESSION_COOKIE_NAME,
+    SIGN_OUT_EVERYWHERE_PATH,
     START_PAGE_COOKIE,
     START_PAGE_PATHS,
 )
@@ -40,10 +44,12 @@ from medialab_web.routes.search import search_timeout_seconds
 from medialab_web.schemas.errors import GatewayError
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 _CLIENT = Depends(get_client)
 _SERVICE_CLIENT = Depends(get_service_client)
 _LOGIN_PAGE = "login.html"
+_NOT_SIGNED_OUT = "medialab did not answer, so every device is still signed in. Try again."
 _WRONG = "Wrong name or password."
 _WRONG_KEY = "Wrong emergency key."
 _CANNOT_CHECK = "medialab cannot check that right now. Try again in a moment."
@@ -117,12 +123,26 @@ async def login(
 async def emergency_login(request: Request, key: _Typed = "") -> HTMLResponse | RedirectResponse:
     if is_emergency_key(request.app.state.config, key):
         return _signed_in(request, EMERGENCY_CALLER)
+    logger.warning("A wrong emergency key was tried from %s", get_remote_address(request))
     return render(
         request,
         _LOGIN_PAGE,
         {"error": _WRONG_KEY, "is_emergency": True},
         status_code=status.HTTP_401_UNAUTHORIZED,
     )
+
+
+@router.post(SIGN_OUT_EVERYWHERE_PATH, response_model=None)
+async def sign_out_everywhere(
+    request: Request,
+    visitor: Annotated[Visitor, Depends(require_session)],
+    client: Annotated[OrchestratorClient, Depends(get_client)],
+) -> HTMLResponse | RedirectResponse:
+    person = visitor.caller.person
+    if person is not None and not await client.sign_out_everywhere(person.id):
+        context = {"title": NOT_ALLOWED_TITLE, "message": _NOT_SIGNED_OUT}
+        return render(request, "refused.html", context, status.HTTP_502_BAD_GATEWAY)
+    return await logout(request)
 
 
 @router.post(LOGOUT_PATH)

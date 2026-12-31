@@ -35,6 +35,7 @@ CALLERS_MAX = 200
 LOGIN_PATH = "/login"
 EMERGENCY_LOGIN_PATH = LOGIN_PATH + "/emergency"
 LOGOUT_PATH = "/logout"
+SIGN_OUT_EVERYWHERE_PATH = LOGOUT_PATH + "/everywhere"
 HOME_PATH = "/"
 """Opens the chosen start page."""
 JOBS_PATH = "/jobs"
@@ -498,6 +499,10 @@ NOTICE_WARNING_TEXT = {
 }
 ADMIN_ONLY_TITLE = "Only for an admin"
 ADMIN_ONLY_MESSAGE = "Only an admin of medialab can open or change this."
+NOT_ALLOWED_TITLE = "Not changed"
+GATEWAY_AWAY_TITLE = "medialab is not answering"
+GATEWAY_AWAY_MESSAGE = "It may be starting. Try again in a moment."
+FOREIGN_FORM_MESSAGE = "This was sent from another website, so nothing was done."
 GATEWAY_DOWN_TEXT = "The gateway is not answering, so problems cannot be checked right now."
 HX_REQUEST_HEADER = "HX-Request"
 HX_REDIRECT_HEADER = "HX-Redirect"

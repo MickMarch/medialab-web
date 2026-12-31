@@ -139,6 +139,13 @@ class AdminRequired(HTTPException):
         super().__init__(status_code=status.HTTP_403_FORBIDDEN)
 
 
+class GatewayAway(HTTPException):
+    """Nobody can say who this is right now. Turned into a page or a dialog."""
+
+    def __init__(self) -> None:
+        super().__init__(status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
 async def _caller(request: Request, session: str) -> Caller:
     if session == EMERGENCY_CALLER:
         return Caller(role=Role.ADMIN)
@@ -152,7 +159,9 @@ async def _caller(request: Request, session: str) -> Caller:
     if isinstance(answer, GatewayError) and answer.code == AccessCode.SIGNED_OUT.value:
         callers.forget(session)
         raise LoginRequired()
-    return callers.last(session) or Caller(role=Role.GENERAL)
+    if last := callers.last(session):
+        return last
+    raise GatewayAway()
 
 
 async def require_session(request: Request) -> Visitor:

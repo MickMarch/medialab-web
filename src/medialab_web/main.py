@@ -1,23 +1,34 @@
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
 
 import uvicorn
 from fastapi import FastAPI, Request, Response, status
-from fastapi.responses import RedirectResponse
+from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
-from medialab_web.auth import AdminRequired, Callers, LoginRequired, check_startup_config
+from medialab_web.auth import (
+    AdminRequired,
+    Callers,
+    GatewayAway,
+    LoginRequired,
+    check_startup_config,
+)
 from medialab_web.client import OrchestratorClient
 from medialab_web.config import AppConfig, config
 from medialab_web.constants import (
     ADMIN_ONLY_MESSAGE,
     ADMIN_ONLY_TITLE,
     EMERGENCY_LOGIN_PATH,
+    FOREIGN_FORM_MESSAGE,
+    GATEWAY_AWAY_MESSAGE,
+    GATEWAY_AWAY_TITLE,
     HX_REDIRECT_HEADER,
     HX_REQUEST_HEADER,
+    NOT_ALLOWED_TITLE,
     SCOPE_NOT_A_NUMBER_MESSAGE,
     SESSION_COOKIE_NAME,
 )
@@ -43,8 +54,19 @@ from medialab_web.routes import (
     trailers,
     watchlist,
 )
+from medialab_web.schemas.errors import NotAllowedError
 
 logger = logging.getLogger(__name__)
+_ONLY_LOOKING = frozenset({"GET", "HEAD", "OPTIONS"})
+
+
+def _is_foreign(request: Request) -> bool:
+    """Whether another website sent this. The cookie alone does not tell: a
+    browser also sends it for another port of the same computer."""
+    origin = request.headers.get("origin")
+    if request.method in _ONLY_LOOKING or origin is None:
+        return False
+    return urlsplit(origin).netloc.lower() != request.headers.get("host", "").lower()
 
 
 def create_app(cfg: AppConfig | None = None) -> FastAPI:
@@ -67,6 +89,21 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
     app.state.limiter = limiter
     app.add_middleware(SlowAPIMiddleware)
 
+    @app.middleware("http")
+    async def _own_forms_only(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        if _is_foreign(request):
+            logger.warning("Refused a form of another website for %s", request.url.path)
+            return PlainTextResponse(FOREIGN_FORM_MESSAGE, status.HTTP_403_FORBIDDEN)
+        return await call_next(request)
+
+    def _said(request: Request, title: str, message: str, status_code: int) -> Response:
+        if HX_REQUEST_HEADER in request.headers:
+            return failure_dialog(request, message, status_code, title)
+        context = {"title": title, "message": message}
+        return render(request, "refused.html", context, status_code=status_code)
+
     @app.exception_handler(LoginRequired)
     async def _redirect_to_login(request: Request, exc: LoginRequired) -> Response:
         if HX_REQUEST_HEADER in request.headers:
@@ -79,10 +116,15 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
 
     @app.exception_handler(AdminRequired)
     async def _admins_only(request: Request, exc: AdminRequired) -> Response:
-        if HX_REQUEST_HEADER in request.headers:
-            return failure_dialog(request, ADMIN_ONLY_MESSAGE, exc.status_code, ADMIN_ONLY_TITLE)
-        context = {"title": ADMIN_ONLY_TITLE, "message": ADMIN_ONLY_MESSAGE}
-        return render(request, "refused.html", context, status_code=exc.status_code)
+        return _said(request, ADMIN_ONLY_TITLE, ADMIN_ONLY_MESSAGE, exc.status_code)
+
+    @app.exception_handler(GatewayAway)
+    async def _away(request: Request, exc: GatewayAway) -> Response:
+        return _said(request, GATEWAY_AWAY_TITLE, GATEWAY_AWAY_MESSAGE, exc.status_code)
+
+    @app.exception_handler(NotAllowedError)
+    async def _not_allowed(request: Request, exc: NotAllowedError) -> Response:
+        return _said(request, NOT_ALLOWED_TITLE, str(exc), status.HTTP_403_FORBIDDEN)
 
     @app.exception_handler(search.ScopeError)
     async def _not_a_number(request: Request, exc: search.ScopeError) -> Response:

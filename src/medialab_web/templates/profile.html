@@ -92,5 +92,8 @@
     }
   </script>
 </section>
-<form method="post" action="{{ logout_path }}"><button>Sign out</button></form>
+<div class="picture-buttons">
+  <form method="post" action="{{ logout_path }}"><button>Sign out</button></form>
+  {% if person %}<form method="post" action="{{ sign_out_everywhere_path }}"><button>Sign out on every device</button></form>{% endif %}
+</div>
 {% endblock %}

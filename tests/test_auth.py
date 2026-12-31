@@ -138,10 +138,46 @@ async def test_the_role_is_asked_once_in_a_while(general, mock_client):
     mock_client.who_am_i.assert_awaited_once()
 
 
-async def test_a_gateway_that_does_not_answer_makes_nobody_an_admin(client, mock_client):
-    await sign_in_as(client, mock_client, make_person())
+async def test_nobody_is_guessed_at_while_the_gateway_is_away(client, mock_client):
+    """An admin would be told that something is only for an admin."""
+    await sign_in_as(client, mock_client, make_person(role=Role.ADMIN))
     mock_client.who_am_i = AsyncMock(return_value=None)
-    assert (await client.get("/settings")).status_code == 403
+    for path in ("/settings", "/profile"):
+        page = await client.get(path)
+        assert page.status_code == 503 and "not answering" in page.text
+        assert "signed in with the emergency key" not in page.text and "<nav" not in page.text
+    fragment = await client.get("/settings", headers={"HX-Request": "true"})
+    assert "<dialog" in fragment.text
+
+
+@pytest.mark.parametrize("origin", ["http://evil.example", "http://test:8096", "null"])
+async def test_a_form_of_another_website_does_nothing(logged_in, mock_client, origin):
+    for path in ("/login", "/logout", "/profile/look"):
+        response = await logged_in.post(path, headers={"Origin": origin})
+        assert response.status_code == 403 and "another website" in response.text
+    assert (await logged_in.get("/profile", headers={"Origin": origin})).status_code == 200
+
+
+async def test_a_form_of_its_own_works(logged_in):
+    response = await logged_in.post("/logout", headers={"Origin": "http://test"})
+    assert response.status_code == 303
+
+
+async def test_signing_out_on_every_device(general, mock_client):
+    assert "Sign out on every device" in (await general.get("/profile")).text
+    mock_client.sign_out_everywhere = AsyncMock(return_value=False)
+    failed = await general.post("/logout/everywhere")
+    assert failed.status_code == 502 and "still signed in" in failed.text
+    mock_client.sign_out_everywhere = AsyncMock(return_value=True)
+    response = await general.post("/logout/everywhere")
+    assert response.headers["location"] == "/login"
+    assert f'{SESSION_COOKIE_NAME}=""' in response.headers["set-cookie"]
+    mock_client.sign_out_everywhere.assert_awaited_once_with(make_person().id)
+
+
+async def test_a_wrong_emergency_key_is_logged_without_it(client, caplog):
+    await client.post("/login/emergency", data={"key": "guess-123"})
+    assert "wrong emergency key" in caplog.text and "guess-123" not in caplog.text
 
 
 async def test_a_lost_admin_role_counts_from_the_next_look(client, mock_client, monkeypatch):

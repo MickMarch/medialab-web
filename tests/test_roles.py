@@ -15,6 +15,7 @@ from medialab_web.routes import (
     leftovers,
     library,
     messages,
+    notifications,
     pages,
     people,
     profile,
@@ -22,8 +23,10 @@ from medialab_web.routes import (
     settings,
     shows,
     tidy,
+    trailers,
     watchlist,
 )
+from medialab_web.schemas.errors import NotAllowedError
 from tests.conftest import ALEX_ID, make_person
 
 ROUTERS = [
@@ -36,6 +39,7 @@ ROUTERS = [
         leftovers,
         library,
         messages,
+        notifications,
         pages,
         people,
         profile,
@@ -43,6 +47,7 @@ ROUTERS = [
         settings,
         shows,
         tidy,
+        trailers,
         watchlist,
     )
 ]
@@ -52,6 +57,7 @@ GENERAL_CHANGES = {
     ("POST", "/login"),
     ("POST", "/login/emergency"),
     ("POST", "/logout"),
+    ("POST", "/logout/everywhere"),
     ("POST", "/profile/look"),
     ("POST", "/profile/name"),
     ("PUT", "/profile/picture"),
@@ -60,6 +66,7 @@ GENERAL_CHANGES = {
     ("DELETE", "/partials/profile/messages"),
     ("DELETE", "/partials/coming-up/{media_type}/{tmdb_id}"),
     ("POST", "/downloads/best"),
+    ("POST", "/notifications/seen"),
     ("POST", "/partials/watchlist/add-show"),
     ("POST", "/partials/watchlist/follow/now"),
     ("POST", "/partials/watchlist/keep-adding"),
@@ -122,3 +129,14 @@ async def test_only_an_admin_keeps_a_title_for_news(general, mock_client):
     mock_client.add_to_watchlist = AsyncMock()
     assert (await general.post("/partials/watchlist/follow/now", data=form)).status_code == 403
     mock_client.add_to_watchlist.assert_not_awaited()
+
+
+async def test_a_refusal_says_who_added_it(general, mock_client):
+    why = "Sam added this title, so only they or an admin can change it."
+    mock_client.remove_from_watchlist = AsyncMock(side_effect=NotAllowedError(why))
+    response = await general.request(
+        "DELETE",
+        "/partials/watchlist?media_type=movie&tmdb_id=1&title=Dune",
+        headers={"HX-Request": "true"},
+    )
+    assert response.status_code == 403 and why in response.text
