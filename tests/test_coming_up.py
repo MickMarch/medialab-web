@@ -425,3 +425,10 @@ def test_problems_with_two_shows_of_one_name_are_told_apart():
     ]
     titles = page_context(_page(attention=items))["problem_titles"]
     assert titles == ["The Office (UK, 2001)", "The Office (USA, 2001)"]
+
+
+async def test_a_download_that_nobody_shares_can_be_waited_for(logged_in, mock_client):
+    actions = [AttentionAction.TRY_ANOTHER, AttentionAction.KEEP_WAITING]
+    item = STUCK.model_copy(update={"cause": AttentionCause.NOBODY_SHARES, "actions": actions})
+    text = await _text(logged_in, mock_client, _page(attention=[item]))
+    assert "Keep waiting</button>" in text and "/keep_waiting" in text

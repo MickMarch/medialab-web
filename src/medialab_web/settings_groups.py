@@ -49,6 +49,7 @@ _NAMES: dict[SettingsGroup, dict[str, str]] = {
         "audio_language_filter": "Releases in other languages",
         "minimum_seeders": "Fewest seeders",
         "search_timeout_seconds": "Longest search (seconds)",
+        "dead_copy_hours": "Replace a download that nobody shares after (hours)",
         "limit_request_gb": "Most a general user may add at once (GB)",
         "limit_free_disk_gb": "Disk space a general user leaves free (GB)",
     },
