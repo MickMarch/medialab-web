@@ -60,11 +60,15 @@ _STATE_COUNT_TEXT = {
 _NEWS_FIRST = list(_STATE_COUNT_TEXT)
 
 
-def card_id(card: ComingUpCard) -> str:
+def card_id(card: ComingUpCard | FollowedTitle) -> str:
     """Stable, so that the page can draw itself again around an open card."""
-    if card.tmdb_id or not card.parts:
+    if isinstance(card, FollowedTitle) or card.tmdb_id or not card.parts:
         return coming_up_id(card)
     return f"{COMING_UP_ID_PREFIX}{card.parts[0].job_id}"
+
+
+def has_something_ready(card: ComingUpCard) -> bool:
+    return any(part.state is PartState.READY for part in card.parts)
 
 
 def scope_text(scope: ComingUpPart) -> str:
