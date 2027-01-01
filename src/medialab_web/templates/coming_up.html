@@ -19,9 +19,10 @@
   function openAgain() {
     openCards.forEach(function (id) { const card = document.getElementById(id); if (card) { card.open = true; } });
   }
-  // A link to a show leads to its episodes.
+  // A link to a show leads to its episodes, also in a part that is closed.
   const linked = document.getElementById(location.hash.slice(1));
-  if (linked && linked.tagName === "DETAILS") { linked.open = true; }
+  for (let box = linked; box; box = box.parentElement) { if (box.tagName === "DETAILS") { box.open = true; } }
+  if (linked) { linked.scrollIntoView(); }
 </script>
 {% endblock %}
 {% block footer %}{% include "partials/tmdb_footer.html" %}{% endblock %}

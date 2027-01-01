@@ -246,16 +246,22 @@ summary.button:hover { border-color: var(--accent); }
 .coming-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15rem; font-size: .95rem; }
 .coming-name { font-weight: 600; overflow-wrap: anywhere; }
 .coming-name a { color: inherit; display: inline-flex; align-items: center; min-height: 2rem; }
-ul.coming-parts { padding: 0 .75rem .5rem; }
+.coming-more { padding: 0 .75rem .75rem; }
+ul.coming-parts { padding: 0 0 .5rem; }
+.coming-group { border-top: 1px solid var(--line); }
+.coming-group > summary { cursor: pointer; padding: .6rem 0; overflow-wrap: anywhere; }
+.coming-group li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; padding: .5rem 0 .5rem 1rem; }
+.coming-group li > span { min-width: 0; overflow-wrap: anywhere; }
 .coming-parts li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15rem .75rem; padding: .5rem 0; border-top: 1px solid var(--line); }
 .attention { border-color: var(--warn); margin-bottom: 1rem; }
 .attention > summary { cursor: pointer; overflow-wrap: anywhere; }
 .attention > summary h2 { display: inline; text-transform: none; letter-spacing: normal; margin-right: .5rem; color: var(--fg); }
-.attention li { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; padding: .6rem 0; border-top: 1px solid var(--line); }
-.attention li:first-child { margin-top: .75rem; }
-.attention li > div { min-width: 0; overflow-wrap: anywhere; }
-.attention li p { margin: 0; overflow-wrap: anywhere; }
+.attention > ul > li { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; padding: .6rem 0; border-top: 1px solid var(--line); }
+.attention > ul > li:first-child { margin-top: .75rem; }
+.attention > ul > li > div { min-width: 0; overflow-wrap: anywhere; }
+.attention > ul > li > p, .attention .with-avatar p { margin: 0; overflow-wrap: anywhere; }
 .attention .button { flex: none; }
+.attention > .coming-cards { margin-top: .75rem; }
 tr[id^="job-"]:target { outline: 2px solid var(--accent); }
 .title-options { flex: 1 0 100%; }
 .title-options > summary { cursor: pointer; color: var(--accent); padding: .6rem 0; }

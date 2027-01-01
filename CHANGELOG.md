@@ -6,6 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A card says how its title stands in episodes ("6 of 62 ready, 2 downloading, 10 slow, 15 need you, 29 not found") and opens to what is stuck by reason, and to why no good copy was found (MickMarch/medialab#286).
+- Who added a title that is not out yet.
+
+### Changed
+
+- What needs attention is a card per title with its choices inside, in one place on the page. The number in the menu counts titles.
+- "Stop getting the rest" goes by what is in the library, not by what came in the last week.
+- One title card in `partials/title_card.html`, for every page that shows how a title stands.
+
 ## [0.54.0] - 2027-01-01
 
 ### Changed
