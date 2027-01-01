@@ -169,7 +169,8 @@ def counts_text(card: ComingUpCard) -> str:
     asks = next((g.reason for g in card.groups if any(i.actions for i in g.items)), None)
     if asks is not None and not card.counts.needs_you:
         # Nothing that can be counted, like the rest of a show that is over the limit.
-        texts.append(STUCK_LABELS[asks].lower())
+        label = STUCK_LABELS[asks]
+        texts.append(label[0].lower() + label[1:])
     return _capitalized(", ".join(text for text in texts if text))
 
 
