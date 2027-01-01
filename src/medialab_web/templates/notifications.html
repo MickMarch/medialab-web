@@ -19,14 +19,25 @@
 <ul class="plain notifications">
   {% for update in updates %}
   {% set is_new = update.id > seen_before %}
+  {% set new_parts = update.parts | selectattr("id", "gt", seen_before) | list | length %}
   <li{% if is_new %} class="new"{% endif %}>
     {% if update.tmdb_id %}<a href="{{ update | title_url }}">{% else %}<div>{% endif %}
       <span class="row-poster">{% if update.poster_path %}<img src="{{ update.poster_path | poster_url }}" alt="" loading="lazy">{% endif %}</span>
       <span class="person-text">
         <span class="notification-text">{{ update.text }}</span>
-        <span class="person-role"><span class="media-kind">{{ media_kind_labels[update.media_type] }}</span> &middot; {{ update.created_at | update_time }}{% if is_new %} &middot; <strong>New</strong>{% endif %}</span>
+        <span class="person-role"><span class="media-kind">{{ media_kind_labels[update.media_type] }}</span> &middot; {{ update.created_at | update_time }}{% if is_new %} &middot; <strong>{% if 0 < new_parts < update.parts | length %}{{ new_parts }} new{% else %}New{% endif %}</strong>{% endif %}</span>
       </span>
     {% if update.tmdb_id %}</a>{% else %}</div>{% endif %}
+    {% if update.parts %}
+    <details>
+      <summary>Which episodes<span class="visually-hidden">: {{ update.text }}</span></summary>
+      <ul class="plain">
+        {% for part in update.parts %}
+        <li>Episode {{ part.episode }} <span class="muted">{{ part.created_at | update_time(update.created_at) }}{% if part.id > seen_before %} &middot; <strong>New</strong>{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
   </li>
   {% endfor %}
 </ul>

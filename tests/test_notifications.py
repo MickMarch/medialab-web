@@ -5,7 +5,15 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 
 import pytest
-from medialab_contracts import MediaType, Notification, NotificationKind, NotificationsResponse
+from medialab_contracts import (
+    MediaType,
+    Notification,
+    NotificationKind,
+    NotificationPart,
+    NotificationsResponse,
+)
+
+from medialab_web.releases import day_text, update_time
 
 
 def _update(number, text, *, days=0, kind=NotificationKind.DATE, new=False, **fields):
@@ -104,3 +112,30 @@ async def test_on_its_own_page_the_bell_does_not_ask(logged_in):
 async def test_signed_out(client):
     assert (await client.get("/notifications")).status_code == 303
     assert (await client.post("/notifications/seen", data={"up_to": 1})).status_code == 303
+
+
+@pytest.mark.parametrize(("new", "badge"), [(1, "1 new"), (3, "New"), (0, None)])
+async def test_the_episodes_of_a_season_are_one_line(logged_in, gateway, new, badge):
+    now = datetime.now(UTC)
+    parts = [
+        NotificationPart(id=9 - i, episode=12 - i, created_at=now, is_new=i < new) for i in range(3)
+    ]
+    season = _update(
+        9, "Silo Season 4: 3 episodes are ready to watch", kind=NotificationKind.READY,
+        new=new > 0, parts=parts, media_type=MediaType.SHOW, tmdb_id=125988,
+    )  # fmt: skip
+    gateway.notifications.return_value = NotificationsResponse(notifications=[season])
+    text = (await logged_in.get("/notifications")).text
+    assert text.count("notification-text") == 1
+    assert re.findall(r"<li>Episode (\d+)", text) == ["12", "11", "10"]
+    line = text[: text.index("<details>")]
+    assert re.findall(r"<strong>(.*?)</strong>", line) == ([badge] if badge else [])
+    assert text[text.index("<details>") :].count("<strong>New") == new
+    assert f"seen_before={9 - new if new < len(parts) else 0}" in text
+
+
+def test_an_episode_of_the_day_before_says_so():
+    line = datetime.now().astimezone().replace(hour=0, minute=10)
+    before = line - timedelta(minutes=20)
+    assert update_time(line, line) == "00:10"
+    assert update_time(before, line) == f"{day_text(before.date())}, 23:50"

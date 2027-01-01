@@ -53,7 +53,9 @@ async def notifications_page(
         updates = response.notifications
         newest = max((u.id for u in updates), default=None)
         if seen_before is None:
-            seen_before = max((u.id for u in updates if not u.is_new), default=0)
+            seen_before = max(
+                (one.id for u in updates for one in (u, *u.parts) if not one.is_new), default=0
+            )
         shown = [u for u in updates if _is_in(view, u)]
         groups = [
             (day, list(some)) for day, some in groupby(shown, lambda u: _heading(u.created_at))
