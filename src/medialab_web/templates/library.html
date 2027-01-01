@@ -23,7 +23,7 @@
 {% if titles is none %}
 <p class="error">Could not load the library. Jellyfin or the gateway is not reachable.</p>
 {% else %}
-{% if outdated_since %}<p class="muted" role="status">Jellyfin does not answer right now. This list is from {{ outdated_since | when }}.</p>{% endif %}
+{% if outdated_since %}<p class="muted" role="status">Jellyfin does not answer right now. This list is from {{ outdated_since | when_here }}.</p>{% endif %}
 {% set chips = query.chips %}
 <details class="library-filters">
   <summary class="button">Filters{% if chips %} ({{ chips | length }}){% endif %}</summary>

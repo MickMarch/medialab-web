@@ -1,6 +1,7 @@
 """The Library page: the list, a title's detail, the plan and the delete."""
 
 import re
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock
 
 import pytest
@@ -316,4 +317,5 @@ async def test_an_old_list_says_from_when_it_is(logged_in, gateway):
     )
     text = (await logged_in.get("/library")).text
     assert "Jellyfin does not answer right now. This list is from" in text
-    assert "10:07" in text and "The Abyss" in text
+    here = datetime(2026, 3, 5, 10, 7, tzinfo=UTC).astimezone()
+    assert f"{here:%Y-%m-%d %H:%M}" in text and "The Abyss" in text
