@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.54.0] - 2027-01-01
+
 ### Changed
 
 - Settings names the time after which a download that never starts is replaced, and the one after which medialab asks about a download that stopped partway (MickMarch/medialab#291).
