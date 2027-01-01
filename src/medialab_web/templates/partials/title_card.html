@@ -1,0 +1,126 @@
+{#- The card of a title, the same wherever its status is shown: ``title_card`` with
+    what is going on, ``listed_card`` for one of which nothing is here yet. Both take
+    what the gateway answers and leave out what is not there. Import it with context. -#}
+{% from "partials/level.html" import level_icon %}
+{% from "partials/added_by.html" import added_by %}
+{#- Tells a show from another one of the same name. -#}
+{% macro origin(title) -%}
+{% with text = title | origin_text %}{% if text %} <span class="muted">({{ text }})</span>{% endif %}{% endwith %}
+{%- endmacro %}
+{#- What can be focused has an id, which keeps the focus when the page is drawn again. -#}
+{% macro title_name(card) -%}
+{% if card.tmdb_id %}<a id="{{ card | coming_card_id }}-link" href="{{ card | title_url }}">{{ card.title }}</a>{{ origin(card) }}{% else %}{{ card.title | breakable }}{% endif %}
+{%- endmacro %}
+{% macro bar(part) -%}
+{% if part and part.progress and part.state in (part_downloading, part_slow) %}<progress max="1" value="{{ part.progress.progress }}" aria-label="{{ part.progress.progress | percent }}"></progress>{% endif %}
+{%- endmacro %}
+{% macro poster(title) -%}
+{%- set src = title.poster_path | poster_url -%}
+<span class="coming-poster">{% if src %}<img src="{{ src }}" alt="" loading="lazy">{% endif %}</span>
+{%- endmacro %}
+{#- The poster, name and state of a card. -#}
+{% macro head(card) -%}
+{{ poster(card) }}
+<span class="coming-body">
+  <span class="coming-name">{{ title_name(card) }}</span>
+  {% with text = card | card_text %}{% if text %}<span class="muted">{{ text }}</span>{% endif %}{% endwith %}
+  {% with text = card | hold_text %}{% if text and not card.groups %}<span><span class="badge">{{ text }}</span></span>{% endif %}{% endwith %}
+  {% with text = card | next_text %}{% if text %}<span class="muted">{{ text }}</span>{% endif %}{% endwith %}
+  {% if card.media_type == media_type_movie %}{{ bar(card | movie_part) }}{% endif %}
+  {% if card.added_by %}<span class="muted added-by">{{ added_by(card.added_by, visitor) }}</span>{% endif %}
+</span>
+{%- endmacro %}
+{% macro open_page(title) -%}
+{% if title.tmdb_id %}<a class="button" id="{{ title | coming_card_id }}-page" href="{{ title | title_url }}" aria-label="{{ open_page_label }}: {{ title.title }}">{{ open_page_label }}</a>{% endif %}
+{%- endmacro %}
+{% macro call_off_question(name) -%}
+Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in the library stays.
+{%- endmacro %}
+{#- For whoever added it, while it is not ready. -#}
+{% macro call_off(card) -%}
+{% if card.tmdb_id and visitor and visitor.may_change(card.added_by) %}
+{%- set has_some = card | has_something_ready -%}
+<button type="button" id="{{ card | coming_card_id }}-off" hx-delete="{{ coming_up_partial_path }}/{{ card.media_type.value }}/{{ card.tmdb_id }}" hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="this"
+        hx-confirm="{% if has_some %}Stop getting the rest of {{ card.title }}? Its downloads stop and it leaves Coming Up. What is in the library stays.{% else %}{{ call_off_question(card.title) }}{% endif %}">{{ call_off_rest_label if has_some else call_off_label }}</button>
+{% endif %}
+{%- endmacro %}
+{#- What can be done with a card; nothing for a download of no known title. -#}
+{% macro card_actions(card, is_unfinished) -%}
+{% if card.tmdb_id %}<div class="coming-actions">{{ open_page(card) }}{% if is_unfinished %}{{ call_off(card) }}{% endif %}</div>{% endif %}
+{%- endmacro %}
+{#- The buttons for something that needs attention. -#}
+{% macro item_actions(item) -%}
+{% if item.actions %}
+<fieldset class="attention-actions" aria-label="{{ item | item_name }}">
+  {% for action in item.actions %}
+  {%- set label = attention_label(action, item.admin) -%}
+  {%- set button_id = item.id ~ "-" ~ action.value -%}
+  {%- set name = label ~ ": " ~ (item | item_name) -%}
+  {% if action == attention_action.CHOOSE_VERSION %}
+  <a class="button" id="{{ button_id }}" href="{{ item | choice_url }}" aria-label="{{ name }}">{{ label }}</a>
+  {% elif action == attention_action.DELETE %}
+  <button type="button" class="danger-outline" id="{{ button_id }}" hx-post="{{ library_plan_path }}" hx-vals='{{ {"item_id": item.item_id} | tojson }}' hx-target="#{{ dialog_slot_id }}" aria-label="{{ name }}">{{ label }}</button>
+  {% else %}
+  <button type="button"{% if loop.first %} class="primary"{% endif %} id="{{ button_id }}" hx-post="{{ coming_up_partial_path }}/attention/{{ item.id }}/{{ action.value }}" hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest fieldset"
+          {% with asked = item | attention_question(action) %}{% if asked %}hx-confirm="{{ asked }}" {% endif %}{% endwith %}aria-label="{{ name }}">{{ label }}</button>
+  {% endif %}
+  {% endfor %}
+</fieldset>
+{% endif %}
+{%- endmacro %}
+{#- Everything that is stuck for one reason; opens to one row each. -#}
+{% macro stuck_group(group, group_id) -%}
+<details class="coming-group" id="{{ group_id }}">
+  <summary id="{{ group_id }}-open"><strong>{{ group | group_title }}</strong>{% if group["items"][0].season is not none %} <span class="muted">{{ group["items"] | codes_text }}</span>{% endif %}</summary>
+  <ul class="plain">
+    {% for item in group["items"] %}
+    <li><span>{{ item | item_text }}</span>{{ item_actions(item) }}</li>
+    {% endfor %}
+  </ul>
+</details>
+{%- endmacro %}
+{% macro missed_group(card, group_id) -%}
+<details class="coming-group" id="{{ group_id }}">
+  <summary id="{{ group_id }}-open"><strong>{{ card | missed_title }}</strong></summary>
+  <ul class="plain">
+    {% for count, codes in card | missed_by_reason %}
+    <li><span>{{ count }}</span><span class="muted">{{ codes }}</span></li>
+    {% endfor %}
+  </ul>
+</details>
+{%- endmacro %}
+{#- Opens when there is more to see than its state. -#}
+{% macro title_card(card, is_unfinished=true) -%}
+{%- set card_id = card | coming_card_id -%}
+{% if card | has_more %}
+<details class="coming-card" id="{{ card_id }}">
+  <summary id="{{ card_id }}-open">{{ head(card) }}</summary>
+  <div class="coming-more">
+    {% for group in card.groups %}{{ stuck_group(group, card_id ~ "-" ~ group.reason.value) }}{% endfor %}
+    {% if card.not_found and card.media_type == media_type_show %}{{ missed_group(card, card_id ~ "-missed") }}{% endif %}
+    {% if card.parts and card.media_type == media_type_show %}
+    <ul class="plain coming-parts">
+      {% for part in card.parts %}
+      <li><span>{{ part | scope_text }}</span><span class="muted">{{ part | part_text }}</span>{{ bar(part) }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {{ card_actions(card, is_unfinished) }}
+  </div>
+</details>
+{% else %}
+<div class="coming-card" id="{{ card_id }}">{{ head(card) }}{{ card_actions(card, is_unfinished) }}</div>
+{% endif %}
+{%- endmacro %}
+{#- One title of which nothing is here yet: its name, what is to come, its level and kind; the caller adds a button. -#}
+{% macro listed_card(title, name, detail) -%}
+<div class="coming-card" id="{{ title | coming_card_id }}">{{ poster(title) }}
+  <span class="coming-body">
+    <span class="coming-name"><a id="{{ title | coming_card_id }}-link" href="{{ title | title_url }}">{{ name }}</a></span>
+    <span class="muted">{{ detail }}</span>
+    <span class="coming-kind">{{ level_icon(title.level) }}<span class="badge">{{ media_kind_labels[title.media_type] }}</span></span>
+    {% if title.added_by %}<span class="muted added-by">{{ added_by(title.added_by, visitor) }}</span>{% endif %}
+  </span>
+  <div class="coming-actions">{{ open_page(title) }}{% if caller is defined %}{{ caller() }}{% endif %}</div>
+</div>
+{%- endmacro %}

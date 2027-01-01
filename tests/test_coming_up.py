@@ -1,7 +1,7 @@
 """Coming Up: a card per title, what needs attention, and the old addresses."""
 
 import re
-from datetime import date
+from datetime import UTC, date, datetime
 from unittest.mock import AsyncMock
 
 import pytest
@@ -21,16 +21,29 @@ from medialab_contracts import (
     FollowLevel,
     JobProgress,
     MediaType,
+    MissedPart,
+    MissReason,
     MovieInCinemas,
     PartState,
     ReleaseKind,
+    StuckGroup,
+    StuckReason,
+    TitleCounts,
     TitleEnding,
     UndatedTitle,
     UpcomingRelease,
     UpcomingResponse,
 )
 
-from medialab_web.coming_up import card_text, choice_url, next_text, page_context
+from medialab_web.coming_up import (
+    card_text,
+    choice_url,
+    codes_text,
+    group_title,
+    has_progress,
+    next_text,
+    page_context,
+)
 from medialab_web.constants import (
     JOBS_ACTIVE_REFRESH_SECONDS,
     JOBS_REFRESH_SECONDS,
@@ -56,8 +69,30 @@ def _page(**kw) -> ComingUpResponse:
     return ComingUpResponse(**({"not_out": UpcomingResponse(releases=[], undated=[])} | kw))
 
 
+def _missed(reason: MissReason, episode: int | None = None) -> MissedPart:
+    season = None if episode is None else 1
+    now = datetime.now(UTC)
+    return MissedPart(season=season, episode=episode, reason=reason, searched_at=now)
+
+
 def _show(*parts: ComingUpPart, **kw) -> ComingUpCard:
     return ComingUpCard(**STICK, level=FollowLevel.DOWNLOAD, parts=list(parts), **kw)
+
+
+def _stuck(*items: AttentionItem, **kw) -> dict:
+    """A page's lists for stuck downloads of one title, for who can deal with them."""
+    groups: dict[StuckReason, list[AttentionItem]] = {}
+    for item in items:
+        groups.setdefault(item.reason, []).append(item)
+    first = items[0]
+    card = ComingUpCard(
+        media_type=first.media_type,
+        tmdb_id=first.tmdb_id,
+        title=first.title,
+        groups=[StuckGroup(reason=reason, items=found) for reason, found in groups.items()],
+        **({"counts": TitleCounts(needs_you=len(items))} | kw),
+    )
+    return {"attention": list(items), "needs_you": [card]}
 
 
 BUSY_SHOW = _show(
@@ -67,6 +102,7 @@ BUSY_SHOW = _show(
     _part(PartState.FINISHING, 3),
     _part(PartState.WAITING, 4),
     looking_for=1,
+    counts=TitleCounts(asked=6, ready=1, downloading=3, starting=1, looking_for=1),
 )
 STUCK = AttentionItem(
     id="job-bad1",
@@ -78,8 +114,11 @@ STUCK = AttentionItem(
     episode=5,
     job_id="bad1",
     cause=AttentionCause.TORRENT_GONE,
+    reason=StuckReason.GONE,
 )
-STOPPED = AttentionItem(id="movie-1", kind=AttentionKind.MOVIE_STOPPED, **DUNE)
+STOPPED = AttentionItem(
+    id="movie-1", kind=AttentionKind.MOVIE_STOPPED, reason=StuckReason.MOVIE_STOPPED, **DUNE
+)
 
 
 async def _text(logged_in, mock_client, page: ComingUpResponse | None, path: str = PAGE) -> str:
@@ -101,7 +140,7 @@ async def test_the_page_needs_a_login(client):
 async def test_a_show_is_one_card_that_opens_to_its_parts(logged_in, mock_client):
     text = await _text(logged_in, mock_client, _page(downloading=[BUSY_SHOW]))
     assert text.count("Stick</a>") == 1
-    assert "2 downloading, 1 almost ready, 1 waiting, 1 ready, looking for 1 more" in text
+    assert "1 of 6 ready, 3 downloading, 1 waiting to start, looking for 1" in text
     card = text.split('<details class="coming-card" id="coming-show-7">')[1].split("</details>")[0]
     order = ["Season 1<", "Season 2, episode 1<", "42%", "Season 2, episode 3<", "Almost ready"]
     places = [card.index(part) for part in order]
@@ -122,8 +161,35 @@ async def test_a_movie_shows_its_progress_on_the_card(logged_in, mock_client):
     ("card", "text"),
     [
         (ComingUpCard(**DUNE, looking_for=1), LOOKING_LABEL),
-        (_show(looking_for=1), "Looking for 1 episode"),
-        (_show(looking_for=4), "Looking for 4 episodes"),
+        (_show(counts=TitleCounts(looking_for=4)), "Looking for 4"),
+        (_show(counts=TitleCounts(asked=3, ready=3)), "All 3 ready"),
+        (_show(counts=TitleCounts(asked=3, slow=3)), "0 of 3 ready, 3 slow"),
+        (
+            _show(counts=TitleCounts(needs_you=1, with_admin=2)),
+            "1 needs you, 2 waiting for an admin",
+        ),
+        (
+            _show(
+                counts=TitleCounts(
+                    asked=62, ready=6, downloading=2, slow=10, needs_you=15, not_found=29
+                )
+            ),
+            "6 of 62 ready, 2 downloading, 10 slow, 15 need you, 29 not found",
+        ),
+        (
+            ComingUpCard(**DUNE, looking_for=1, not_found=[_missed(MissReason.FEW_SHARERS)]),
+            "No good copy found: too few sharers",
+        ),
+        (_stuck(STOPPED)["needs_you"][0], "The download stopped"),
+        (_show(counts=TitleCounts(asked=0)), ""),
+        (_show(counts=TitleCounts(asked=3, ready=2, gone=1)), "2 of 3 ready, 1 not in the library"),
+        (
+            _stuck(
+                STUCK.model_copy(update={"reason": StuckReason.OVER_LIMIT}),
+                counts=TitleCounts(not_found=2),
+            )["needs_you"][0],
+            "2 not found, over the limit",
+        ),
         (ComingUpCard(**DUNE, parts=[_part(PartState.READY)]), ""),
     ],
 )
@@ -152,7 +218,7 @@ async def test_the_groups_come_in_order(logged_in, mock_client):
         undated=[],
     )
     page = _page(
-        attention=[STUCK],
+        **_stuck(STUCK),
         downloading=[BUSY_SHOW],
         waiting=[ComingUpCard(**DUNE, looking_for=1)],
         ready=[_show(_part(PartState.READY, 1))],
@@ -173,26 +239,25 @@ async def test_the_groups_come_in_order(logged_in, mock_client):
 
 async def test_what_needs_attention_starts_closed(logged_in, mock_client):
     page = _page(
-        attention=[STUCK, STUCK.model_copy(update={"id": "job-bad2"}), STOPPED],
-        downloading=[BUSY_SHOW],
+        attention=[STUCK, STOPPED],
+        needs_you=_stuck(STUCK)["needs_you"] + _stuck(STOPPED)["needs_you"],
     )
     text = await _text(logged_in, mock_client, page)
     assert '<details class="card attention" id="coming-attention">' in text
     assert '<span class="muted">Stick, Dune</span>' in text
-    assert "Alex is waiting for Stick S2 E5. The download is gone." in text
-    assert "2 problems</span>" in text
+    assert "Needs attention (2)" in text
+    assert "The download is gone, 1 episode</strong>" in text
     assert 'id="coming-attention"' not in await _text(
         logged_in, mock_client, _page(downloading=[BUSY_SHOW])
     )
 
 
 async def test_what_can_be_done_is_there_as_buttons(logged_in, mock_client):
-    text = await _text(logged_in, mock_client, _page(attention=[STUCK]))
+    text = await _text(logged_in, mock_client, _page(**_stuck(STUCK)))
     assert f'hx-post="{PARTIAL}/attention/job-bad1/try_another"' in text
     assert 'href="/settings/downloads#job-bad1"' in text
     assert "Give up on Stick? It is not looked for anymore." in text
-    assert text.count("hx-confirm") == 1
-    assert CALL_OFF not in text
+    assert 'aria-label="Try another copy: Stick, Season 2, episode 5"' in text
 
 
 def test_another_version_of_a_movie_is_chosen_on_its_page():
@@ -243,14 +308,16 @@ async def test_an_item_cannot_lead_somewhere_else(logged_in, mock_client, bad):
 
 
 async def test_their_own_stuck_title_can_still_be_called_off(general, mock_client):
-    text = await _text(general, mock_client, _page(attention=[STUCK]))
+    text = await _text(general, mock_client, _page(**_stuck(STUCK, added_by=ALEX)))
     assert CALL_OFF in text
     not_placed = STUCK.model_copy(update={"cause": AttentionCause.RENAME})
-    assert CALL_OFF not in await _text(general, mock_client, _page(attention=[not_placed]))
+    assert CALL_OFF not in await _text(
+        general, mock_client, _page(**_stuck(not_placed, added_by=ALEX))
+    )
 
 
 @pytest.mark.parametrize(
-    ("items", "text"), [([STUCK, STUCK], ">2<"), ([STOPPED], ""), ([], ""), (None, "")]
+    ("items", "text"), [([STUCK, STUCK], ">1<"), ([STOPPED], ""), ([], ""), (None, "")]
 )
 async def test_the_menu_counts_what_can_be_done(logged_in, mock_client, items, text):
     mock_client.attention = AsyncMock(return_value=items)
@@ -311,17 +378,17 @@ async def test_all_downloads_is_under_maintenance(logged_in):
 async def test_unknown_downloads_do_not_share_a_card(logged_in, mock_client):
     unknown = {"media_type": MediaType.SHOW, "tmdb_id": 0}
     cards = [
-        ComingUpCard(**unknown, title=f"x.{n}", parts=[_part(PartState.DOWNLOADING, n)])
+        ComingUpCard(
+            **unknown, title=f"x.{n}", job_id=f"j{n}", parts=[_part(PartState.DOWNLOADING, n)]
+        )
         for n in (1, 2)
     ]
-    stuck = STUCK.model_copy(update={"tmdb_id": 0})
-    text = await _text(logged_in, mock_client, _page(downloading=cards, attention=[stuck]))
+    text = await _text(logged_in, mock_client, _page(downloading=cards))
     assert 'id="coming-j1"' in text and 'id="coming-j2"' in text
-    assert "1 problem" not in text
 
 
 async def test_the_focus_and_an_open_question_survive_a_redraw(logged_in, mock_client):
-    text = await _text(logged_in, mock_client, _page(downloading=[BUSY_SHOW], attention=[STUCK]))
+    text = await _text(logged_in, mock_client, _page(downloading=[BUSY_SHOW], **_stuck(STUCK)))
     body = text.split('id="coming-up"')[1].split("<script>")[0]
     focusable = re.findall(r"<(?:a|summary|button)\b[^>]*>", body)
     assert focusable and all(" id=" in tag for tag in focusable)
@@ -422,8 +489,14 @@ async def test_a_new_person_is_let_in_there(logged_in, mock_client):
 
 async def test_a_download_that_may_be_another_show(logged_in, mock_client):
     actions = [AttentionAction.RIGHT_SHOW, AttentionAction.WRONG_SHOW]
-    held = STUCK.model_copy(update={"cause": AttentionCause.MAY_BE_WRONG, "actions": actions})
-    text = await _text(logged_in, mock_client, _page(attention=[held]))
+    held = STUCK.model_copy(
+        update={
+            "cause": AttentionCause.MAY_BE_WRONG,
+            "reason": StuckReason.MAY_BE_WRONG,
+            "actions": actions,
+        }
+    )
+    text = await _text(logged_in, mock_client, _page(**_stuck(held)))
     assert "It&#39;s the right one</button>" in text and "Wrong show</button>" in text
     assert "Delete this download? It is never picked for Stick again." in text
 
@@ -461,16 +534,92 @@ def test_the_country_stands_before_the_episode(country, name):
 
 
 def test_problems_with_two_shows_of_one_name_are_told_apart():
-    items = [
-        AttentionItem(id=f"job-{n}", kind=AttentionKind.STUCK_DOWNLOAD, **OFFICE, country=country)
-        for n, country in enumerate(("UK", "USA", "USA"))
-    ]
-    titles = page_context(_page(attention=items))["problem_titles"]
+    cards = [ComingUpCard(**OFFICE, country=country) for country in ("UK", "USA", "USA")]
+    titles = page_context(_page(needs_you=cards))["problem_titles"]
     assert titles == ["The Office (UK, 2001)", "The Office (USA, 2001)"]
 
 
 async def test_a_download_that_nobody_shares_can_be_waited_for(logged_in, mock_client):
     actions = [AttentionAction.TRY_ANOTHER, AttentionAction.KEEP_WAITING]
     item = STUCK.model_copy(update={"cause": AttentionCause.NOBODY_SHARES, "actions": actions})
-    text = await _text(logged_in, mock_client, _page(attention=[item]))
+    text = await _text(logged_in, mock_client, _page(**_stuck(item)))
     assert "Keep waiting</button>" in text and "/keep_waiting" in text
+
+
+def _episodes(*scopes: tuple[int | None, int | None], **update) -> list[AttentionItem]:
+    return [
+        STUCK.model_copy(update={"id": f"job-{n}", "season": s, "episode": e} | update)
+        for n, (s, e) in enumerate(scopes)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("scopes", "text"),
+    [
+        ([(6, n) for n in (5, 7, 8, 9, 10)], "S6 E5, E7, E8 and 2 more"),
+        ([(6, 5), (7, 1)], "S6 E5, S7 E1"),
+        ([(6, None), (7, None)], "Season 6, Season 7"),
+        ([(None, None)], "The whole show"),
+        ([(2, None), (2, None)], "Season 2"),
+    ],
+)
+def test_episodes_are_named_in_short(scopes, text):
+    assert codes_text(_episodes(*scopes)) == text
+
+
+async def test_a_card_opens_to_what_is_stuck_by_reason(logged_in, mock_client):
+    nobody = _episodes((6, 5), (6, 7), reason=StuckReason.NOBODY_SHARES)
+    half = STUCK.model_copy(update={"reason": StuckReason.STOPPED_PARTWAY, "progress": 0.4})
+    missed = [_missed(MissReason.FEW_SHARERS, n) for n in (1, 2)]
+    missed.append(_missed(MissReason.NOT_LISTED, 3))
+    page = _page(**_stuck(*nobody, half, not_found=missed, looking_for=3))
+    text = await _text(logged_in, mock_client, page)
+    order = [
+        'id="coming-show-7"',
+        "Nobody shares these, 2 episodes</strong>",
+        "S6 E5, E7<",
+        "Season 6, episode 5<",
+        "Stopped partway, the last sharer left, 1 episode</strong>",
+        "Season 2, episode 5, 40%",
+        "No good copy found, 3 episodes</strong>",
+        "2 have too few sharers",
+        "S1 E1, E2<",
+        "1 was not found at all",
+        "Open page</a>",
+    ]
+    places = [text.index(part) for part in order]
+    assert places == sorted(places)
+    assert text.count('id="coming-show-7"') == 1
+
+
+async def test_who_cannot_do_anything_is_told_who_can(general, mock_client):
+    with_admin = STUCK.model_copy(update={"actions": [], "text": "Stick is stuck. Sam is on it."})
+    [card] = _stuck(with_admin, counts=TitleCounts(with_admin=1))["needs_you"]
+    text = await _text(general, mock_client, _page(attention=[with_admin], waiting=[card]))
+    assert "1 waiting for an admin" in text and "Sam is on it." in text
+    assert "attention-actions" not in text.split('id="coming-show-7"')[1]
+    assert 'id="coming-attention"' not in text
+
+
+async def test_slow_says_so_and_what_is_over_the_limit_says_what(logged_in, mock_client):
+    slow = _show(_part(PartState.SLOW, 1, progress=HALF), counts=TitleCounts(slow=1))
+    assert "42%, no data for an hour" in await _text(logged_in, mock_client, _page(waiting=[slow]))
+    update = {"reason": StuckReason.OVER_LIMIT, "text": "Alex wants Stick, 120 GB."}
+    text = await _text(logged_in, mock_client, _page(**_stuck(STUCK.model_copy(update=update))))
+    assert "Alex wants Stick, 120 GB." in text
+
+
+async def test_a_title_that_is_not_out_says_who_added_it(general, mock_client):
+    dates = UpcomingResponse(releases=[], undated=[UndatedTitle(**STICK, added_by=SAM)])
+    text = await _text(general, mock_client, _page(not_out=dates))
+    assert "Added by <bdi>Sam</bdi>" in text
+
+
+def test_a_season_and_an_episode_are_two_downloads():
+    [card] = _stuck(*_episodes((1, None), (2, 3)))["needs_you"]
+    assert group_title(card.groups[0]) == "The download is gone, 2 downloads"
+
+
+def test_a_title_that_needs_somebody_still_shows_its_progress_soon():
+    part = _part(PartState.DOWNLOADING, 1, progress=HALF)
+    assert has_progress(_page(**_stuck(STUCK, parts=[part])))

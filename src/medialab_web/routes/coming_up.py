@@ -8,7 +8,7 @@ from medialab_contracts import AttentionAction, AttentionResult, CancelResult, M
 
 from medialab_web.auth import require_session
 from medialab_web.client import OrchestratorClient
-from medialab_web.coming_up import has_progress, page_context
+from medialab_web.coming_up import count_attention, has_progress, page_context
 from medialab_web.constants import (
     ATTENTION_COUNT_PATH,
     ATTENTION_PATH,
@@ -94,5 +94,5 @@ async def deal_with(
 async def attention_count(request: Request, client: OrchestratorClient = _CLIENT) -> HTMLResponse:
     """How much the visitor can do something about, for the menu."""
     items = await client.attention()
-    count = sum(1 for item in items if item.actions) if items else 0
+    count = count_attention(items or [])
     return render(request, "partials/attention_count.html", {"count": count})

@@ -1,93 +1,17 @@
 {#- The groups of Coming Up. The wrapper draws itself again, sooner while
     something is downloading. Expects what ``coming_up.page_context`` returns;
     ``page`` is none while the gateway does not answer. -#}
-{% from "partials/level.html" import level_icon %}
 {% from "partials/avatar.html" import avatar %}
-{% from "partials/added_by.html" import added_by %}
-{% macro problem_mark(title) -%}
-{%- set count = problems[(title.media_type, title.tmdb_id)] -%}
-{% if count %} <span class="badge bad">{{ count }} problem{{ "" if count == 1 else "s" }}</span>{% endif %}
-{%- endmacro %}
-{#- Tells a show from another one of the same name. -#}
-{% macro origin(title) -%}
-{% with text = title | origin_text %}{% if text %} <span class="muted">({{ text }})</span>{% endif %}{% endwith %}
-{%- endmacro %}
-{#- What can be focused has an id, which keeps the focus when the page is drawn again. -#}
-{% macro title_name(card) -%}
-{% if card.tmdb_id %}<a id="{{ card | coming_card_id }}-link" href="{{ card | title_url }}">{{ card.title }}</a>{{ origin(card) }}{% else %}{{ card.title | breakable }}{% endif %}
-{%- endmacro %}
-{% macro bar(part) -%}
-{% if part and part.progress and part.state == part_downloading %}<progress max="1" value="{{ part.progress.progress }}" aria-label="{{ part.progress.progress | percent }}"></progress>{% endif %}
-{%- endmacro %}
-{% macro poster(title) -%}
-{%- set src = title.poster_path | poster_url -%}
-<span class="coming-poster">{% if src %}<img src="{{ src }}" alt="" loading="lazy">{% endif %}</span>
-{%- endmacro %}
-{#- The poster, name and state of a card, for a show in its summary. -#}
-{% macro head(card) -%}
-{{ poster(card) }}
-<span class="coming-body">
-  <span class="coming-name">{{ title_name(card) }}{{ problem_mark(card) }}</span>
-  {% with text = card | card_text %}{% if text %}<span class="muted">{{ text }}</span>{% endif %}{% endwith %}
-  {% with text = card | hold_text %}{% if text and not problems[(card.media_type, card.tmdb_id)] %}<span><span class="badge">{{ text }}</span></span>{% endif %}{% endwith %}
-  {% with text = card | next_text %}{% if text %}<span class="muted">{{ text }}</span>{% endif %}{% endwith %}
-  {% if card.media_type == media_type_movie %}{{ bar(card | movie_part) }}{% endif %}
-  {% if card.added_by %}<span class="muted added-by">{{ added_by(card.added_by, visitor) }}</span>{% endif %}
-</span>
-{%- endmacro %}
-{% macro open_page(title) -%}
-{% if title.tmdb_id %}<a class="button" id="{{ title | coming_card_id }}-page" href="{{ title | title_url }}" aria-label="{{ open_page_label }}: {{ title.title }}">{{ open_page_label }}</a>{% endif %}
-{%- endmacro %}
-{% macro call_off_question(name) -%}
-Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in the library stays.
-{%- endmacro %}
-{#- For whoever added it, while it is not ready. -#}
-{% macro call_off(card) -%}
-{% if card.tmdb_id and visitor and visitor.may_change(card.added_by) %}
-{%- set has_some = card | has_something_ready -%}
-<button type="button" id="{{ card | coming_card_id }}-off" hx-delete="{{ coming_up_partial_path }}/{{ card.media_type.value }}/{{ card.tmdb_id }}" hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="this"
-        hx-confirm="{% if has_some %}Stop getting the rest of {{ card.title }}? Its downloads stop and it leaves Coming Up. What is in the library stays.{% else %}{{ call_off_question(card.title) }}{% endif %}">{{ call_off_rest_label if has_some else call_off_label }}</button>
-{% endif %}
-{%- endmacro %}
-{#- What can be done with a card; nothing for a download of no known title. -#}
-{% macro card_actions(card, is_unfinished) -%}
-{% if card.tmdb_id %}<div class="coming-actions">{{ open_page(card) }}{% if is_unfinished %}{{ call_off(card) }}{% endif %}</div>{% endif %}
-{%- endmacro %}
+{% from "partials/title_card.html" import item_actions, listed_card, title_card with context %}
 {% macro group(label, cards, is_unfinished=true) -%}
 {% if cards %}
 <section class="page-section">
   <h2>{{ label }}</h2>
   <div class="coming-cards">
-  {% for card in cards %}
-  {%- set card_id = card | coming_card_id -%}
-  {% if card.media_type == media_type_show and card.parts %}
-  <details class="coming-card" id="{{ card_id }}">
-    <summary id="{{ card_id }}-open">{{ head(card) }}</summary>
-    <ul class="plain coming-parts">
-      {% for part in card.parts %}
-      <li><span>{{ part | scope_text }}</span><span class="muted">{{ part | part_text }}</span>{{ bar(part) }}</li>
-      {% endfor %}
-      {% if card.tmdb_id %}<li>{{ card_actions(card, is_unfinished) }}</li>{% endif %}
-    </ul>
-  </details>
-  {% else %}
-  <div class="coming-card" id="{{ card_id }}">{{ head(card) }}{{ card_actions(card, is_unfinished) }}</div>
-  {% endif %}
-  {% endfor %}
+    {% for card in cards %}{{ title_card(card, is_unfinished) }}{% endfor %}
   </div>
 </section>
 {% endif %}
-{%- endmacro %}
-{#- One title of which nothing is here yet: its level, name, kind and what is to come; the caller adds a button. -#}
-{% macro listed_card(title, name, detail) -%}
-<div class="coming-card" id="{{ title | coming_card_id }}">{{ poster(title) }}
-  <span class="coming-body">
-    <span class="coming-name"><a id="{{ title | coming_card_id }}-link" href="{{ title | title_url }}">{{ name }}</a>{{ problem_mark(title) }}</span>
-    <span class="muted">{{ detail }}</span>
-    <span class="coming-kind">{{ level_icon(title.level) }}<span class="badge">{{ media_kind_labels[title.media_type] }}</span></span>
-  </span>
-  <div class="coming-actions">{{ open_page(title) }}{% if caller is defined %}{{ caller() }}{% endif %}</div>
-</div>
 {%- endmacro %}
 <div hx-get="{{ coming_up_partial_path }}" hx-trigger="every {{ refresh_seconds }}s [!document.querySelector('dialog[open], .attention-actions .htmx-request')], {{ coming_up_changed_event }} from:body" hx-swap="outerHTML">
 {% if page is none %}
@@ -96,32 +20,20 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
 {% if attention_count %}
 <details class="card attention" id="coming-attention">
   <summary id="coming-attention-open"><h2>Needs attention ({{ attention_count }})</h2><span class="muted">{{ problem_titles | join(", ") }}</span></summary>
+  {% if other_items %}
   <ul class="plain">
-    {% for item in page.attention %}
+    {% for item in other_items %}
     <li>
       {% if item.kind == attention_kind.NEW_PERSON and item.added_by %}<div class="with-avatar">{{ avatar(item.added_by) }}<p>{{ item.text }}</p></div>
       {% else %}<p>{{ item.text }}</p>{% endif %}
-      <fieldset class="attention-actions" aria-label="{{ item.title }}">
-        {% for action in item.actions %}
-        {%- set label = attention_label(action, item.admin) -%}
-        {%- set button_id = item.id ~ "-" ~ action.value -%}
-        {% if action == attention_action.CHOOSE_VERSION %}
-        <a class="button" id="{{ button_id }}" href="{{ item | choice_url }}" aria-label="{{ label }}: {{ item.title }}">{{ label }}</a>
-        {% elif action == attention_action.DELETE %}
-        <button type="button" class="danger-outline" id="{{ button_id }}" hx-post="{{ library_plan_path }}" hx-vals='{{ {"item_id": item.item_id} | tojson }}' hx-target="#{{ dialog_slot_id }}" aria-label="{{ label }}: {{ item.title }}">{{ label }}</button>
-        {% else %}
-        <button type="button"{% if loop.first %} class="primary"{% endif %} id="{{ button_id }}" hx-post="{{ coming_up_partial_path }}/attention/{{ item.id }}/{{ action.value }}" hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest fieldset"
-                {% with asked = item | attention_question(action) %}{% if asked %}hx-confirm="{{ asked }}" {% endif %}{% endwith %}aria-label="{{ label }}: {{ item.title }}">{{ label }}</button>
-        {% endif %}
-        {% endfor %}
-        {% if not is_admin and item | can_be_called_off %}
-        <button type="button" id="{{ item.id }}-off" hx-delete="{{ coming_up_partial_path }}/{{ item.media_type.value }}/{{ item.tmdb_id }}" hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest fieldset"
-                hx-confirm="{{ call_off_question(item.title) }}" aria-label="{{ call_off_label }}: {{ item.title }}">{{ call_off_label }}</button>
-        {% endif %}
-      </fieldset>
+      {{ item_actions(item) }}
     </li>
     {% endfor %}
   </ul>
+  {% endif %}
+  <div class="coming-cards">
+    {% for card in page.needs_you %}{{ title_card(card, is_admin or card | can_be_called_off) }}{% endfor %}
+  </div>
 </details>
 {% endif %}
 {{ group("Downloading", page.downloading) }}
