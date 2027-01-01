@@ -464,10 +464,13 @@ ul.library-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .5r
 .bulk-titles ul, .bulk-refused { margin: 0 0 .5rem; padding-left: 1.2rem; font-size: .85rem; overflow-wrap: anywhere; }
 .bulk-refused { max-height: 25vh; overflow-y: auto; }
 .notification-day { margin: 1.25rem 0 .25rem; font-size: 1rem; }
-.notifications li { border-top: 1px solid var(--line); }
-.notifications li > * { display: flex; gap: .75rem; align-items: center; padding: .6rem .5rem; color: var(--fg); text-decoration: none; }
-.notifications li.new { border-left: 3px solid var(--accent); }
+.notifications > li { border-top: 1px solid var(--line); }
+.notifications > li > :is(a, div) { display: flex; gap: .75rem; align-items: center; padding: .6rem .5rem; color: var(--fg); text-decoration: none; }
+.notifications > li.new { border-left: 3px solid var(--accent); }
 .notifications a:hover .notification-text { text-decoration: underline; }
+.notifications details { padding: 0 .5rem .6rem; }
+.notifications summary { min-height: 2.75rem; align-content: center; cursor: pointer; }
+.notifications details li { padding: .25rem 0; }
 .notifications .notification-text { white-space: normal; overflow-wrap: anywhere; }
 .tool-list li { display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .75rem 0; border-top: 1px solid var(--line); }
 .tool-list li:first-child { border-top: none; }

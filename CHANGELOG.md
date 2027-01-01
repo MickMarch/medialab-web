@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Notifications: the episodes of a season that came in together are one line that opens to each of them (MickMarch/medialab#299).
+
 ## [0.56.0] - 2027-01-01
 
 ### Fixed
