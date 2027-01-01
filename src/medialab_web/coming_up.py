@@ -58,6 +58,7 @@ _COUNT_TEXTS = (
     ("with_admin", "{n} waiting for an admin", None),
     ("not_found", "{n} not found", None),
     ("looking_for", "looking for {n}", None),
+    ("gone", "{n} not in the library", None),
 )
 _MISS_TEXTS = {
     MissReason.FEW_SHARERS: ("{n} have too few sharers", "1 has too few sharers"),
@@ -151,7 +152,7 @@ def _capitalized(text: str) -> str:
 
 def _ready_text(card: ComingUpCard) -> str:
     ready, asked = card.counts.ready, card.counts.asked
-    if asked is None:
+    if not asked:
         return f"{ready} ready" if ready else ""
     if ready == asked:
         return f"all {asked} ready"
@@ -165,6 +166,10 @@ def counts_text(card: ComingUpCard) -> str:
         count = getattr(card.counts, name)
         if count:
             texts.append(of_one if of_one and count == 1 else text.format(n=count))
+    asks = next((g.reason for g in card.groups if any(i.actions for i in g.items)), None)
+    if asks is not None and not card.counts.needs_you:
+        # Nothing that can be counted, like the rest of a show that is over the limit.
+        texts.append(STUCK_LABELS[asks].lower())
     return _capitalized(", ".join(text for text in texts if text))
 
 
@@ -199,10 +204,10 @@ def codes_text(
 ) -> str:
     """``S6 E5, E7, E8 and 10 more``; all of them without ``shown``."""
     codes = [_code(scope) for scope in scopes][:shown]
-    seasons = [
-        f"{season} {', '.join(episode for _, episode in of_season)}".strip()
-        for season, of_season in groupby(codes, key=lambda code: code[0])
-    ]
+    seasons = []
+    for season, of_season in groupby(codes, key=lambda code: code[0]):
+        episodes = ", ".join(episode for _, episode in of_season if episode)
+        seasons.append(f"{season} {episodes}".strip())
     left = len(scopes) - len(codes)
     return ", ".join(seasons) + (f" and {left} more" if left else "")
 
@@ -210,7 +215,7 @@ def codes_text(
 def group_title(group: StuckGroup) -> str:
     """``Nobody shares these, 13 episodes``."""
     label, count = STUCK_LABELS[group.reason], len(group.items)
-    if all(item.episode is None for item in group.items):
+    if any(item.episode is None for item in group.items):
         return label if count == 1 else f"{label}, {count} downloads"
     return f"{label}, {count} episode{'' if count == 1 else 's'}"
 
@@ -350,4 +355,5 @@ def count_attention(items: Sequence[AttentionItem]) -> int:
 
 
 def has_progress(page: ComingUpResponse) -> bool:
-    return any(part.progress is not None for card in page.downloading for part in card.parts)
+    cards = [*page.needs_you, *page.downloading]
+    return any(part.progress is not None for card in cards for part in card.parts)

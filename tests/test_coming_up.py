@@ -35,7 +35,15 @@ from medialab_contracts import (
     UpcomingResponse,
 )
 
-from medialab_web.coming_up import card_text, choice_url, codes_text, next_text, page_context
+from medialab_web.coming_up import (
+    card_text,
+    choice_url,
+    codes_text,
+    group_title,
+    has_progress,
+    next_text,
+    page_context,
+)
 from medialab_web.constants import (
     JOBS_ACTIVE_REFRESH_SECONDS,
     JOBS_REFRESH_SECONDS,
@@ -173,6 +181,15 @@ async def test_a_movie_shows_its_progress_on_the_card(logged_in, mock_client):
             "No good copy found: too few sharers",
         ),
         (_stuck(STOPPED)["needs_you"][0], "The download stopped"),
+        (_show(counts=TitleCounts(asked=0)), ""),
+        (_show(counts=TitleCounts(asked=3, ready=2, gone=1)), "2 of 3 ready, 1 not in the library"),
+        (
+            _stuck(
+                STUCK.model_copy(update={"reason": StuckReason.OVER_LIMIT}),
+                counts=TitleCounts(not_found=2),
+            )["needs_you"][0],
+            "2 not found, over the limit",
+        ),
         (ComingUpCard(**DUNE, parts=[_part(PartState.READY)]), ""),
     ],
 )
@@ -543,6 +560,7 @@ def _episodes(*scopes: tuple[int | None, int | None], **update) -> list[Attentio
         ([(6, 5), (7, 1)], "S6 E5, S7 E1"),
         ([(6, None), (7, None)], "Season 6, Season 7"),
         ([(None, None)], "The whole show"),
+        ([(2, None), (2, None)], "Season 2"),
     ],
 )
 def test_episodes_are_named_in_short(scopes, text):
@@ -595,3 +613,13 @@ async def test_a_title_that_is_not_out_says_who_added_it(general, mock_client):
     dates = UpcomingResponse(releases=[], undated=[UndatedTitle(**STICK, added_by=SAM)])
     text = await _text(general, mock_client, _page(not_out=dates))
     assert "Added by <bdi>Sam</bdi>" in text
+
+
+def test_a_season_and_an_episode_are_two_downloads():
+    [card] = _stuck(*_episodes((1, None), (2, 3)))["needs_you"]
+    assert group_title(card.groups[0]) == "The download is gone, 2 downloads"
+
+
+def test_a_title_that_needs_somebody_still_shows_its_progress_soon():
+    part = _part(PartState.DOWNLOADING, 1, progress=HALF)
+    assert has_progress(_page(**_stuck(STUCK, parts=[part])))
