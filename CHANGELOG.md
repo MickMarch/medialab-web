@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- The Library says from when its list is while Jellyfin does not answer (MickMarch/medialab#295).
+
 ## [0.55.0] - 2027-01-01
 
 ### Added

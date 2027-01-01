@@ -306,3 +306,14 @@ async def test_whoever_may_not_delete_tells_the_admins(general, gateway):
 
 async def test_an_admin_deletes_instead(logged_in, gateway):
     assert "done-with" not in (await logged_in.get(f"/partials/library/{SHOW_ID}")).text
+
+
+async def test_an_old_list_says_from_when_it_is(logged_in, gateway):
+    text = (await logged_in.get("/library")).text
+    assert "does not answer" not in text
+    gateway.list_library.return_value = LibraryTitlesResponse(
+        titles=[MOVIE], outdated_since="2026-03-05T10:07:00Z"
+    )
+    text = (await logged_in.get("/library")).text
+    assert "Jellyfin does not answer right now. This list is from" in text
+    assert "10:07" in text and "The Abyss" in text
