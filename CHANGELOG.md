@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.53.0] - 2027-01-01
+
 ### Changed
 
 - Every title on Coming Up is a card with its poster, also under Out at home and Not out yet, and has an **Open page** button (MickMarch/medialab#286).
