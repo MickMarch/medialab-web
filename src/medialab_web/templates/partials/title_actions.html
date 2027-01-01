@@ -4,6 +4,7 @@
     the watchlist_actions_class and the title's id, which every change re-renders.
     The page has a download slot after it. -#}
 {%- from "partials/added_by.html" import added_by -%}
+{%- from "partials/quick_add.html" import quick_add -%}
 {%- set item = actions.item or item -%}
 {%- set target = "closest ." ~ watchlist_actions_class -%}
 {%- set is_movie = item.media_type == media_type_movie -%}
@@ -15,8 +16,7 @@
 <button class="primary" hx-get="{{ add_show_partial_path }}" hx-vals='{{ vals | tojson }}'
         hx-target="{{ target }}" hx-swap="innerHTML" hx-indicator="#busy" hx-disabled-elt="this">{{ add_label }}</button>
 {% elif actions.can_add and not actions.is_out %}
-<button class="primary" hx-post="{{ follow_now_partial_path }}" hx-vals='{{ vals | tojson }}'
-        hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML" hx-disabled-elt="this">{{ add_label }}</button>
+{{ quick_add(item.media_type.value, item.tmdb_id) }}
 {% endif %}
 {% if is_movie %}
 {% with find = dict(find, media_type="movie"), slot = "next ." ~ download_slot_class, slot_swap = "innerHTML", bar = "next ." ~ searching_class, one_tap = actions.can_add and actions.is_out, choose = actions.can_choose and is_admin %}

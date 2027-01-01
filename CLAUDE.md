@@ -83,7 +83,8 @@ src/medialab_web/
 │                   title_actions is the state or the buttons of a title and re-renders itself;
 │                   title_options are the choices of an added title;
 │                   add_show is the form of a show, movie_picker that of a movie; download_pair is
-│                   Add to Library beside Choose a version, level.html the icons of the two levels, copy_choice and download_offer are its questions)
+│                   Add to Library beside Choose a version, level.html the icons of the two levels, copy_choice is its question;
+│                   quick_add is that button, answered in place by routes/quick_add.py)
 └── static/         app.css (layout; colours only through variables), themes.css (the palettes)
 ```
 

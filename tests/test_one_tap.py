@@ -1,4 +1,4 @@
-"""One-tap Download: started, offered, asked about, or nothing found."""
+"""Add to Library with one tap: nothing opens, and it can be taken back."""
 
 import json
 import re
@@ -6,36 +6,29 @@ from html import unescape
 from unittest.mock import AsyncMock
 
 import pytest
-from medialab_contracts import (
-    BestDownloadResult,
-    DownloadOffer,
-    ExistingCopy,
-    FollowLevel,
-    MediaType,
-    WatchlistKind,
-)
+from medialab_contracts import CancelResult, ExistingCopy, MediaType, QuickAddResult
 
 from medialab_web.constants import (
-    ADDING_LABEL,
-    CHOOSE_FROM_LIST_LABEL,
+    ADD_LABEL,
+    COMING_UP_LABEL,
     COPY_IN_LIBRARY_CODE,
     KEEP_BOTH_LABEL,
-    OFFER_REPLACES_TEXT,
+    NOT_KEPT_TEXT,
+    NOT_UNDONE_TEXT,
+    QUICK_ADD_PATH,
     REPLACE_LABEL,
-    WHOLE_SERIES_MESSAGE,
+    UNDO_LABEL,
 )
 from medialab_web.schemas.errors import GatewayError
-from tests.test_watchlist_page import _movie
 
-BEST = "/downloads/best"
-MOVIE = {"media_type": "movie", "tmdb_id": 1, "title": "Dune", "year": "2021"}
+EPISODE = {"media_type": "show", "tmdb_id": 1, "season": 2, "episode": 5, "name": "S02E05"}
+MOVIE = {"media_type": "movie", "tmdb_id": 1, "season": "", "episode": "", "name": "Dune"}
 MAGNET = "magnet:?xt=urn:btih:abc"
-OFFER = DownloadOffer(
-    release_name="Dune.720p", source_url=MAGNET, resolution="720p", size_bytes=3 << 30, seeders=9
-)
 IN_LIBRARY = GatewayError(
     status="error", code=COPY_IN_LIBRARY_CODE, detail="It is there: 720p, 2.0 GB.", status_code=409
 )
+ADDED = QuickAddResult(can_undo=True)
+REFUSED = IN_LIBRARY.model_copy(update={"code": "X"})
 
 
 def _posts(html: str, path: str) -> list[dict]:
@@ -45,149 +38,86 @@ def _posts(html: str, path: str) -> list[dict]:
     ]
 
 
-def _best(mock_client, result) -> AsyncMock:
-    mock_client.download_best = AsyncMock(return_value=result)
-    return mock_client.download_best
+@pytest.mark.parametrize(
+    ("form", "asked"),
+    [(EPISODE, (MediaType.SHOW, 1, 2, 5)), (MOVIE, (MediaType.MOVIE, 1, None, None))],
+)
+async def test_the_badge_takes_the_place_of_the_button(logged_in, mock_client, form, asked):
+    mock_client.add_to_library = AsyncMock(return_value=ADDED)
+    response = await logged_in.post(QUICK_ADD_PATH, data=form)
+    mock_client.add_to_library.assert_awaited_once_with(*asked)
+    text = response.text
+    assert response.status_code == 200 and "<dialog" not in text and ADD_LABEL not in text
+    place = f"/coming-up#coming-{form['media_type']}-1"
+    # The focus of the button goes to what has its id.
+    pressed = f"add-{form['media_type']}-1-{form['season']}-{form['episode']}"
+    assert f'id="{pressed}" href="{place}">' in text and COMING_UP_LABEL in text
+    assert UNDO_LABEL in text and f'hx-delete="{QUICK_ADD_PATH}"' in text
 
 
-async def test_a_started_download_links_to_its_card(logged_in, mock_client):
-    best = _best(
-        mock_client, BestDownloadResult(resolution="1080p", job_id="j1", release_name="Dune.1080p")
-    )
-    text = (await logged_in.post(BEST, data=MOVIE)).text
-    assert 'href="/coming-up#coming-movie-1"' in text and "Dune (2021)" in text
-    request = best.await_args.args[0]
-    assert (request.tmdb_id, request.year, request.existing) == (1, 2021, ExistingCopy.ASK)
+async def test_what_was_there_before_offers_no_undo(logged_in, mock_client):
+    mock_client.add_to_library = AsyncMock(return_value=QuickAddResult())
+    text = (await logged_in.post(QUICK_ADD_PATH, data=MOVIE)).text
+    assert COMING_UP_LABEL in text and UNDO_LABEL not in text and ADD_LABEL not in text
 
 
-async def test_a_lower_resolution_is_only_offered(logged_in, mock_client):
-    _best(mock_client, BestDownloadResult(resolution="1080p", offer=OFFER))
-    mock_client.download = AsyncMock()
-    text = (await logged_in.post(BEST, data=MOVIE)).text
-    assert "No 1080p found" in text and "Best available: 720p, 3.00 GB." in text
-    assert "Add 720p" in text and CHOOSE_FROM_LIST_LABEL in text
-    mock_client.download.assert_not_awaited()
-    assert _posts(text, "/downloads") == [
-        {
-            "media_type": "movie",
-            "tmdb_id": 1,
-            "source_url": MAGNET,
-            "file_name": "Dune.720p",
-            "existing": "ask",
-        }
-    ]
+async def test_what_could_not_be_kept_brings_the_button_back(logged_in, mock_client):
+    mock_client.add_to_library = AsyncMock(return_value=None)
+    response = await logged_in.post(QUICK_ADD_PATH, data=EPISODE)
+    assert response.status_code == 502
+    assert NOT_KEPT_TEXT in response.text and _posts(response.text, QUICK_ADD_PATH) == [EPISODE]
 
 
-async def test_an_answer_about_the_copy_is_kept_for_the_offer(logged_in, mock_client):
-    _best(mock_client, BestDownloadResult(resolution="1080p", offer=OFFER))
-    text = (await logged_in.post(BEST, data=MOVIE | {"existing": "replace"})).text
-    assert _posts(text, "/downloads")[0]["existing"] == "replace"
-    assert OFFER_REPLACES_TEXT in text
-    text = (await logged_in.post(BEST, data=MOVIE)).text
-    assert OFFER_REPLACES_TEXT not in text
+@pytest.mark.parametrize(
+    ("result", "text"),
+    [
+        (CancelResult(is_removed=True, downloads=0), ADD_LABEL),
+        (CancelResult(is_removed=False, downloads=2), ADD_LABEL),
+        (CancelResult(), NOT_UNDONE_TEXT),
+        (REFUSED, NOT_UNDONE_TEXT),
+        (None, NOT_UNDONE_TEXT),
+    ],
+)
+async def test_undo(logged_in, mock_client, result, text):
+    mock_client.undo_add = AsyncMock(return_value=result)
+    answer = (await logged_in.delete(QUICK_ADD_PATH, params=EPISODE)).text
+    mock_client.undo_add.assert_awaited_once_with(MediaType.SHOW, 1, 2, 5)
+    assert text in answer and (ADD_LABEL in answer) == (text == ADD_LABEL)
 
 
-async def test_nothing_found_offers_the_list(logged_in, mock_client):
-    _best(mock_client, BestDownloadResult(resolution="1080p"))
-    text = (await logged_in.post(BEST, data=MOVIE)).text
-    assert "Nothing found" in text and CHOOSE_FROM_LIST_LABEL in text
-    assert 'hx-post="/downloads' not in text
+async def test_the_button_of_a_row_and_of_its_open_card_differ(logged_in, mock_client):
+    mock_client.add_to_library = AsyncMock(return_value=ADDED)
+    row = (await logged_in.post(QUICK_ADD_PATH, data=MOVIE)).text
+    card = (await logged_in.post(QUICK_ADD_PATH, data=MOVIE | {"name": ""})).text
+    assert re.findall(r' id="([^"]*)"', row) != re.findall(r' id="([^"]*)"', card)
 
 
-async def test_a_copy_in_the_library_asks(logged_in, mock_client):
-    _best(mock_client, IN_LIBRARY)
-    text = (await logged_in.post(BEST, data=MOVIE)).text
-    assert IN_LIBRARY.detail in text
-    assert KEEP_BOTH_LABEL in text and REPLACE_LABEL in text
-    answers = _posts(text, BEST)
-    assert [answer["existing"] for answer in answers] == ["replace", "keep"]
-    assert all(answer["title"] == "Dune" and answer["year"] == "2021" for answer in answers)
+@pytest.mark.parametrize("method", ["POST", "DELETE"])
+async def test_adding_needs_a_login(client, method):
+    assert (await client.request(method, QUICK_ADD_PATH)).status_code == 303
 
 
-async def test_a_picked_torrent_asks_too(logged_in, mock_client):
+@pytest.mark.parametrize("scope", [{"season": "x"}, {"season": "1", "episode": "1.5"}])
+async def test_a_scope_that_is_not_a_number_is_refused(logged_in, mock_client, scope):
+    assert (await logged_in.post(QUICK_ADD_PATH, data=EPISODE | scope)).status_code == 422
+    form = EPISODE | {"source_url": MAGNET, "file_name": "x"} | scope
+    assert (await logged_in.post("/downloads", data=form)).status_code == 422
+
+
+async def test_a_picked_torrent_asks_about_the_copy_in_the_library(logged_in, mock_client):
     mock_client.download = AsyncMock(return_value=IN_LIBRARY)
     form = {"source_url": MAGNET, "media_type": "movie", "tmdb_id": 1, "file_name": "Dune"}
     text = (await logged_in.post("/downloads", data=form)).text
     assert mock_client.download.await_args.kwargs["existing"] is ExistingCopy.ASK
+    assert KEEP_BOTH_LABEL in text and REPLACE_LABEL in text
+    assert text.count('hx-disabled-elt="closest fieldset"') == text.count("hx-post=")
     assert [a["existing"] for a in _posts(text, "/downloads")] == ["replace", "keep"]
     await logged_in.post("/downloads", data=form | {"existing": "keep"})
     assert mock_client.download.await_args.kwargs["existing"] is ExistingCopy.KEEP
 
 
-async def test_a_show_needs_a_season(logged_in, mock_client):
-    best = _best(mock_client, BestDownloadResult(resolution="1080p"))
-    show = MOVIE | {"media_type": "show", "season": "all"}
-    response = await logged_in.post(BEST, data=show)
-    assert response.status_code == 422 and WHOLE_SERIES_MESSAGE in response.text
-    best.assert_not_awaited()
-    await logged_in.post(BEST, data=show | {"season": "2", "episode": "5"})
-    request = best.await_args.args[0]
-    assert (request.media_type, request.season, request.episode) == (MediaType.SHOW, 2, 5)
-
-
-@pytest.mark.parametrize("result", [None, IN_LIBRARY.model_copy(update={"code": "X"})])
-async def test_a_failure_says_nothing_was_started(logged_in, mock_client, result):
-    _best(mock_client, result)
-    response = await logged_in.post(BEST, data=MOVIE)
-    assert response.status_code == 502 and "nothing was started" in response.text
-
-
-@pytest.mark.parametrize("path", [BEST, "/downloads"])
-async def test_a_known_release_says_so(logged_in, mock_client, path):
-    refused = IN_LIBRARY.model_copy(update={"code": "ALREADY_DOWNLOADED", "detail": "Has it."})
-    mock_client.download_best = AsyncMock(return_value=refused)
+async def test_a_known_release_says_so(logged_in, mock_client):
+    refused = REFUSED.model_copy(update={"code": "ALREADY_DOWNLOADED", "detail": "Has it."})
     mock_client.download = AsyncMock(return_value=refused)
     form = MOVIE | {"source_url": MAGNET, "file_name": "Dune"}
-    text = (await logged_in.post(path, data=form)).text
-    assert "Has it." in text
-
-
-async def test_best_download_requires_login(client):
-    assert (await client.post(BEST, data=MOVIE)).status_code == 303
-
-
-async def test_a_movie_that_is_not_out_yet_is_added_when_it_is(logged_in, mock_client):
-    _best(mock_client, BestDownloadResult(resolution="1080p", not_out_yet=True))
-    listed = _movie().model_copy(update={"tmdb_id": 1})
-    saved = listed.model_copy(update={"kind": WatchlistKind.SAVED})
-    mock_client.add_to_watchlist = AsyncMock(return_value=saved)
-    mock_client.follow_movie = AsyncMock(return_value=listed)
-    text = (await logged_in.post(BEST, data=MOVIE)).text
-    assert "Dune is on its way" in text and 'id="follow-movie-1" hx-swap-oob' in text
-    assert mock_client.follow_movie.await_args.args[1].level is FollowLevel.DOWNLOAD
-    mock_client.follow_movie = AsyncMock(return_value=None)
-    mock_client.remove_from_watchlist = AsyncMock(return_value=True)
-    assert (await logged_in.post(BEST, data=MOVIE)).status_code == 502
-
-
-async def test_a_started_movie_shows_its_state_in_place_of_the_button(logged_in, mock_client):
-    _best(mock_client, BestDownloadResult(resolution="1080p", job_id="j1", release_name="x"))
-    text = (await logged_in.post(BEST, data=MOVIE)).text
-    place = text.split('id="follow-movie-1" hx-swap-oob="innerHTML">')[1]
-    assert f">{ADDING_LABEL}</p>" in place and BEST not in place
-
-
-@pytest.mark.parametrize(
-    "result", [IN_LIBRARY, BestDownloadResult(resolution="1080p", offer=OFFER)]
-)
-async def test_a_question_names_its_title_and_the_button_that_asked(logged_in, mock_client, result):
-    _best(mock_client, result)
-    show = MOVIE | {"media_type": "show", "season": "2", "episode": "5", "pair": "show-1-2-5"}
-    text = (await logged_in.post(BEST, data=show)).text
-    assert "Dune (2021) S02E05" in text and "show-1-2-5" in text
-    assert text.count('hx-disabled-elt="closest fieldset"') == text.count("hx-post=")
-
-
-@pytest.mark.parametrize("path", [BEST, "/downloads"])
-@pytest.mark.parametrize("scope", [{"season": "x"}, {"season": "1", "episode": "1.5"}])
-async def test_a_scope_that_is_not_a_number_is_refused(logged_in, mock_client, path, scope):
-    form = MOVIE | {"media_type": "show", "source_url": MAGNET, "file_name": "x"} | scope
-    assert (await logged_in.post(path, data=form)).status_code == 422
-
-
-async def test_choose_from_list_opens_what_was_asked(logged_in, mock_client):
-    _best(mock_client, BestDownloadResult(resolution="1080p"))
-    show = MOVIE | {"media_type": "show", "season": "2", "pair": "scope-1"}
-    text = (await logged_in.post(BEST, data=show)).text
-    assert 'data-pair="scope-1" data-season="2" data-episode=""' in text
-    assert 'data-title-url="/titles/show/1"' in text
+    assert "Has it." in (await logged_in.post("/downloads", data=form)).text

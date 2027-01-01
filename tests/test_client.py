@@ -2,7 +2,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
-from medialab_contracts import MediaType, ShowBrowseResponse, VideosResponse
+from medialab_contracts import CancelResult, MediaType, ShowBrowseResponse, VideosResponse
 
 from medialab_web.client import OrchestratorClient
 from medialab_web.schemas.actions import ActionResponse
@@ -729,17 +729,19 @@ async def test_movie_calls_put_and_post_to_the_movie_routes(client):
 
 
 @pytest.mark.asyncio
-async def test_download_best_parses_the_result_and_keeps_a_refusal(client):
-    from medialab_contracts import BestDownloadRequest, BestDownloadResult
-
-    request = BestDownloadRequest(media_type=MediaType.MOVIE, tmdb_id=7, title="Dune")
-    found = _mock_response(200, {"resolution": "1080p", "job_id": "j"})
-    refused = _mock_response(409, {"status": "error", "code": "COPY_IN_LIBRARY", "detail": "d"})
-    with patch.object(client._http, "post", new=AsyncMock(side_effect=[found, refused])) as post:
-        assert isinstance(await client.download_best(request), BestDownloadResult)
-        assert isinstance(await client.download_best(request), GatewayError)
-    assert post.call_args.args[0].endswith("/api/v1/download/best")
-    assert post.call_args.kwargs["json"]["existing"] == "ask"
+async def test_add_to_library_and_undo(client):
+    kept, away = _mock_response(200, {"can_undo": True}), _mock_response(502, {})
+    with patch.object(client._http, "post", new=AsyncMock(side_effect=[kept, away])) as post:
+        assert (await client.add_to_library(MediaType.SHOW, 7, 0, 5)).can_undo
+        assert await client.add_to_library(MediaType.MOVIE, 7, None, None) is None
+    paths = [call.args[0].split("/api/v1")[1] for call in post.call_args_list]
+    assert paths == ["/titles/show/7/add?season=0&episode=5", "/titles/movie/7/add"]
+    undone = _mock_response(200, {"is_removed": True, "downloads": 1})
+    refused = _mock_response(403, {"status": "error", "code": "NOT_YOURS", "detail": "d"})
+    with patch.object(client._http, "delete", new=AsyncMock(side_effect=[undone, refused])):
+        result = await client.undo_add(MediaType.SHOW, 7, 2, None)
+        assert isinstance(result, CancelResult) and result.downloads == 1
+        assert not isinstance(await client.undo_add(MediaType.SHOW, 7, 2, None), CancelResult)
 
 
 @pytest.mark.asyncio

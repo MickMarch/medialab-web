@@ -47,7 +47,6 @@ from medialab_web.constants import (
     ATTENTION_COUNT_PATH,
     BELL_MOST,
     BELL_PARTIAL_PATH,
-    BEST_DOWNLOAD_PATH,
     BIOGRAPHY_PREVIEW_CHARS,
     BOT_PEOPLE_PARTIAL_PATH,
     BROWSE_LABEL,
@@ -59,7 +58,6 @@ from medialab_web.constants import (
     CAST_PARTIAL_PATH,
     CHANGE_ADDED_LABEL,
     CHECK_NOW_LABEL,
-    CHOOSE_FROM_LIST_LABEL,
     CHOOSE_LABEL,
     COMING_UP_CHANGED_EVENT,
     COMING_UP_LABEL,
@@ -129,7 +127,9 @@ from medialab_web.constants import (
     MOVIE_QUALITY_LABELS,
     NAV_LINKS,
     NEVER_TEXT,
+    NOT_KEPT_TEXT,
     NOT_RETRYABLE_CAUSES,
+    NOT_UNDONE_TEXT,
     NOTICE_DETAIL_TEXT,
     NOTICE_STATE_CLASSES,
     NOTICE_STATE_LABELS,
@@ -141,7 +141,6 @@ from medialab_web.constants import (
     NUMBERING_CHOICE_AUTO,
     NUMBERING_CHOICE_TMDB,
     NUMBERING_GROUP_PREFIX,
-    OFFER_REPLACES_TEXT,
     OFFICIAL_LABEL,
     OPEN_PAGE_LABEL,
     OPTIONS_LABEL,
@@ -154,6 +153,7 @@ from medialab_web.constants import (
     PROFILE_PATH,
     PROFILE_PICTURE_PATH,
     QUEUED_LABEL,
+    QUICK_ADD_PATH,
     READ_LESS_LABEL,
     READ_MORE_LABEL,
     RECIPIENT_TAIL_LENGTH,
@@ -210,6 +210,7 @@ from medialab_web.constants import (
     TRAILER_SLOT_CLASS,
     TRAILERS_PARTIAL_PATH,
     UNAIRED_LABEL,
+    UNDO_LABEL,
     UPCOMING_CINEMAS_LABEL,
     UPCOMING_ENDED_LABEL,
     UPCOMING_UNDATED_LABEL,
@@ -325,12 +326,13 @@ templates.env.globals["start_all_path"] = START_ALL_PARTIAL_PATH
 templates.env.globals["movie_quality_labels"] = MOVIE_QUALITY_LABELS
 templates.env.globals["movie_quality_hints"] = MOVIE_QUALITY_HINTS
 templates.env.globals["stage_stopped"] = MovieStage.STOPPED
-templates.env.globals["offer_replaces_text"] = OFFER_REPLACES_TEXT
 templates.env.globals["existing_copy"] = ExistingCopy
 templates.env.globals["downloads_path"] = DOWNLOADS_PATH
-templates.env.globals["best_download_path"] = BEST_DOWNLOAD_PATH
+templates.env.globals["quick_add_path"] = QUICK_ADD_PATH
+templates.env.globals["undo_label"] = UNDO_LABEL
+templates.env.globals["not_kept_text"] = NOT_KEPT_TEXT
+templates.env.globals["not_undone_text"] = NOT_UNDONE_TEXT
 templates.env.globals["choose_label"] = CHOOSE_LABEL
-templates.env.globals["choose_from_list_label"] = CHOOSE_FROM_LIST_LABEL
 templates.env.globals["keep_both_label"] = KEEP_BOTH_LABEL
 templates.env.globals["replace_label"] = REPLACE_LABEL
 templates.env.filters["movie_status"] = fmt.movie_status

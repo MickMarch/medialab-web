@@ -1,14 +1,11 @@
 from medialab_contracts import (
     API_PREFIX,
-    BestDownloadRequest,
-    BestDownloadResult,
     ExistingCopy,
     MediaType,
     TorrentSearchProgress,
 )
 
 from medialab_web.client._base import _BaseClient
-from medialab_web.constants import BEST_DOWNLOAD_TIMEOUT_SECONDS
 from medialab_web.schemas.downloads import DownloadResponse
 from medialab_web.schemas.errors import GatewayError
 from medialab_web.schemas.torrents import TorrentSearchResponse
@@ -78,19 +75,6 @@ class _TorrentsMixin(_BaseClient):
             f"{API_PREFIX}/download", json=body, expected_status=_DOWNLOAD_ACCEPTED
         )
         return _parse_download(data)
-
-    async def download_best(
-        self, request: BestDownloadRequest
-    ) -> BestDownloadResult | GatewayError | None:
-        """The gateway picks and starts it, or offers a lower resolution."""
-        data = await self._post_or_error(
-            f"{API_PREFIX}/download/best",
-            json=request.model_dump(mode="json"),
-            timeout=BEST_DOWNLOAD_TIMEOUT_SECONDS,
-        )
-        if isinstance(data, GatewayError):
-            return data
-        return self._parse(BestDownloadResult, data)
 
     async def redo(
         self,

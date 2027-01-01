@@ -5,7 +5,6 @@ from unittest.mock import AsyncMock
 
 import pytest
 from medialab_contracts import (
-    BestDownloadResult,
     ComingUpResponse,
     EndedTitle,
     FollowLevel,
@@ -26,7 +25,6 @@ from medialab_web import releases
 from medialab_web.constants import (
     ADD_LABEL,
     ADD_WHEN_FOUND_LABEL,
-    BEST_DOWNLOAD_PATH,
     CHOOSE_LABEL,
     COMING_UP_PATH,
     FOLLOW_BADGE_LABELS,
@@ -132,24 +130,20 @@ MOVIE = {"media_type": "movie", "tmdb_id": 1, "title": "Dune", "year": "2021"}
 
 
 def _nothing_found(mock_client) -> None:
-    mock_client.download_best = AsyncMock(return_value=BestDownloadResult(resolution="1080p"))
     mock_client.search_torrents = AsyncMock(
         return_value=TorrentSearchResponse(status="success", message="", data={})
     )
 
 
-async def _searches(logged_in) -> list[str]:
-    return [
-        (await logged_in.post(BEST_DOWNLOAD_PATH, data=MOVIE)).text,
-        (await logged_in.get("/partials/search/torrents", params=MOVIE)).text,
-    ]
+async def _search(logged_in) -> str:
+    return (await logged_in.get("/partials/search/torrents", params=MOVIE)).text
 
 
 async def test_an_empty_search_offers_to_follow(logged_in, mock_client):
     _nothing_found(mock_client)
-    for text in await _searches(logged_in):
-        assert f">{ADD_WHEN_FOUND_LABEL}<" in text
-        assert _vals(text, f'hx-post="{FOLLOW_NOW_PARTIAL_PATH}"')["tmdb_id"] == 1
+    text = await _search(logged_in)
+    assert f">{ADD_WHEN_FOUND_LABEL}<" in text
+    assert _vals(text, f'hx-post="{FOLLOW_NOW_PARTIAL_PATH}"')["tmdb_id"] == 1
 
 
 @pytest.mark.parametrize(
@@ -165,8 +159,7 @@ async def test_the_offer_fits_what_the_title_is(logged_in, mock_client, flags, o
     mock_client.title_detail = AsyncMock(
         return_value=TitleDetail(media_type=MediaType.MOVIE, tmdb_id=1, title="Dune", **flags)
     )
-    for text in await _searches(logged_in):
-        assert (ADD_WHEN_FOUND_LABEL in text) is offered
+    assert (ADD_WHEN_FOUND_LABEL in await _search(logged_in)) is offered
 
 
 async def test_a_show_season_not_found_offers_nothing(logged_in, mock_client):

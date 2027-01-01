@@ -18,9 +18,9 @@
     {% endif %}
     {%- set is_ready = episodes and episodes | rejectattr("in_library") | list | length == 0 -%}
     {#- Not what is on its way, and nothing before the first episode is out. -#}
-    {%- set is_open = episodes | selectattr("aired") | rejectattr("in_library") | rejectattr("queued_job_id") | list | length > 0 %}
+    {%- set is_open = episodes | selectattr("aired") | rejectattr("in_library") | rejectattr("queued_job_id") | rejectattr("is_asked") | list | length > 0 %}
     {% if is_ready %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
-    {% with one_tap = is_open, find = dict(find, season=season.season), slot = "#stage", slot_swap = "innerHTML show:#stage:top", bar = "#searching" %}{% include "partials/download_pair.html" %}{% endwith %}
+    {% with one_tap = is_open, add_name = season.name or "Season " ~ season.season, find = dict(find, season=season.season), slot = "#stage", slot_swap = "innerHTML show:#stage:top", bar = "#searching" %}{% include "partials/download_pair.html" %}{% endwith %}
   </summary>
   <div class="season-extras">
     {% with trailer_vals = {"media_type": media_type_show.value, "tmdb_id": show.tmdb_id, "season": season.season} %}
@@ -39,7 +39,8 @@
           {% if ep.air_date %}<span>{{ ep.air_date }}</span>{% endif %}
           {% if not ep.aired %}<span class="badge">{{ unaired_label }}</span>{% endif %}
           {% if ep.in_library %}<span class="badge ok">{{ in_library_label }}</span>{% endif %}
-          {% if ep.queued_job_id %}<a class="badge queued" href="{{ item | coming_up_url }}">{{ queued_label }}</a>{% endif %}
+          {% if ep.queued_job_id %}<a class="badge queued" href="{{ item | coming_up_url }}">{{ queued_label }}</a>
+          {% elif ep.is_asked and not ep.in_library %}<a class="badge queued" href="{{ item | coming_up_url }}">{{ coming_up_label }}</a>{% endif %}
           {% if following %}
           {% if ep.submitted == submission_submitted %}<span class="badge submitted">{{ submitted_label }}</span>{% endif %}
           {% if ep.submitted == submission_ignored %}<span class="badge ignored">{{ ignored_label }}</span>{% endif %}
@@ -53,7 +54,7 @@
         <button class="retry" hx-delete="{{ episodes_path }}/{{ ep.season }}/{{ ep.episode }}/submission"
                 hx-target="closest .{{ episodes_slot_class }}" hx-swap="innerHTML" hx-indicator="#busy">{{ retry_label }}</button>
         {% endif %}
-        {% with one_tap = ep.aired and not ep.in_library and not ep.queued_job_id, find = dict(find, season=ep.season, episode=ep.episode), slot = "#stage", slot_swap = "innerHTML show:#stage:top", bar = "#searching" %}{% include "partials/download_pair.html" %}{% endwith %}
+        {% with one_tap = ep.aired and not ep.in_library and not ep.queued_job_id and not ep.is_asked, add_name = ep | episode_code, find = dict(find, season=ep.season, episode=ep.episode), slot = "#stage", slot_swap = "innerHTML show:#stage:top", bar = "#searching" %}{% include "partials/download_pair.html" %}{% endwith %}
       </div>
     </li>
     {% endfor %}
