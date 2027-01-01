@@ -54,6 +54,7 @@ from medialab_web.constants import (
     BULK_BAR_ID,
     BULK_PLAN_ID,
     CALL_OFF_LABEL,
+    CALL_OFF_REST_LABEL,
     CANCEL_LABEL,
     CAST_PARTIAL_PATH,
     CHANGE_ADDED_LABEL,
@@ -341,6 +342,7 @@ templates.env.globals["all_downloads_path"] = ALL_DOWNLOADS_PATH
 templates.env.globals["all_downloads_label"] = ALL_DOWNLOADS_LABEL
 templates.env.globals["change_added_label"] = CHANGE_ADDED_LABEL
 templates.env.filters["coming_card_id"] = coming_up.card_id
+templates.env.filters["has_something_ready"] = coming_up.has_something_ready
 templates.env.filters["coming_up_url"] = fmt.coming_up_url
 templates.env.filters["card_text"] = coming_up.card_text
 templates.env.filters["movie_part"] = coming_up.movie_part
@@ -489,6 +491,7 @@ templates.env.globals["profile_name_path"] = PROFILE_NAME_PATH
 templates.env.globals["profile_picture_path"] = PROFILE_PICTURE_PATH
 templates.env.globals["profile_messages_path"] = PROFILE_MESSAGES_PATH
 templates.env.globals["call_off_label"] = CALL_OFF_LABEL
+templates.env.globals["call_off_rest_label"] = CALL_OFF_REST_LABEL
 templates.env.filters["avatar_class"] = fmt.avatar_class
 templates.env.filters["person_picture_url"] = fmt.person_picture_url
 templates.env.globals["bot_people_path"] = BOT_PEOPLE_PARTIAL_PATH

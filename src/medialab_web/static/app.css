@@ -120,14 +120,6 @@ nav a[aria-current="page"] { color: var(--accent); }
 .badge.following { background: var(--fg); color: var(--bg); }
 .badge.following .level-icon { margin-right: .25rem; }
 .level-icon { flex: none; width: 1.15em; height: 1.15em; vertical-align: -.2em; }
-.upcoming { margin-bottom: 1rem; }
-.upcoming li { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--line); }
-.upcoming li:first-child { border-top: none; }
-.upcoming-body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; }
-.upcoming-name { flex: 1 1 14rem; overflow-wrap: anywhere; }
-.upcoming-name a { color: var(--fg); }
-.upcoming .level-icon, .upcoming .showtimes { flex: none; }
-.upcoming-day { color: var(--muted); }
 .detail { position: relative; margin-bottom: 1rem; }
 .detail .download-slot:empty { display: none; }
 .detail .download-slot { margin-top: .75rem; }
@@ -265,7 +257,6 @@ ul.coming-parts { padding: 0 .75rem .5rem; }
 .attention li p { margin: 0; overflow-wrap: anywhere; }
 .attention .button { flex: none; }
 tr[id^="job-"]:target { outline: 2px solid var(--accent); }
-.upcoming h3 { margin: 0 0 .25rem; font-size: 1rem; color: var(--muted); }
 .title-options { flex: 1 0 100%; }
 .title-options > summary { cursor: pointer; color: var(--accent); padding: .6rem 0; }
 .title-options .follow-actions { margin: .75rem 0; }
@@ -530,5 +521,9 @@ ul.tidy-moves { padding: 0 1rem .75rem; font-size: .8rem; overflow-wrap: anywher
 .attention-actions { display: flex; flex-wrap: wrap; gap: .5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .attention-actions .htmx-request::after { content: "..."; }
 div.coming-card { flex-wrap: wrap; }
-div.coming-card .coming-body { flex: 1 1 13rem; }
-.call-off { margin-left: auto; }
+div.coming-card .coming-body { flex: 1 1 9rem; }
+.coming-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-left: auto; }
+.coming-actions .button, .coming-actions button { flex: none; }
+.coming-kind { display: flex; align-items: center; gap: .5rem; color: var(--muted); }
+.coming-cards + h3 { margin-top: 1rem; }
+.page-section > h3 { font-size: 1rem; color: var(--muted); margin-bottom: .5rem; }

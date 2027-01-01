@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Every title on Coming Up is a card with its poster, also under Out at home and Not out yet, and has an **Open page** button (MickMarch/medialab#286).
+- "Don't add it" on a title of which something is ready is called "Stop getting the rest" (MickMarch/medialab#286).
+
 ## [0.52.0] - 2026-12-31
 
 ### Added

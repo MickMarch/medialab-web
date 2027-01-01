@@ -16,12 +16,15 @@ from medialab_contracts import (
     ComingUpCard,
     ComingUpPart,
     ComingUpResponse,
+    EndedTitle,
     FollowedTitle,
     FollowLevel,
     JobProgress,
     MediaType,
+    MovieInCinemas,
     PartState,
     ReleaseKind,
+    TitleEnding,
     UndatedTitle,
     UpcomingRelease,
     UpcomingResponse,
@@ -323,6 +326,45 @@ async def test_the_focus_and_an_open_question_survive_a_redraw(logged_in, mock_c
     focusable = re.findall(r"<(?:a|summary|button)\b[^>]*>", body)
     assert focusable and all(" id=" in tag for tag in focusable)
     assert "[!document.querySelector('dialog[open], .attention-actions .htmx-request')]" in body
+
+
+async def test_every_title_is_a_card_with_its_poster_and_page(logged_in, mock_client):
+    """In each section, and once each."""
+
+    def title(number: int) -> dict:
+        names = {"tmdb_id": number, "title": f"T{number}", "poster_path": f"/p{number}.jpg"}
+        return {"media_type": MediaType.MOVIE} | names
+
+    day = {"kind": ReleaseKind.HOME, "day": date(2999, 1, 1)}
+    page = _page(
+        waiting=[ComingUpCard(**title(1), looking_for=1)],
+        ready=[ComingUpCard(**title(2), parts=[_part(PartState.READY)])],
+        out_now=[FollowedTitle(**title(3))],
+        not_out=UpcomingResponse(
+            in_cinemas=[MovieInCinemas(**title(4))],
+            releases=[UpcomingRelease(**title(5), **day)],
+            undated=[UndatedTitle(**title(6))],
+            ended=[EndedTitle(**title(7), ending=TitleEnding.CANCELLED)],
+        ),
+    )
+    text = await _text(logged_in, mock_client, page)
+    for number in range(1, 8):
+        card = text.split(f'id="coming-movie-{number}"')
+        assert len(card) == 2
+        card_text = card[1].split('class="coming-card"')[0]
+        assert f"/p{number}.jpg" in card_text
+        assert f'aria-label="Open page: T{number}"' in card_text
+    assert "Showtimes: T4" in text
+    body = text.split('id="coming-up"')[1].split("<script>")[0]
+    assert all(" id=" in tag for tag in re.findall(r"<(?:a|summary|button)\b[^>]*>", body))
+
+
+async def test_calling_off_what_is_partly_there_says_so(logged_in, mock_client):
+    text = await _text(logged_in, mock_client, _page(downloading=[BUSY_SHOW]))
+    assert "Stop getting the rest</button>" in text and "Don&#39;t add it" not in text
+    nothing = _show(_part(PartState.DOWNLOADING, 1))
+    text = await _text(logged_in, mock_client, _page(downloading=[nothing]))
+    assert "Don&#39;t add it</button>" in text and "Stop getting the rest" not in text
 
 
 # --- who added it, and what waits for an admin ---

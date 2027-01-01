@@ -72,6 +72,7 @@ WAITS_FOR_ADMIN_MESSAGE = (
     "and comes by itself once they agree."
 )
 CALL_OFF_LABEL = "Don't add it"
+CALL_OFF_REST_LABEL = "Stop getting the rest"
 NEXT_EPISODE_TEXT = "Next episode {day}."
 KEEP_ADDING_LABEL = "Keep adding new episodes"
 STOP_REST_LABEL = "Stop adding the rest"
