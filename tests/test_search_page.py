@@ -6,7 +6,6 @@ from medialab_contracts import ExistingCopy, MediaType, PosterSize, poster_url
 
 from medialab_web.config import AppConfig
 from medialab_web.constants import (
-    ADD_LABEL,
     DIALOG_DISMISS_LABEL,
     DIALOG_SLOT_ID,
     FOLLOW_BADGE_LABELS,
@@ -14,6 +13,7 @@ from medialab_web.constants import (
     IN_LIBRARY_LABEL,
     MEDIA_KIND_LABELS,
     OTHER_RESULTS_LABEL,
+    QUICK_ADD_PATH,
     REDO_NOTICE,
     SEARCH_MODE_COOKIE,
     TMDB_RESULTS_MAX,
@@ -108,7 +108,16 @@ async def test_tmdb_results_carry_the_card_fields_and_link_to_the_title(logged_i
     text = (await logged_in.get("/partials/search/tmdb", params={"query": "x"})).text
     assert '"media_type": "show"' in text and '"media_type": "movie"' in text
     assert 'href="/titles/show/2"' in text
-    assert ADD_LABEL not in text
+    assert text.count(f'hx-post="{QUICK_ADD_PATH}"') == 2
+
+
+@pytest.mark.parametrize(
+    "known", [{"in_library": True}, {"on_watchlist": True, "watchlist_kind": "following"}]
+)
+async def test_what_is_there_or_coming_has_no_button(logged_in, mock_client, known):
+    mock_client.search_tmdb = AsyncMock(return_value=_tmdb(_result(**known)))
+    text = (await logged_in.get("/partials/search/tmdb", params={"query": "x"})).text
+    assert "person-name" in text and QUICK_ADD_PATH not in text
 
 
 @pytest.mark.parametrize(

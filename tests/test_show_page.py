@@ -24,6 +24,7 @@ from medialab_web.constants import (
     ADD_LABEL,
     ADD_SHOW_PARTIAL_PATH,
     BROWSE_LABEL,
+    COMING_UP_LABEL,
     IGNORED_LABEL,
     IN_LIBRARY_LABEL,
     KEEP_ADDING_LABEL,
@@ -156,8 +157,8 @@ async def test_show_page_buttons_target_the_stage_with_the_searching_indicator(
     assert text.count(TORRENTS_PARTIAL) == 5
     assert text.count('hx-target="#stage"') == 5
     # Download beside every Choose
-    assert text.count('hx-post="/downloads/best"') == 5
-    assert text.count('hx-indicator="#searching"') == 10
+    assert text.count('hx-post="/partials/quick-add"') == 5
+    assert text.count('hx-indicator="#searching"') == 5
 
 
 async def test_show_page_header_says_its_state_or_adds_it(logged_in, show_client):
@@ -185,13 +186,15 @@ async def test_what_is_there_on_its_way_or_not_out_is_not_added_again(logged_in,
                 _episode(1, 1, in_library=True),
                 _episode(1, 2, queued_job_id="job-7"),
                 _episode(1, 3, aired=False),
+                _episode(1, 4, is_asked=True),
                 _episode(2, 1, in_library=True),
             ]
         )
     )
     text = (await logged_in.get(SHOW_PATH)).text
-    assert text.count('hx-post="/downloads/best"') == 0
-    assert len(_buttons_vals(text)) == 6
+    assert text.count('hx-post="/partials/quick-add"') == 0
+    assert len(_buttons_vals(text)) == 7
+    assert text.count(f">{COMING_UP_LABEL}</a>") == 1
 
 
 async def test_show_page_following_reads_the_watchlist_episodes(logged_in, show_client):

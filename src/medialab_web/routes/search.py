@@ -9,8 +9,6 @@ from fastapi.responses import HTMLResponse
 from medialab_contracts import (
     SUGGEST_QUERY_MAX_LENGTH,
     SUGGEST_QUERY_MIN_LENGTH,
-    BestDownloadRequest,
-    BestDownloadResult,
     ExistingCopy,
     FollowLevel,
     MediaType,
@@ -19,13 +17,11 @@ from medialab_contracts import (
     WatchlistItem,
 )
 
-from medialab_web.adding import follow_as_usual
 from medialab_web.auth import require_admin, require_session, visitor_of
 from medialab_web.client import OrchestratorClient
 from medialab_web.constants import (
     ADDED_MESSAGES,
     ADDED_TITLE,
-    BEST_DOWNLOAD_PATH,
     COPY_IN_LIBRARY_CODE,
     COPY_IN_LIBRARY_TITLE,
     DEFAULT_SEARCH_TIMEOUT_SECONDS,
@@ -37,11 +33,8 @@ from medialab_web.constants import (
     FIRST_PAGE,
     HTTP_PREFIX,
     LIVE_FILL_CLASS,
-    LOWER_RESOLUTION_TITLE,
     MAGNET_PREFIX,
     MIN_TARGETABLE_SEASON,
-    NOTHING_FOUND_MESSAGE,
-    NOTHING_FOUND_TITLE,
     PERCENT_MAX,
     POSTED_MESSAGE,
     POSTED_TITLE,
@@ -56,13 +49,8 @@ from medialab_web.constants import (
     SHOWN_ERROR_CODES,
     SUGGEST_PARTIAL_PATH,
     SUGGEST_PAUSE_MS,
-    TITLE_PATH,
     TMDB_RESULTS_MAX,
-    WAITS_FOR_ADMIN_LABEL,
-    WAITS_FOR_ADMIN_MESSAGE,
-    WAITS_FOR_ADMIN_TITLE,
     WHOLE_SERIES,
-    WHOLE_SERIES_MESSAGE,
     SearchMode,
 )
 from medialab_web.deps import get_client
@@ -72,7 +60,7 @@ from medialab_web.schemas.discover import CardItem
 from medialab_web.schemas.downloads import DownloadResponse
 from medialab_web.schemas.errors import GatewayError
 from medialab_web.schemas.torrents import TorrentResult
-from medialab_web.title_actions import JUST_ADDED, TitleActions, actions_for
+from medialab_web.title_actions import JUST_ADDED, actions_for
 
 router = APIRouter(dependencies=[Depends(require_session)])
 
@@ -286,19 +274,6 @@ async def added_dialog(
     )
 
 
-async def _add_when_out(
-    request: Request, client: OrchestratorClient, tmdb_id: int, title: str, year: str
-) -> HTMLResponse:
-    """A movie that turned out not to be out yet: it is added once it is."""
-    item = await _title_card(client, MediaType.MOVIE, tmdb_id, title, year)
-    followed = await follow_as_usual(
-        client, item, FollowLevel.DOWNLOAD, is_admin=visitor_of(request).is_admin
-    )
-    if followed is None:
-        return failure_dialog(request, NOT_ADDED_MESSAGE)
-    return await added_dialog(request, client, item, followed, FollowLevel.DOWNLOAD)
-
-
 def _started(request: Request, media_type: MediaType, tmdb_id: int, name: str) -> HTMLResponse:
     """The dialog of a started download. A movie's button turns into its state;
     a show can have more to add."""
@@ -310,21 +285,6 @@ def _started(request: Request, media_type: MediaType, tmdb_id: int, name: str) -
         release_name=name,
         changed_item=item if media_type is MediaType.MOVIE else None,
         actions=JUST_ADDED,
-    )
-
-
-def _asked_an_admin(
-    request: Request, media_type: MediaType, tmdb_id: int, name: str
-) -> HTMLResponse:
-    """Over a limit: an admin decides."""
-    item = CardItem(media_type=media_type, tmdb_id=tmdb_id, title=name)
-    return outcome_dialog(
-        request,
-        WAITS_FOR_ADMIN_TITLE,
-        message=WAITS_FOR_ADMIN_MESSAGE,
-        release_name=name,
-        changed_item=item if media_type is MediaType.MOVIE else None,
-        actions=TitleActions(state=WAITS_FOR_ADMIN_LABEL),
     )
 
 
@@ -509,11 +469,7 @@ _TMDB_ID = Form(...)
 _FILE_NAME = Form(...)
 _SEASON = Form(None)
 _EPISODE = Form(None)
-_TITLE = Form(...)
-_YEAR = Form("")
-_PAIR = Form("")
 _EXISTING = Form(ExistingCopy.ASK)
-_OFFER_TEMPLATE = "partials/download_offer.html"
 
 
 def is_torrent_link(source_url: str) -> bool:
@@ -533,100 +489,6 @@ def _copy_choice(
         subject=subject,
         post_path=post_path,
         fields={name: value for name, value in fields.items() if value is not None},
-    )
-
-
-@router.post(BEST_DOWNLOAD_PATH, response_class=HTMLResponse)
-async def download_best(
-    request: Request,
-    media_type: MediaType = _MEDIA_TYPE,
-    tmdb_id: int = _TMDB_ID,
-    title: str = _TITLE,
-    year: str = _YEAR,
-    season: str | None = _SEASON,
-    episode: str | None = _EPISODE,
-    existing: ExistingCopy = _EXISTING,
-    pair: str = _PAIR,
-    client: OrchestratorClient = _CLIENT,
-) -> HTMLResponse:
-    """One tap: the gateway picks and starts it. Whatever it needs to ask, and
-    the outcome, comes as a dialog. ``pair`` names the pressed button, whose
-    list a dialog can open."""
-    season_number, episode_number = scope_numbers(season, episode)
-    if media_type is MediaType.SHOW and season_number is None:
-        return failure_dialog(request, WHOLE_SERIES_MESSAGE, status.HTTP_422_UNPROCESSABLE_CONTENT)
-    result = await client.download_best(
-        BestDownloadRequest(
-            media_type=media_type,
-            tmdb_id=tmdb_id,
-            title=title,
-            year=int(year) if year.isdecimal() else None,
-            season=season_number,
-            episode=episode_number,
-            existing=existing,
-        )
-    )
-    subject = " ".join(
-        part
-        for part in (
-            title,
-            f"({year})" if year else "",
-            _scope_label(season_number, episode_number),
-        )
-        if part
-    )
-    scope = {
-        "media_type": media_type.value,
-        "tmdb_id": tmdb_id,
-        "season": season_number,
-        "episode": episode_number,
-    }
-    if isinstance(result, GatewayError) and result.code == COPY_IN_LIBRARY_CODE:
-        return _copy_choice(
-            request,
-            result.detail,
-            BEST_DOWNLOAD_PATH,
-            subject,
-            title=title,
-            year=year,
-            pair=pair,
-            **scope,
-        )
-    if not isinstance(result, BestDownloadResult):
-        return failure_dialog(
-            request, failure_message(result, DOWNLOAD_FAILED_MESSAGE), title=DOWNLOAD_FAILED_TITLE
-        )
-    if result.job_id is not None:
-        return _started(request, media_type, tmdb_id, subject)
-    if result.waits_for_admin:
-        return _asked_an_admin(request, media_type, tmdb_id, subject)
-    if result.not_out_yet:
-        return await _add_when_out(request, client, tmdb_id, title, year)
-    asked: dict[str, Any] = {
-        "subject": subject,
-        "pair": pair,
-        "season": season_number,
-        "episode": episode_number,
-        "title_page": TITLE_PATH.format(media_type=media_type.value, tmdb_id=tmdb_id),
-    }
-    offer = result.offer
-    if offer is None:
-        return outcome_dialog(
-            request,
-            NOTHING_FOUND_TITLE,
-            template=_OFFER_TEMPLATE,
-            message=NOTHING_FOUND_MESSAGE,
-            follow_item=await _follow_when_out(client, media_type, tmdb_id, title, year),
-            **asked,
-        )
-    fields = {**scope, "source_url": offer.source_url, "file_name": offer.release_name}
-    return outcome_dialog(
-        request,
-        LOWER_RESOLUTION_TITLE.format(resolution=result.resolution),
-        template=_OFFER_TEMPLATE,
-        offer=offer,
-        **asked,
-        fields={k: v for k, v in {**fields, "existing": existing.value}.items() if v is not None},
     )
 
 

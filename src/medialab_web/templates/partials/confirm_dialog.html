@@ -14,19 +14,6 @@
     if (pressedButton && pressedButton.isConnected) { pressedButton.focus(); }
     pressedButton = null;
   }
-  // The one-tap Download that asked has a Choose beside it, which opens the list
-  // for what was asked, also when the season form says something else by now.
-  function chooseFromList(button) {
-    button.closest("dialog").close();
-    var asked = button.dataset;
-    var pair = document.querySelector('.download-pair[data-pair="' + CSS.escape(asked.pair) + '"]');
-    if (!pair) { window.location.href = asked.titleUrl; return; }
-    if (pair.matches("form")) {
-      pair.elements.season.value = asked.season;
-      pair.elements.episode.value = asked.episode;
-    }
-    pair.querySelector("[data-choose]").click();
-  }
   // An answer that arrives while another dialog is open waits until it is closed.
   var waitingDialogs = [];
   document.addEventListener("htmx:beforeSwap", function (event) {

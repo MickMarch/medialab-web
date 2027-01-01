@@ -19,6 +19,7 @@ from medialab_web.routes import (
     pages,
     people,
     profile,
+    quick_add,
     search,
     settings,
     shows,
@@ -43,6 +44,7 @@ ROUTERS = [
         pages,
         people,
         profile,
+        quick_add,
         search,
         settings,
         shows,
@@ -68,7 +70,9 @@ GENERAL_CHANGES = {
     # The gateway decides by the item.
     ("POST", "/partials/coming-up/attention/{item_id}/{action}"),
     ("POST", "/partials/library/{item_id}/done-with"),
-    ("POST", "/downloads/best"),
+    ("POST", "/partials/quick-add"),
+    # Only what they just added.
+    ("DELETE", "/partials/quick-add"),
     ("POST", "/notifications/seen"),
     ("POST", "/partials/watchlist/add-show"),
     ("POST", "/partials/watchlist/follow/now"),

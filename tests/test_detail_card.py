@@ -5,12 +5,12 @@ from unittest.mock import AsyncMock
 
 from medialab_web.constants import (
     ADD_SHOW_PARTIAL_PATH,
-    BEST_DOWNLOAD_PATH,
     CHOOSE_LABEL,
     DIALOG_SLOT_ID,
     DOWNLOAD_SLOT_CLASS,
     IN_LIBRARY_LABEL,
     KEEP_ADDING_PARTIAL_PATH,
+    QUICK_ADD_PATH,
     SEARCHING_CLASS,
 )
 from medialab_web.schemas.tmdb import TmdbMediaDetailResponse
@@ -186,7 +186,7 @@ async def test_a_movie_in_the_library_is_not_offered_as_a_new_download(logged_in
     params = _detail_params(in_library=True)
     text = (await logged_in.get("/partials/discover/detail", params=params)).text
     assert IN_LIBRARY_LABEL in text
-    assert BEST_DOWNLOAD_PATH not in text
+    assert QUICK_ADD_PATH not in text
     assert f">{CHOOSE_LABEL}<" in text and NEXT_SLOT_TARGET in text and NEXT_SEARCHING in text
 
 

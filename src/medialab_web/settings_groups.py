@@ -51,7 +51,7 @@ _NAMES: dict[SettingsGroup, dict[str, str]] = {
         "search_timeout_seconds": "Longest search (seconds)",
         "unstarted_copy_hours": "Look for another copy of one that never starts after (hours)",
         "dead_copy_hours": "Ask about a download that stopped partway after (hours)",
-        "limit_request_gb": "Most a general user may add at once (GB)",
+        "limit_request_gb": "Most a general user may add of one title (GB)",
         "limit_free_disk_gb": "Disk space a general user leaves free (GB)",
     },
     SettingsGroup.FOLLOWING: {

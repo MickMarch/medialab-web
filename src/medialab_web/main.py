@@ -46,6 +46,7 @@ from medialab_web.routes import (
     pages,
     people,
     profile,
+    quick_add,
     search,
     settings,
     shows,
@@ -149,6 +150,7 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
     app.include_router(pages.router)
     app.include_router(coming_up.router)
     app.include_router(jobs.router)
+    app.include_router(quick_add.router)
     app.include_router(search.router)
     app.include_router(settings.router)
     app.include_router(household.router)

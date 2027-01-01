@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Add to Library is one tap that opens nothing: the badge Coming Up takes the place of the button, with Undo for ten seconds, and what comes of it is on the title's card in Coming Up. It is on every row of Search, Discover and a person's page, and on seasons, episodes and movies (MickMarch/medialab#298).
+- The setting for how much a general user may add says that it is per title.
 - Notifications: the episodes of a season that came in together are one line that opens to each of them (MickMarch/medialab#299).
 
 ## [0.56.0] - 2027-01-01

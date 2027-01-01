@@ -2,10 +2,9 @@
     list, unless ``choose`` is. Expects ``find`` (the
     fields of a torrent search), ``slot`` (where the list opens), ``slot_swap``
     and ``bar`` (the searching bar). -#}
-{%- set pair = [find.media_type, find.tmdb_id, find.season, find.episode] | join("-") -%}
-<span class="download-pair" data-pair="{{ pair }}">
-  {% if one_tap is not defined or one_tap %}<button class="primary" hx-post="{{ best_download_path }}" hx-vals='{{ dict(find, pair=pair) | tojson }}' hx-target="#{{ dialog_slot_id }}" hx-swap="innerHTML"
-          hx-indicator="{{ bar }}" hx-disabled-elt="this">{{ add_label }}</button>{% endif %}
-  {% if is_admin and (choose is not defined or choose) %}<button data-choose hx-get="/partials/search/torrents" hx-vals='{{ find | tojson }}'
+{%- from "partials/quick_add.html" import quick_add -%}
+<span class="download-pair">
+  {% if one_tap is not defined or one_tap %}{{ quick_add(find.media_type, find.tmdb_id, find.season | default(none), find.episode | default(none), add_name | default("")) }}{% endif %}
+  {% if is_admin and (choose is not defined or choose) %}<button hx-get="/partials/search/torrents" hx-vals='{{ find | tojson }}'
           hx-target="{{ slot }}" hx-swap="{{ slot_swap }}" hx-indicator="{{ bar }}">{{ choose_label }}</button>{% endif %}
 </span>
