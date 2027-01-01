@@ -261,6 +261,11 @@ def when(moment: datetime | None) -> str:
     return moment.strftime(DATETIME_FORMAT) if moment else NEVER_TEXT
 
 
+def when_here(moment: datetime | None) -> str:
+    """The same in the time of the household."""
+    return when(moment and moment.astimezone())
+
+
 def origin_text(item: _FromSomewhere, always_year: bool = False) -> str:
     """``UK, 2015`` for a show that shares its name, else at most the year."""
     if not item.country and not always_year:

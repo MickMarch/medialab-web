@@ -88,6 +88,7 @@ async def library_page(
         "library.html",
         {
             "titles": query.apply(everything) if response is not None else None,
+            "outdated_since": response and response.outdated_since,
             "query": query,
             "choices": choices_of(everything, query),
             "sort_labels": SORT_LABELS,

@@ -43,6 +43,7 @@ from medialab_web.coming_up import (
     has_progress,
     next_text,
     page_context,
+    question,
 )
 from medialab_web.constants import (
     JOBS_ACTIVE_REFRESH_SECONDS,
@@ -256,7 +257,9 @@ async def test_what_can_be_done_is_there_as_buttons(logged_in, mock_client):
     text = await _text(logged_in, mock_client, _page(**_stuck(STUCK)))
     assert f'hx-post="{PARTIAL}/attention/job-bad1/try_another"' in text
     assert 'href="/settings/downloads#job-bad1"' in text
-    assert "Give up on Stick? It is not looked for anymore." in text
+    assert (
+        "Give up on Stick, Season 2, episode 5? Only this episode is not looked for anymore."
+    ) in text
     assert 'aria-label="Try another copy: Stick, Season 2, episode 5"' in text
 
 
@@ -623,3 +626,13 @@ def test_a_season_and_an_episode_are_two_downloads():
 def test_a_title_that_needs_somebody_still_shows_its_progress_soon():
     part = _part(PartState.DOWNLOADING, 1, progress=HALF)
     assert has_progress(_page(**_stuck(STUCK, parts=[part])))
+
+
+def test_giving_up_says_what_ends():
+    show = STUCK.model_copy(update={"season": None, "episode": None})
+    for item, title in ((show, "Stick"), (STOPPED, "Dune")):
+        assert question(item, AttentionAction.GIVE_UP) == (
+            f"Give up on {title}? It is not looked for anymore."
+        )
+    season = STUCK.model_copy(update={"episode": None})
+    assert "Only this season" in question(season, AttentionAction.GIVE_UP)

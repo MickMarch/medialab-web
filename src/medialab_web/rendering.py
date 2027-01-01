@@ -271,6 +271,7 @@ templates.env.filters["short_id"] = fmt.short_id
 templates.env.filters["redo_vals"] = fmt.redo_vals
 templates.env.filters["follow_start"] = fmt.follow_start_text
 templates.env.filters["when"] = fmt.when
+templates.env.filters["when_here"] = fmt.when_here
 templates.env.globals["jobs_refresh_seconds"] = JOBS_REFRESH_SECONDS
 templates.env.globals["icon_url"] = static_url(APP_ICON)
 templates.env.globals["touch_icon_url"] = static_url(TOUCH_ICON)
