@@ -163,7 +163,7 @@ SHOW_PART_STARTS = {
 NO_SEASON_CHOSEN_MESSAGE = "Choose at least one season."
 ENDED_SHOW_STATUSES = frozenset({"Ended", "Canceled"})
 """TMDB's words for a show without episodes to come."""
-NOTHING_SUBMITTED_NOTICE = "Nothing new to add."
+NOTHING_SUBMITTED_NOTICE = "Nothing to start right now."
 CHECK_TIMEOUT_SECONDS = 120.0
 DATETIME_FORMAT = "%Y-%m-%d %H:%M"
 QUEUED_LABEL = ADDING_LABEL
