@@ -730,10 +730,10 @@ async def test_movie_calls_put_and_post_to_the_movie_routes(client):
 
 @pytest.mark.asyncio
 async def test_add_to_library_and_undo(client):
-    kept, away = httpx.Response(204), _mock_response(502, {})
+    kept, away = _mock_response(200, {"can_undo": True}), _mock_response(502, {})
     with patch.object(client._http, "post", new=AsyncMock(side_effect=[kept, away])) as post:
-        assert await client.add_to_library(MediaType.SHOW, 7, 0, 5) is True
-        assert await client.add_to_library(MediaType.MOVIE, 7, None, None) is False
+        assert (await client.add_to_library(MediaType.SHOW, 7, 0, 5)).can_undo
+        assert await client.add_to_library(MediaType.MOVIE, 7, None, None) is None
     paths = [call.args[0].split("/api/v1")[1] for call in post.call_args_list]
     assert paths == ["/titles/show/7/add?season=0&episode=5", "/titles/movie/7/add"]
     undone = _mock_response(200, {"is_removed": True, "downloads": 1})

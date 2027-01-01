@@ -1,6 +1,7 @@
 {#- quick_add(...): the one tap that adds a title, a season or an episode. Nothing
     opens: the button says Coming Up while it is sent, and the badge with Undo comes
-    in its place. ``state`` is open, added, failed or undone; ``name`` tells the
+    in its place. ``state`` is open, added, there (before this tap, so without Undo), failed, undone or
+    kept (the undo failed); ``name`` tells the
     buttons of a list apart for a screen reader. The focused element keeps its id,
     so that htmx gives the focus to what takes its place. -#}
 {% from "partials/level.html" import level_icon %}
@@ -11,12 +12,12 @@
 {#- The card that opens under a row has the button too, without a name. -#}
 {%- set id = ["add" if name else "add-title", media_type, tmdb_id, season, episode] | join("-") -%}
 <span class="quick-add">
-  {%- if state in ("added", "kept") %}
-  <a class="badge following" id="{{ id }}" href="{{ namespace(media_type=media_type, tmdb_id=tmdb_id) | coming_up_url }}">{{ level_icon(level_download, is_named=false) }}{{ coming_up_label }}</a>
+  {%- if state in ("added", "there", "kept") %}
+  <a class="badge following" id="{{ id }}" href="{{ namespace(media_type=media_type, tmdb_id=tmdb_id) | coming_up_url }}">{{ level_icon(level_download, is_named=false) }}{{ coming_up_label }}{% if name %}<span class="visually-hidden">: {{ name }}</span>{% endif %}</a>
   {%- if state == "added" %}
   <button type="button" class="link quick-undo" hx-delete="{{ quick_add_path }}" hx-vals='{{ vals | tojson }}'
           hx-target="closest .quick-add" hx-swap="outerHTML" hx-sync="this:drop">{{ undo_label }}{% if name %}<span class="visually-hidden">: {{ name }}</span>{% endif %}</button>
-  {%- else %}
+  {%- elif state == "kept" %}
   <span class="error" role="alert">{{ not_undone_text }}</span>
   {%- endif %}
   {%- else %}

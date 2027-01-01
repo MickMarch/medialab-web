@@ -1,6 +1,5 @@
 from urllib.parse import urlencode
 
-import httpx
 from medialab_contracts import (
     API_PREFIX,
     AttentionAction,
@@ -10,6 +9,7 @@ from medialab_contracts import (
     CancelResult,
     ComingUpResponse,
     MediaType,
+    QuickAddResult,
 )
 
 from medialab_web.client._base import _BaseClient
@@ -43,11 +43,10 @@ class _ComingUpMixin(_BaseClient):
 
     async def add_to_library(
         self, media_type: MediaType, tmdb_id: int, season: int | None, episode: int | None
-    ) -> bool:
-        """A title, or one season or episode; whether it was written down."""
+    ) -> QuickAddResult | None:
+        """A title, or one season or episode. ``None`` if it was not written down."""
         path = _add_path(media_type, tmdb_id, season, episode)
-        answer = await self._post_or_error(path, expected_status=httpx.codes.NO_CONTENT)
-        return answer is not None and not isinstance(answer, GatewayError)
+        return self._parse(QuickAddResult, await self._post(path))
 
     async def undo_add(
         self, media_type: MediaType, tmdb_id: int, season: int | None, episode: int | None

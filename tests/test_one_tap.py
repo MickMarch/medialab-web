@@ -6,7 +6,7 @@ from html import unescape
 from unittest.mock import AsyncMock
 
 import pytest
-from medialab_contracts import CancelResult, ExistingCopy, MediaType
+from medialab_contracts import CancelResult, ExistingCopy, MediaType, QuickAddResult
 
 from medialab_web.constants import (
     ADD_LABEL,
@@ -27,6 +27,7 @@ MAGNET = "magnet:?xt=urn:btih:abc"
 IN_LIBRARY = GatewayError(
     status="error", code=COPY_IN_LIBRARY_CODE, detail="It is there: 720p, 2.0 GB.", status_code=409
 )
+ADDED = QuickAddResult(can_undo=True)
 REFUSED = IN_LIBRARY.model_copy(update={"code": "X"})
 
 
@@ -42,7 +43,7 @@ def _posts(html: str, path: str) -> list[dict]:
     [(EPISODE, (MediaType.SHOW, 1, 2, 5)), (MOVIE, (MediaType.MOVIE, 1, None, None))],
 )
 async def test_the_badge_takes_the_place_of_the_button(logged_in, mock_client, form, asked):
-    mock_client.add_to_library = AsyncMock(return_value=True)
+    mock_client.add_to_library = AsyncMock(return_value=ADDED)
     response = await logged_in.post(QUICK_ADD_PATH, data=form)
     mock_client.add_to_library.assert_awaited_once_with(*asked)
     text = response.text
@@ -50,12 +51,18 @@ async def test_the_badge_takes_the_place_of_the_button(logged_in, mock_client, f
     place = f"/coming-up#coming-{form['media_type']}-1"
     # The focus of the button goes to what has its id.
     pressed = f"add-{form['media_type']}-1-{form['season']}-{form['episode']}"
-    assert f'id="{pressed}" href="{place}">' in text and f"{COMING_UP_LABEL}</a>" in text
+    assert f'id="{pressed}" href="{place}">' in text and COMING_UP_LABEL in text
     assert UNDO_LABEL in text and f'hx-delete="{QUICK_ADD_PATH}"' in text
 
 
+async def test_what_was_there_before_offers_no_undo(logged_in, mock_client):
+    mock_client.add_to_library = AsyncMock(return_value=QuickAddResult())
+    text = (await logged_in.post(QUICK_ADD_PATH, data=MOVIE)).text
+    assert COMING_UP_LABEL in text and UNDO_LABEL not in text and ADD_LABEL not in text
+
+
 async def test_what_could_not_be_kept_brings_the_button_back(logged_in, mock_client):
-    mock_client.add_to_library = AsyncMock(return_value=False)
+    mock_client.add_to_library = AsyncMock(return_value=None)
     response = await logged_in.post(QUICK_ADD_PATH, data=EPISODE)
     assert response.status_code == 502
     assert NOT_KEPT_TEXT in response.text and _posts(response.text, QUICK_ADD_PATH) == [EPISODE]
@@ -65,6 +72,8 @@ async def test_what_could_not_be_kept_brings_the_button_back(logged_in, mock_cli
     ("result", "text"),
     [
         (CancelResult(is_removed=True, downloads=0), ADD_LABEL),
+        (CancelResult(is_removed=False, downloads=2), ADD_LABEL),
+        (CancelResult(), NOT_UNDONE_TEXT),
         (REFUSED, NOT_UNDONE_TEXT),
         (None, NOT_UNDONE_TEXT),
     ],
@@ -77,7 +86,7 @@ async def test_undo(logged_in, mock_client, result, text):
 
 
 async def test_the_button_of_a_row_and_of_its_open_card_differ(logged_in, mock_client):
-    mock_client.add_to_library = AsyncMock(return_value=True)
+    mock_client.add_to_library = AsyncMock(return_value=ADDED)
     row = (await logged_in.post(QUICK_ADD_PATH, data=MOVIE)).text
     card = (await logged_in.post(QUICK_ADD_PATH, data=MOVIE | {"name": ""})).text
     assert re.findall(r' id="([^"]*)"', row) != re.findall(r' id="([^"]*)"', card)

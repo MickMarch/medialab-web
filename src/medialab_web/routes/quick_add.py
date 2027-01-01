@@ -24,11 +24,14 @@ _FRAGMENT = "partials/quick_add_state.html"
 async def quick_add(
     request: Request, asked: Annotated[QuickAdd, Form()], client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
-    is_kept = await client.add_to_library(
+    result = await client.add_to_library(
         asked.media_type, asked.tmdb_id, asked.season, asked.episode
     )
-    context = {"asked": asked, "state": "added" if is_kept else "failed"}
-    code = status.HTTP_200_OK if is_kept else status.HTTP_502_BAD_GATEWAY
+    state = "failed"
+    if result is not None:
+        state = "added" if result.can_undo else "there"
+    context = {"asked": asked, "state": state}
+    code = status.HTTP_200_OK if result is not None else status.HTTP_502_BAD_GATEWAY
     return render(request, _FRAGMENT, context, status_code=code)
 
 
@@ -37,7 +40,8 @@ async def undo(
     request: Request, asked: Annotated[QuickAdd, Query()], client: OrchestratorClient = _CLIENT
 ) -> HTMLResponse:
     result = await client.undo_add(asked.media_type, asked.tmdb_id, asked.season, asked.episode)
-    is_undone = isinstance(result, CancelResult)
+    is_undone = isinstance(result, CancelResult) and bool(result.is_removed or result.downloads)
     context = {"asked": asked, "state": "undone" if is_undone else "kept"}
-    code = status.HTTP_200_OK if is_undone else status.HTTP_502_BAD_GATEWAY
+    is_answered = isinstance(result, CancelResult)
+    code = status.HTTP_200_OK if is_answered else status.HTTP_502_BAD_GATEWAY
     return render(request, _FRAGMENT, context, status_code=code)
