@@ -85,7 +85,7 @@ CARD_KINDS = frozenset(
 # Where the reason alone does not say what is asked.
 _EXPLAINED = frozenset({StuckReason.MAY_BE_WRONG, StuckReason.OVER_LIMIT})
 _ASKED_FIRST = {
-    AttentionAction.GIVE_UP: "Give up on {title}? It is not looked for anymore.{rest}",
+    AttentionAction.GIVE_UP: "Give up on {title}? {what} is not looked for anymore.",
     AttentionAction.DECLINE: "Do not add {title}?",
     AttentionAction.APPROVE_ADMIN: "Let {title} in as an admin? An admin can change and delete"
     " everything.",
@@ -303,9 +303,10 @@ def question(item: AttentionItem, action: AttentionAction) -> str:
     """What is asked before the action; empty when it can be made up for."""
     is_part = item.media_type is MediaType.SHOW and item.season is not None
     gives_up_part = is_part and action is AttentionAction.GIVE_UP
+    part = "season" if item.episode is None else "episode"
     return _ASKED_FIRST.get(action, "").format(
         title=item_name(item) if gives_up_part else item.title,
-        rest=" The rest of the show goes on." if gives_up_part else "",
+        what=f"Only this {part}" if gives_up_part else "It",
     )
 
 

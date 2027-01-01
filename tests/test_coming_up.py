@@ -258,8 +258,7 @@ async def test_what_can_be_done_is_there_as_buttons(logged_in, mock_client):
     assert f'hx-post="{PARTIAL}/attention/job-bad1/try_another"' in text
     assert 'href="/settings/downloads#job-bad1"' in text
     assert (
-        "Give up on Stick, Season 2, episode 5? It is not looked for anymore."
-        " The rest of the show goes on."
+        "Give up on Stick, Season 2, episode 5? Only this episode is not looked for anymore."
     ) in text
     assert 'aria-label="Try another copy: Stick, Season 2, episode 5"' in text
 
@@ -635,3 +634,5 @@ def test_giving_up_says_what_ends():
         assert question(item, AttentionAction.GIVE_UP) == (
             f"Give up on {title}? It is not looked for anymore."
         )
+    season = STUCK.model_copy(update={"episode": None})
+    assert "Only this season" in question(season, AttentionAction.GIVE_UP)

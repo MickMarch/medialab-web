@@ -8,7 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- Give up says which episode or season it is about, and that the rest of the show goes on.
+- Give up says which episode or season it is about, and that only that is given up.
 
 ### Added
 
