@@ -13,6 +13,8 @@ from medialab_contracts import (
     NotificationsResponse,
 )
 
+from medialab_web.releases import day_text, update_time
+
 
 def _update(number, text, *, days=0, kind=NotificationKind.DATE, new=False, **fields):
     return Notification(
@@ -130,3 +132,10 @@ async def test_the_episodes_of_a_season_are_one_line(logged_in, gateway, new, ba
     assert re.findall(r"<strong>(.*?)</strong>", line) == ([badge] if badge else [])
     assert text[text.index("<details>") :].count("<strong>New") == new
     assert f"seen_before={9 - new if new < len(parts) else 0}" in text
+
+
+def test_an_episode_of_the_day_before_says_so():
+    line = datetime.now().astimezone().replace(hour=0, minute=10)
+    before = line - timedelta(minutes=20)
+    assert update_time(line, line) == "00:10"
+    assert update_time(before, line) == f"{day_text(before.date())}, 23:50"
