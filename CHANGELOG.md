@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Give up says which episode or season it is about, and that the rest of the show goes on.
+
 ### Added
 
 - The Library says from when its list is while Jellyfin does not answer (MickMarch/medialab#295).
