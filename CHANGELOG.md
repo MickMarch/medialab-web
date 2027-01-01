@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.55.0] - 2027-01-01
+
 ### Added
 
 - A card says how its title stands in episodes ("6 of 62 ready, 2 downloading, 10 slow, 15 need you, 29 not found") and opens to what is stuck by reason, and to why no good copy was found (MickMarch/medialab#286).
