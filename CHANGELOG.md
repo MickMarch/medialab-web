@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.56.0] - 2027-01-01
+
 ### Fixed
 
 - Give up says which episode or season it is about, and that only that is given up.
