@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.58.1] - 2027-01-01
+
 ### Fixed
 
 - Notifications: "Which episodes" lists them by episode number (MickMarch/medialab#299).
