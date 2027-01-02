@@ -32,7 +32,7 @@
     <details>
       <summary>Which episodes<span class="visually-hidden">: {{ update.text }}</span></summary>
       <ul class="plain">
-        {% for part in update.parts %}
+        {% for part in update.parts | sort(attribute="episode") %}
         <li>Episode {{ part.episode }} <span class="muted">{{ part.created_at | update_time(update.created_at) }}{% if part.id > seen_before %} &middot; <strong>New</strong>{% endif %}</span></li>
         {% endfor %}
       </ul>

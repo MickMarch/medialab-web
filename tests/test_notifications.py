@@ -118,7 +118,8 @@ async def test_signed_out(client):
 async def test_the_episodes_of_a_season_are_one_line(logged_in, gateway, new, badge):
     now = datetime.now(UTC)
     parts = [
-        NotificationPart(id=9 - i, episode=12 - i, created_at=now, is_new=i < new) for i in range(3)
+        NotificationPart(id=9 - i, episode=number, created_at=now, is_new=i < new)
+        for i, number in enumerate((2, 10, 1))
     ]
     season = _update(
         9, "Silo Season 4: 3 episodes are ready to watch", kind=NotificationKind.READY,
@@ -127,7 +128,7 @@ async def test_the_episodes_of_a_season_are_one_line(logged_in, gateway, new, ba
     gateway.notifications.return_value = NotificationsResponse(notifications=[season])
     text = (await logged_in.get("/notifications")).text
     assert text.count("notification-text") == 1
-    assert re.findall(r"<li>Episode (\d+)", text) == ["12", "11", "10"]
+    assert re.findall(r"<li>Episode (\d+)", text) == ["1", "2", "10"]
     line = text[: text.index("<details>")]
     assert re.findall(r"<strong>(.*?)</strong>", line) == ([badge] if badge else [])
     assert text[text.index("<details>") :].count("<strong>New") == new
