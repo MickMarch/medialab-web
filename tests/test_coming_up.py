@@ -1,5 +1,7 @@
 """Coming Up: a card per title, what needs attention, and the old addresses."""
 
+import html
+import json
 import re
 from datetime import UTC, date, datetime
 from unittest.mock import AsyncMock
@@ -19,6 +21,7 @@ from medialab_contracts import (
     EndedTitle,
     FollowedTitle,
     FollowLevel,
+    GroupRun,
     JobProgress,
     MediaType,
     MissedPart,
@@ -636,3 +639,70 @@ def test_giving_up_says_what_ends():
         )
     season = STUCK.model_copy(update={"episode": None})
     assert "Only this season" in question(season, AttentionAction.GIVE_UP)
+
+
+def _group(*actions: AttentionAction, count: int = 3, reason=StuckReason.NOBODY_SHARES, run=None):
+    items = [
+        STUCK.model_copy(
+            update={
+                "id": f"job-g{n}",
+                "media_type": MediaType.SHOW,
+                "tmdb_id": 7,
+                "title": "Stick",
+                "season": 1,
+                "episode": n,
+                "reason": reason,
+                "actions": list(actions) if n > 1 else list(actions[:1]),
+            }
+        )
+        for n in range(1, count + 1)
+    ]
+    page = _stuck(*items, run=run)
+    page["needs_you"][0].groups[0].actions = list(actions)
+    return _page(**page)
+
+
+async def test_one_button_for_a_group(logged_in, mock_client):
+    page = _group(AttentionAction.TRY_ANOTHER, AttentionAction.GIVE_UP)
+    text = await _text(logged_in, mock_client, page)
+    assert f'hx-post="{PARTIAL}/show/7/attention/try_another"' in text
+    assert "Try another copy (all)" in text
+    # The first episode cannot be given up.
+    assert "Give up (2)" in text
+    ids = html.unescape(text.split("attention/give_up")[1].split("hx-vals='")[1].split("'")[0])
+    assert json.loads(ids) == {"item_ids": ["job-g2", "job-g3"]}
+    assert "Give up on 2 downloads of Stick?" in text
+
+
+async def test_what_arrived_is_not_deleted_unasked(logged_in, mock_client):
+    page = _group(AttentionAction.TRY_ANOTHER, reason=StuckReason.STOPPED_PARTWAY)
+    assert "What arrived of them so far" in await _text(logged_in, mock_client, page)
+    page = _group(AttentionAction.TRY_ANOTHER)
+    assert "What arrived of them so far" not in await _text(logged_in, mock_client, page)
+
+
+async def test_the_progress_of_an_answer(logged_in, mock_client):
+    run = GroupRun(action=AttentionAction.TRY_ANOTHER, total=15, done=4)
+    text = await _text(logged_in, mock_client, _group(AttentionAction.TRY_ANOTHER, run=run))
+    assert "Try another copy: 4 of 15 done" in text
+    assert "(all)" not in text
+    assert f"every {JOBS_ACTIVE_REFRESH_SECONDS}s" in text
+    over = run.model_copy(update={"is_running": False, "text": "Another copy: 1 of 15. <b>"})
+    text = await _text(logged_in, mock_client, _group(AttentionAction.TRY_ANOTHER, run=over))
+    assert "Another copy: 1 of 15. &lt;b&gt;" in text and "(all)" in text
+    assert f"every {JOBS_REFRESH_SECONDS}s" in text
+
+
+async def test_answering_a_group(general, mock_client):
+    mock_client.coming_up = AsyncMock(return_value=_page())
+    mock_client.deal_with_several = AsyncMock(return_value=AttentionResult(text="Working on 2."))
+    path = f"{PARTIAL}/show/7/attention/keep_waiting"
+    answered = await general.post(path, data={"item_ids": ["job-a", "job-b"]})
+    assert "Working on 2." in answered.text
+    mock_client.deal_with_several.assert_awaited_once_with(
+        MediaType.SHOW, 7, ["job-a", "job-b"], AttentionAction.KEEP_WAITING
+    )
+    assert (await general.post(path)).status_code == 422
+    refusal = GatewayError(code="INVALID_INPUT", detail="Already taken care of.", status_code=409)
+    mock_client.deal_with_several = AsyncMock(return_value=refusal)
+    assert "Already taken care of." in (await general.post(path, data={"item_ids": "a"})).text

@@ -8,6 +8,7 @@ from medialab_contracts import (
     AttentionResult,
     CancelResult,
     ComingUpResponse,
+    GroupAnswerRequest,
     MediaType,
     QuickAddResult,
 )
@@ -66,6 +67,15 @@ class _ComingUpMixin(_BaseClient):
     ) -> AttentionResult | GatewayError | None:
         data = await self._post_or_error(
             f"{_ATTENTION_PATH}/{item_id}/{action.value}", timeout=SEARCH_AND_START_TIMEOUT_SECONDS
+        )
+        return data if isinstance(data, GatewayError) else self._parse(AttentionResult, data)
+
+    async def deal_with_several(
+        self, media_type: MediaType, tmdb_id: int, item_ids: list[str], action: AttentionAction
+    ) -> AttentionResult | GatewayError | None:
+        data = await self._post_or_error(
+            f"{API_PREFIX}/titles/{media_type.value}/{tmdb_id}/attention/{action.value}",
+            json=GroupAnswerRequest(item_ids=item_ids).model_dump(mode="json"),
         )
         return data if isinstance(data, GatewayError) else self._parse(AttentionResult, data)
 

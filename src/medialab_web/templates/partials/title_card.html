@@ -25,6 +25,7 @@
   <span class="coming-name">{{ title_name(card) }}</span>
   {% with text = card | card_text %}{% if text %}<span class="muted">{{ text }}</span>{% endif %}{% endwith %}
   {% with text = card | hold_text %}{% if text and not card.groups %}<span><span class="badge">{{ text }}</span></span>{% endif %}{% endwith %}
+  {% with text = card | run_text %}{% if text %}<span class="run-text">{{ text }}</span>{% if card.run.is_running %}<progress max="{{ card.run.total }}" value="{{ card.run.done }}" aria-label="{{ text }}"></progress>{% endif %}{% endif %}{% endwith %}
   {% with text = card | next_text %}{% if text %}<span class="muted">{{ text }}</span>{% endif %}{% endwith %}
   {% if card.media_type == media_type_movie %}{{ bar(card | movie_part) }}{% endif %}
   {% if card.added_by %}<span class="muted added-by">{{ added_by(card.added_by, visitor) }}</span>{% endif %}
@@ -68,9 +69,21 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
 </fieldset>
 {% endif %}
 {%- endmacro %}
+{#- One answer for several of a group; each button says so when it is not for all of them. -#}
+{% macro group_buttons(card, group, group_id) -%}
+<fieldset class="attention-actions" aria-label="{{ group | group_title }}, all at once">
+  {% for action, item_ids in group | group_actions %}
+  {%- set label = attention_label(action, group["items"][0].admin) -%}
+  {%- set count = item_ids | length -%}
+  <button type="button"{% if loop.first %} class="primary"{% endif %} id="{{ group_id }}-{{ action.value }}" hx-post="{{ coming_up_partial_path }}/{{ card.media_type.value }}/{{ card.tmdb_id }}/attention/{{ action.value }}" hx-vals='{{ {"item_ids": item_ids} | tojson }}' hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest fieldset"
+          {% with asked = group | group_question(action, count) %}{% if asked %}hx-confirm="{{ asked }}" {% endif %}{% endwith %}aria-label="{{ label }}: {{ count }} of {{ card.title }}">{{ label }}{% if count < group["items"] | length %} ({{ count }}){% else %} (all){% endif %}</button>
+  {% endfor %}
+</fieldset>
+{%- endmacro %}
 {#- Everything that is stuck for one reason; opens to one row each. -#}
-{% macro stuck_group(group, group_id) -%}
-<details class="coming-group" id="{{ group_id }}">
+{% macro stuck_group(card, group, group_id) -%}
+<div class="coming-group">
+<details id="{{ group_id }}">
   <summary id="{{ group_id }}-open"><strong>{{ group | group_title }}</strong>{% if group["items"][0].season is not none %} <span class="muted">{{ group["items"] | codes_text }}</span>{% endif %}</summary>
   <ul class="plain">
     {% for item in group["items"] %}
@@ -78,6 +91,8 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
     {% endfor %}
   </ul>
 </details>
+{% if group.actions and card.tmdb_id and not (card.run and card.run.is_running) %}{{ group_buttons(card, group, group_id) }}{% endif %}
+</div>
 {%- endmacro %}
 {% macro missed_group(card, group_id) -%}
 <details class="coming-group" id="{{ group_id }}">
@@ -96,7 +111,7 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
 <details class="coming-card" id="{{ card_id }}">
   <summary id="{{ card_id }}-open">{{ head(card) }}</summary>
   <div class="coming-more">
-    {% for group in card.groups %}{{ stuck_group(group, card_id ~ "-" ~ group.reason.value) }}{% endfor %}
+    {% for group in card.groups %}{{ stuck_group(card, group, card_id ~ "-" ~ group.reason.value) }}{% endfor %}
     {% if card.not_found and card.media_type == media_type_show %}{{ missed_group(card, card_id ~ "-missed") }}{% endif %}
     {% if card.parts and card.media_type == media_type_show %}
     <ul class="plain coming-parts">

@@ -248,6 +248,7 @@ COMING_UP_CHANGED_EVENT = "coming-up-changed"
 COMING_UP_PARTIAL_PATH = "/partials/coming-up"
 COMING_UP_TITLE_PATH = COMING_UP_PARTIAL_PATH + "/{media_type}/{tmdb_id}"
 ATTENTION_PATH = COMING_UP_PARTIAL_PATH + "/attention/{item_id}/{action}"
+GROUP_ANSWER_PATH = COMING_UP_TITLE_PATH + "/attention/{action}"
 ATTENTION_COUNT_PATH = "/partials/attention-count"
 COMING_UP_ID_PREFIX = "coming-"
 OLD_COMING_UP_PATHS = (JOBS_PATH, "/following", "/watchlist", "/wishlist")

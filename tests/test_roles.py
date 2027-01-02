@@ -69,6 +69,7 @@ GENERAL_CHANGES = {
     ("DELETE", "/partials/coming-up/{media_type}/{tmdb_id}"),
     # The gateway decides by the item.
     ("POST", "/partials/coming-up/attention/{item_id}/{action}"),
+    ("POST", "/partials/coming-up/{media_type}/{tmdb_id}/attention/{action}"),
     ("POST", "/partials/library/{item_id}/done-with"),
     ("POST", "/partials/quick-add"),
     # Only what they just added.

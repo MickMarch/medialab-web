@@ -249,8 +249,10 @@ summary.button:hover { border-color: var(--accent); }
 .coming-more { padding: 0 .75rem .75rem; }
 ul.coming-parts { padding: 0 0 .5rem; }
 .coming-group { border-top: 1px solid var(--line); }
-.coming-group > summary { cursor: pointer; padding: .6rem 0; overflow-wrap: anywhere; }
+.coming-group summary { cursor: pointer; padding: .6rem 0; overflow-wrap: anywhere; }
 .coming-group li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; padding: .5rem 0 .5rem 1rem; }
+.coming-group > .attention-actions { padding-bottom: .75rem; }
+.run-text { overflow-wrap: anywhere; }
 .coming-group li > span { min-width: 0; overflow-wrap: anywhere; }
 .coming-parts li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15rem .75rem; padding: .5rem 0; border-top: 1px solid var(--line); }
 .attention { border-color: var(--warn); margin-bottom: 1rem; }

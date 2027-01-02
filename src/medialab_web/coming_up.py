@@ -21,6 +21,7 @@ from medialab_contracts import (
     ReleaseKind,
     StuckGroup,
     StuckReason,
+    attention_label,
 )
 
 from medialab_web.constants import (
@@ -310,6 +311,36 @@ def question(item: AttentionItem, action: AttentionAction) -> str:
     )
 
 
+def group_actions(group: StuckGroup) -> list[tuple[AttentionAction, list[str]]]:
+    """Each answer for several of them, with the ids of those that offer it."""
+    return [
+        (action, [item.id for item in group.items if action in item.actions])
+        for action in group.actions
+    ]
+
+
+def group_question(group: StuckGroup, action: AttentionAction, count: int) -> str:
+    """What is asked before an answer for several; empty when it can be made up for."""
+    title = group.items[0].title
+    if action is AttentionAction.GIVE_UP:
+        return f"Give up on {count} downloads of {title}? They are not looked for anymore."
+    if action is AttentionAction.TRY_ANOTHER and group.reason is StuckReason.STOPPED_PARTWAY:
+        return (
+            f"Look for other copies of {count} downloads of {title}?"
+            " What arrived of them so far is deleted once another copy is found."
+        )
+    return ""
+
+
+def run_text(card: ComingUpCard) -> str:
+    """How far an answer for several is, or what came of it."""
+    if card.run is None:
+        return ""
+    if not card.run.is_running:
+        return card.run.text
+    return f"{attention_label(card.run.action)}: {card.run.done} of {card.run.total} done"
+
+
 def _posted_movies(page: ComingUpResponse) -> int:
     """The movies on the list for news only."""
     not_out = page.not_out
@@ -363,4 +394,7 @@ def count_attention(items: Sequence[AttentionItem]) -> int:
 
 def has_progress(page: ComingUpResponse) -> bool:
     cards = [*page.needs_you, *page.downloading]
-    return any(part.progress is not None for card in cards for part in card.parts)
+    if any(part.progress is not None for card in cards for part in card.parts):
+        return True
+    cards += [*page.waiting, *page.ready]
+    return any(card.run is not None and card.run.is_running for card in cards)

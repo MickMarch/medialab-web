@@ -2,9 +2,15 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Request, status
+from fastapi import APIRouter, Depends, Form, Path, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
-from medialab_contracts import AttentionAction, AttentionResult, CancelResult, MediaType
+from medialab_contracts import (
+    GROUP_ITEMS_MAX,
+    AttentionAction,
+    AttentionResult,
+    CancelResult,
+    MediaType,
+)
 
 from medialab_web.auth import require_session
 from medialab_web.client import OrchestratorClient
@@ -16,6 +22,7 @@ from medialab_web.constants import (
     COMING_UP_PARTIAL_PATH,
     COMING_UP_PATH,
     COMING_UP_TITLE_PATH,
+    GROUP_ANSWER_PATH,
     JOBS_ACTIVE_REFRESH_SECONDS,
     JOBS_REFRESH_SECONDS,
     OLD_COMING_UP_PATHS,
@@ -79,7 +86,26 @@ async def deal_with(
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
     """The gateway knows who may do what about which item."""
-    result = await client.deal_with(item_id, action)
+    return await _outcome(request, client, await client.deal_with(item_id, action))
+
+
+@router.post(GROUP_ANSWER_PATH, response_class=HTMLResponse)
+async def deal_with_several(
+    request: Request,
+    media_type: MediaType,
+    tmdb_id: int,
+    action: AttentionAction,
+    item_ids: Annotated[list[str], Form(min_length=1, max_length=GROUP_ITEMS_MAX)],
+    client: OrchestratorClient = _CLIENT,
+) -> HTMLResponse:
+    """One answer for what the visitor saw in a group."""
+    result = await client.deal_with_several(media_type, tmdb_id, item_ids, action)
+    return await _outcome(request, client, result)
+
+
+async def _outcome(
+    request: Request, client: OrchestratorClient, result: AttentionResult | GatewayError | None
+) -> HTMLResponse:
     if not isinstance(result, AttentionResult):
         detail = result.detail if isinstance(result, GatewayError) else _NO_ANSWER
         refusal = failure_dialog(request, detail)
