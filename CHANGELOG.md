@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.58.0] - 2027-01-01
+
 ### Added
 
 - Coming Up: one button for everything of a title that is stuck for the same reason, with its progress and what came of it on the card (MickMarch/medialab#286).
