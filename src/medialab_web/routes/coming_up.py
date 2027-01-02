@@ -2,11 +2,21 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Request, status
+from fastapi import APIRouter, Depends, Form, Path, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
-from medialab_contracts import AttentionAction, AttentionResult, CancelResult, MediaType
+from medialab_contracts import (
+    GROUP_ITEMS_MAX,
+    AttentionAction,
+    AttentionResult,
+    CancelResult,
+    EpisodeKey,
+    MediaType,
+    OptionsSearchRequest,
+    SearchOption,
+)
+from pydantic import StringConstraints, ValidationError
 
-from medialab_web.auth import require_session
+from medialab_web.auth import require_admin, require_session
 from medialab_web.client import OrchestratorClient
 from medialab_web.coming_up import count_attention, has_progress, page_context
 from medialab_web.constants import (
@@ -16,19 +26,25 @@ from medialab_web.constants import (
     COMING_UP_PARTIAL_PATH,
     COMING_UP_PATH,
     COMING_UP_TITLE_PATH,
+    GROUP_ANSWER_PATH,
     JOBS_ACTIVE_REFRESH_SECONDS,
     JOBS_REFRESH_SECONDS,
     OLD_COMING_UP_PATHS,
+    OPTIONS_ACCEPT_PATH,
+    OPTIONS_SEARCH_PATH,
 )
 from medialab_web.deps import get_client
 from medialab_web.rendering import failure_dialog, render
 from medialab_web.schemas.errors import GatewayError
 
 router = APIRouter(dependencies=[Depends(require_session)])
+_FOR_ADMINS = [Depends(require_admin)]
 
 _CLIENT = Depends(get_client)
 # It becomes part of the address at the gateway.
 _ITEM_ID_PATTERN = r"^[A-Za-z0-9-]{1,100}$"
+_EPISODE_CODE = r"^\d{1,5}x\d{1,5}$"
+_NOTHING_ASKED = "There is nothing to look for."
 _NO_ANSWER = "The gateway did not answer. Reload the page to see what is left."
 
 
@@ -79,7 +95,72 @@ async def deal_with(
     client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
     """The gateway knows who may do what about which item."""
-    result = await client.deal_with(item_id, action)
+    return await _outcome(request, client, await client.deal_with(item_id, action))
+
+
+@router.post(GROUP_ANSWER_PATH, response_class=HTMLResponse)
+async def deal_with_several(
+    request: Request,
+    media_type: MediaType,
+    tmdb_id: int,
+    action: AttentionAction,
+    item_ids: Annotated[list[str], Form(min_length=1, max_length=GROUP_ITEMS_MAX)],
+    client: OrchestratorClient = _CLIENT,
+) -> HTMLResponse:
+    """One answer for what the visitor saw in a group."""
+    result = await client.deal_with_several(media_type, tmdb_id, item_ids, action)
+    return await _outcome(request, client, result)
+
+
+@router.post(OPTIONS_SEARCH_PATH, response_class=HTMLResponse, dependencies=_FOR_ADMINS)
+async def search_with_options(
+    request: Request,
+    media_type: MediaType,
+    tmdb_id: int,
+    options: Annotated[list[SearchOption], Form(min_length=1)],
+    item_ids: Annotated[list[str], Form(max_length=GROUP_ITEMS_MAX)] = [],  # noqa: B006
+    episodes: Annotated[
+        list[Annotated[str, StringConstraints(pattern=_EPISODE_CODE)]],
+        Form(max_length=GROUP_ITEMS_MAX),
+    ] = [],  # noqa: B006
+    client: OrchestratorClient = _CLIENT,
+) -> HTMLResponse:
+    """Looks for other copies; nothing starts yet. ``episodes`` are like ``6x11``."""
+    keys = [tuple(map(int, code.split("x"))) for code in episodes]
+    try:
+        asked = OptionsSearchRequest(
+            item_ids=item_ids,
+            episodes=[EpisodeKey(season=season, episode=episode) for season, episode in keys],
+            options=options,
+        )
+    except ValidationError:
+        return failure_dialog(request, _NOTHING_ASKED)
+    result = await client.search_with_options(media_type, tmdb_id, asked)
+    return await _outcome(request, client, result)
+
+
+@router.post(OPTIONS_ACCEPT_PATH, response_class=HTMLResponse, dependencies=_FOR_ADMINS)
+async def accept_found(
+    request: Request,
+    media_type: MediaType,
+    tmdb_id: int,
+    search_id: Annotated[str, Form()],
+    client: OrchestratorClient = _CLIENT,
+) -> HTMLResponse:
+    result = await client.accept_found(media_type, tmdb_id, search_id)
+    return await _outcome(request, client, result)
+
+
+@router.delete(OPTIONS_SEARCH_PATH, response_class=HTMLResponse, dependencies=_FOR_ADMINS)
+async def forget_search(
+    request: Request, media_type: MediaType, tmdb_id: int, client: OrchestratorClient = _CLIENT
+) -> HTMLResponse:
+    return await _outcome(request, client, await client.forget_search(media_type, tmdb_id))
+
+
+async def _outcome(
+    request: Request, client: OrchestratorClient, result: AttentionResult | GatewayError | None
+) -> HTMLResponse:
     if not isinstance(result, AttentionResult):
         detail = result.detail if isinstance(result, GatewayError) else _NO_ANSWER
         refusal = failure_dialog(request, detail)

@@ -14,13 +14,16 @@ from medialab_contracts import (
     ComingUpResponse,
     FollowedTitle,
     FollowLevel,
+    GroupRun,
     MediaType,
     MissedPart,
     MissReason,
     PartState,
     ReleaseKind,
+    SearchOption,
     StuckGroup,
     StuckReason,
+    attention_label,
 )
 
 from medialab_web.constants import (
@@ -256,7 +259,7 @@ def missed_title(card: ComingUpCard) -> str:
 def has_more(card: ComingUpCard) -> bool:
     """Whether there is something to open the card for."""
     is_show = card.media_type is MediaType.SHOW
-    return bool(card.groups) or (is_show and bool(card.parts or card.not_found))
+    return bool(card.groups or card.search) or (is_show and bool(card.parts or card.not_found))
 
 
 def next_text(card: ComingUpCard) -> str:
@@ -308,6 +311,56 @@ def question(item: AttentionItem, action: AttentionAction) -> str:
         title=item_name(item) if gives_up_part else item.title,
         what=f"Only this {part}" if gives_up_part else "It",
     )
+
+
+def group_actions(group: StuckGroup) -> list[tuple[AttentionAction, list[str]]]:
+    """Each answer for several of them, with the ids of those that offer it."""
+    return [
+        (action, [item.id for item in group.items if action in item.actions])
+        for action in group.actions
+    ]
+
+
+def group_question(group: StuckGroup, action: AttentionAction, count: int) -> str:
+    """What is asked before an answer for several; empty when it can be made up for."""
+    title = group.items[0].title
+    if action is AttentionAction.GIVE_UP:
+        return f"Give up on {count} downloads of {title}? They are not looked for anymore."
+    if action is AttentionAction.TRY_ANOTHER and group.reason is StuckReason.STOPPED_PARTWAY:
+        return (
+            f"Look for other copies of {count} downloads of {title}?"
+            " What arrived of them so far is deleted once another copy is found."
+        )
+    return ""
+
+
+def run_text(run: GroupRun | None) -> str:
+    """How far an answer for several is, or what came of it."""
+    if run is None:
+        return ""
+    if not run.is_running:
+        return run.text
+    return f"{attention_label(run.action)}: {run.done} of {run.total} done"
+
+
+SEARCH_OPTIONS = (
+    ("Lower quality", (SearchOption.LOWER_QUALITY,)),
+    ("Fewer sharers", (SearchOption.FEWER_SHARERS,)),
+    ("Both", tuple(SearchOption)),
+)
+"""The buttons of Other options."""
+
+
+def search_target(
+    group: StuckGroup | None = None, missed: Sequence[MissedPart] = ()
+) -> dict[str, list[str]]:
+    """What a search is sent: the stuck downloads that another copy can replace, or the
+    episodes that were not found."""
+    items = group.items if group is not None else []
+    return {
+        "item_ids": [i.id for i in items if AttentionAction.TRY_ANOTHER in i.actions],
+        "episodes": [f"{part.season}x{part.episode}" for part in missed],
+    }
 
 
 def _posted_movies(page: ComingUpResponse) -> int:
@@ -363,4 +416,10 @@ def count_attention(items: Sequence[AttentionItem]) -> int:
 
 def has_progress(page: ComingUpResponse) -> bool:
     cards = [*page.needs_you, *page.downloading]
-    return any(part.progress is not None for card in cards for part in card.parts)
+    if any(part.progress is not None for card in cards for part in card.parts):
+        return True
+    cards += [*page.waiting, *page.ready]
+    return any(
+        work is not None and work.is_running
+        for work in (*page.other_runs, *(w for card in cards for w in (card.run, card.search)))
+    )

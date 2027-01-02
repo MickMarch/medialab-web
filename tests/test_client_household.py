@@ -9,13 +9,16 @@ from medialab_contracts import (
     API_KEY_HEADER,
     PERSON_HEADER,
     AttentionAction,
+    AttentionResult,
     Caller,
     CancelResult,
     HouseholdPerson,
     MediaType,
+    OptionsSearchRequest,
     PersonState,
     PersonUpdate,
     Role,
+    SearchOption,
     SignInRequest,
     SignInResult,
 )
@@ -154,3 +157,18 @@ async def test_attention(gateway):
         ("POST", "/api/v1/attention/job-1/ask_admin"),
         ("POST", f"/api/v1/library/{'a' * 32}/done-with"),
     ]
+
+
+async def test_what_goes_on_behind_the_page_is_accepted(gateway):
+    client = gateway.for_person("x")
+    request = OptionsSearchRequest(item_ids=["job-1"], options=[SearchOption.LOWER_QUALITY])
+    title = (MediaType.SHOW, 7)
+    gateway.answer = httpx.Response(202, json={"text": "Started for 1."})
+    for answer in (
+        await client.deal_with_several(*title, ["job-1"], AttentionAction.GIVE_UP),
+        await client.search_with_options(*title, request),
+        await client.accept_found(*title, "s1"),
+    ):
+        assert answer == AttentionResult(text="Started for 1.")
+    gateway.answer = httpx.Response(200, json={"text": "Nothing was changed."})
+    assert (await client.forget_search(*title)).text == "Nothing was changed."

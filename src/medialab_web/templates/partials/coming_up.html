@@ -17,6 +17,7 @@
 {% if page is none %}
 <p class="error">Could not load what is coming up from the gateway.</p>
 {% else %}
+{% for run in page.other_runs %}<p class="notice run-text">{{ run.title }}: {{ run | run_text }}</p>{% endfor %}
 {% if attention_count %}
 <details class="card attention" id="coming-attention">
   <summary id="coming-attention-open"><h2>Needs attention ({{ attention_count }})</h2><span class="muted">{{ problem_titles | join(", ") }}</span></summary>

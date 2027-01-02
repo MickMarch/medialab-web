@@ -1,5 +1,7 @@
 """Coming Up: a card per title, what needs attention, and the old addresses."""
 
+import html
+import json
 import re
 from datetime import UTC, date, datetime
 from unittest.mock import AsyncMock
@@ -19,13 +21,17 @@ from medialab_contracts import (
     EndedTitle,
     FollowedTitle,
     FollowLevel,
+    FoundCopy,
+    GroupRun,
     JobProgress,
     MediaType,
     MissedPart,
     MissReason,
     MovieInCinemas,
+    OptionsSearch,
     PartState,
     ReleaseKind,
+    SearchOption,
     StuckGroup,
     StuckReason,
     TitleCounts,
@@ -636,3 +642,167 @@ def test_giving_up_says_what_ends():
         )
     season = STUCK.model_copy(update={"episode": None})
     assert "Only this season" in question(season, AttentionAction.GIVE_UP)
+
+
+def _group(*actions: AttentionAction, count: int = 3, reason=StuckReason.NOBODY_SHARES, run=None):
+    items = [
+        STUCK.model_copy(
+            update={
+                "id": f"job-g{n}",
+                "media_type": MediaType.SHOW,
+                "tmdb_id": 7,
+                "title": "Stick",
+                "season": 1,
+                "episode": n,
+                "reason": reason,
+                "actions": list(actions) if n > 1 else list(actions[:1]),
+            }
+        )
+        for n in range(1, count + 1)
+    ]
+    page = _stuck(*items, run=run)
+    page["needs_you"][0].groups[0].actions = list(actions)
+    return _page(**page)
+
+
+async def test_one_button_for_a_group(logged_in, mock_client):
+    page = _group(AttentionAction.TRY_ANOTHER, AttentionAction.GIVE_UP)
+    text = await _text(logged_in, mock_client, page)
+    assert f'hx-post="{PARTIAL}/show/7/attention/try_another"' in text
+    assert "Try another copy (all)" in text
+    # The first episode cannot be given up.
+    assert "Give up (2)" in text
+    ids = html.unescape(text.split("attention/give_up")[1].split("hx-vals='")[1].split("'")[0])
+    assert json.loads(ids) == {"item_ids": ["job-g2", "job-g3"]}
+    assert "Give up on 2 downloads of Stick?" in text
+
+
+async def test_what_arrived_is_not_deleted_unasked(logged_in, mock_client):
+    page = _group(AttentionAction.TRY_ANOTHER, reason=StuckReason.STOPPED_PARTWAY)
+    assert "What arrived of them so far" in await _text(logged_in, mock_client, page)
+    page = _group(AttentionAction.TRY_ANOTHER)
+    assert "What arrived of them so far" not in await _text(logged_in, mock_client, page)
+
+
+async def test_the_progress_of_an_answer(logged_in, mock_client):
+    run = GroupRun(action=AttentionAction.TRY_ANOTHER, total=15, done=4)
+    text = await _text(logged_in, mock_client, _group(AttentionAction.TRY_ANOTHER, run=run))
+    assert "Try another copy: 4 of 15 done" in text
+    assert "(all)" not in text
+    assert f"every {JOBS_ACTIVE_REFRESH_SECONDS}s" in text
+    over = run.model_copy(update={"is_running": False, "text": "Another copy: 1 of 15. <b>"})
+    text = await _text(logged_in, mock_client, _group(AttentionAction.TRY_ANOTHER, run=over))
+    assert "Another copy: 1 of 15. &lt;b&gt;" in text and "(all)" in text
+    assert f"every {JOBS_REFRESH_SECONDS}s" in text
+
+
+async def test_answering_a_group(general, mock_client):
+    mock_client.coming_up = AsyncMock(return_value=_page())
+    mock_client.deal_with_several = AsyncMock(return_value=AttentionResult(text="Working on 2."))
+    path = f"{PARTIAL}/show/7/attention/keep_waiting"
+    answered = await general.post(path, data={"item_ids": ["job-a", "job-b"]})
+    assert "Working on 2." in answered.text
+    mock_client.deal_with_several.assert_awaited_once_with(
+        MediaType.SHOW, 7, ["job-a", "job-b"], AttentionAction.KEEP_WAITING
+    )
+    assert (await general.post(path)).status_code == 422
+    refusal = GatewayError(code="INVALID_INPUT", detail="Already taken care of.", status_code=409)
+    mock_client.deal_with_several = AsyncMock(return_value=refusal)
+    assert "Already taken care of." in (await general.post(path, data={"item_ids": "a"})).text
+
+
+SEARCH = f"{PARTIAL}/show/7/search"
+
+
+def _sent(text: str, after: str) -> dict:
+    return json.loads(html.unescape(text.split(after)[1].split("hx-vals='")[1].split("'")[0]))
+
+
+async def test_other_options_are_for_an_admin(logged_in, mock_client):
+    page = _group(AttentionAction.TRY_ANOTHER, AttentionAction.GIVE_UP)
+    page.needs_you[0].not_found = [_missed(MissReason.FEW_SHARERS, 4)]
+    text = await _text(logged_in, mock_client, page)
+    asked = _sent(text, "nobody_shares-options-1")
+    assert asked == {
+        "item_ids": ["job-g1", "job-g2", "job-g3"],
+        "episodes": [],
+        "options": ["lower_quality"],
+    }
+    asked = _sent(text, "missed-options-3")
+    assert (asked["item_ids"], asked["episodes"]) == ([], ["1x4"])
+    assert asked["options"] == ["lower_quality", "fewer_sharers"]
+
+
+async def test_no_other_options_for_anyone_else(general, mock_client):
+    page = _group(AttentionAction.TRY_ANOTHER)
+    assert "Other options" not in await _text(general, mock_client, page)
+
+
+async def test_what_was_found_is_asked_first(logged_in, mock_client):
+    page = _group(AttentionAction.TRY_ANOTHER)
+    search = OptionsSearch(
+        id="s1",
+        media_type=MediaType.SHOW,
+        tmdb_id=7,
+        options=[SearchOption.LOWER_QUALITY],
+        total=3,
+        done=1,
+        text="Looking for other copies: 1 of 3",
+    )
+    page.needs_you[0].search = search
+    text = await _text(logged_in, mock_client, page)
+    assert "Looking for other copies: 1 of 3" in text and "Get these" not in text
+    assert "Other options" not in text
+    assert f"every {JOBS_ACTIVE_REFRESH_SECONDS}s" in text
+    copies = [
+        FoundCopy(season=1, episode=1, release_name="a", resolution="720p", size_bytes=10**9),
+        FoundCopy(season=1, episode=2, release_name="b", size_bytes=10**9, arrived=0.4),
+    ]
+    over = {"is_running": False, "done": 3, "found": copies, "details": "2 GB: 2 in 720p."}
+    page.needs_you[0].search = search.model_copy(update=over)
+    text = await _text(logged_in, mock_client, page)
+    assert "2 GB: 2 in 720p." in text and "Get these 2" in text
+    assert _sent(text, "found-copies") == {"search_id": "s1"}
+    page.needs_you[0].search = search.model_copy(update=over | {"found": [], "details": "None."})
+    text = await _text(logged_in, mock_client, page)
+    assert "None." in text and "Get " not in text.split('id="coming-show-7"')[1]
+
+
+async def test_asking_for_a_search(logged_in, mock_client):
+    mock_client.coming_up = AsyncMock(return_value=_page())
+    done = AttentionResult(text="Looking for other copies of 2.")
+    mock_client.search_with_options = AsyncMock(return_value=done)
+    form = {"item_ids": ["job-a"], "episodes": ["6x11"], "options": ["fewer_sharers"]}
+    assert done.text in (await logged_in.post(SEARCH, data=form)).text
+    asked = mock_client.search_with_options.await_args.args[2]
+    assert (asked.item_ids, asked.options) == (["job-a"], [SearchOption.FEWER_SHARERS])
+    assert (asked.episodes[0].season, asked.episodes[0].episode) == (6, 11)
+    for bad in ({"episodes": ["6-11"]}, {"options": []}, {"options": ["all"]}):
+        assert (await logged_in.post(SEARCH, data=form | bad)).status_code == 422
+    nothing = await logged_in.post(SEARCH, data={"options": ["fewer_sharers"]})
+    assert "nothing to look for" in nothing.text
+
+
+async def test_getting_or_forgetting_what_was_found(logged_in, mock_client):
+    mock_client.coming_up = AsyncMock(return_value=_page())
+    mock_client.accept_found = AsyncMock(return_value=AttentionResult(text="Getting 2."))
+    mock_client.forget_search = AsyncMock(return_value=AttentionResult(text="Nothing was changed."))
+    assert "Getting 2." in (await logged_in.post(f"{SEARCH}/accept", data={"search_id": "s1"})).text
+    assert "Nothing was changed." in (await logged_in.delete(SEARCH)).text
+
+
+async def test_what_came_of_a_title_without_a_card(logged_in, mock_client):
+    page = _page()
+    page.other_runs = [
+        GroupRun(title="Severance", action=AttentionAction.GIVE_UP, total=2, done=1),
+        GroupRun(
+            title="Dune",
+            action=AttentionAction.GIVE_UP,
+            total=2,
+            is_running=False,
+            text="Given up.",
+        ),
+    ]
+    text = await _text(logged_in, mock_client, page)
+    assert "Severance: Give up: 1 of 2 done" in text and "Dune: Given up." in text
+    assert f"every {JOBS_ACTIVE_REFRESH_SECONDS}s" in text

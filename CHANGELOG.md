@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Coming Up: one button for everything of a title that is stuck for the same reason, with its progress and what came of it on the card (MickMarch/medialab#286).
+- Coming Up, for an admin: search again for what is stuck or was not found, with lower quality or fewer sharers. It shows what was found before anything starts (MickMarch/medialab#286).
+
 ## [0.57.0] - 2027-01-01
 
 ### Changed
