@@ -167,7 +167,7 @@ async def test_what_goes_on_behind_the_page_is_accepted(gateway):
     for answer in (
         await client.deal_with_several(*title, ["job-1"], AttentionAction.GIVE_UP),
         await client.search_with_options(*title, request),
-        await client.accept_found(*title),
+        await client.accept_found(*title, "s1"),
     ):
         assert answer == AttentionResult(text="Started for 1.")
     gateway.answer = httpx.Response(200, json={"text": "Nothing was changed."})

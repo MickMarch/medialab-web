@@ -141,9 +141,14 @@ async def search_with_options(
 
 @router.post(OPTIONS_ACCEPT_PATH, response_class=HTMLResponse, dependencies=_FOR_ADMINS)
 async def accept_found(
-    request: Request, media_type: MediaType, tmdb_id: int, client: OrchestratorClient = _CLIENT
+    request: Request,
+    media_type: MediaType,
+    tmdb_id: int,
+    search_id: Annotated[str, Form()],
+    client: OrchestratorClient = _CLIENT,
 ) -> HTMLResponse:
-    return await _outcome(request, client, await client.accept_found(media_type, tmdb_id))
+    result = await client.accept_found(media_type, tmdb_id, search_id)
+    return await _outcome(request, client, result)
 
 
 @router.delete(OPTIONS_SEARCH_PATH, response_class=HTMLResponse, dependencies=_FOR_ADMINS)

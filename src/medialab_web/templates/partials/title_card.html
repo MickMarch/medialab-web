@@ -105,7 +105,7 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
   <p>{{ card.search.details }}</p>
   {% endif %}
   <fieldset class="attention-actions" aria-label="{{ card.search.text }}">
-    {% if count and not card.search.is_running %}<button type="button" class="primary" id="{{ card | coming_card_id }}-accept" hx-post="{{ path }}/accept" hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest fieldset">{{ "Get it" if count == 1 else "Get these " ~ count }}</button>{% endif %}
+    {% if count and not card.search.is_running %}<button type="button" class="primary" id="{{ card | coming_card_id }}-accept" hx-post="{{ path }}/accept" hx-vals='{{ {"search_id": card.search.id} | tojson }}' hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest fieldset">{{ "Get it" if count == 1 else "Get these " ~ count }}</button>{% endif %}
     <button type="button" id="{{ card | coming_card_id }}-forget" hx-delete="{{ path }}" hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest fieldset">{{ "Cancel" if count or card.search.is_running else "Close" }}</button>
   </fieldset>
 </div>

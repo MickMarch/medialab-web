@@ -741,6 +741,7 @@ async def test_no_other_options_for_anyone_else(general, mock_client):
 async def test_what_was_found_is_asked_first(logged_in, mock_client):
     page = _group(AttentionAction.TRY_ANOTHER)
     search = OptionsSearch(
+        id="s1",
         media_type=MediaType.SHOW,
         tmdb_id=7,
         options=[SearchOption.LOWER_QUALITY],
@@ -761,6 +762,7 @@ async def test_what_was_found_is_asked_first(logged_in, mock_client):
     page.needs_you[0].search = search.model_copy(update=over)
     text = await _text(logged_in, mock_client, page)
     assert "2 GB: 2 in 720p." in text and "Get these 2" in text
+    assert _sent(text, "found-copies") == {"search_id": "s1"}
     page.needs_you[0].search = search.model_copy(update=over | {"found": [], "details": "None."})
     text = await _text(logged_in, mock_client, page)
     assert "None." in text and "Get " not in text.split('id="coming-show-7"')[1]
@@ -785,7 +787,7 @@ async def test_getting_or_forgetting_what_was_found(logged_in, mock_client):
     mock_client.coming_up = AsyncMock(return_value=_page())
     mock_client.accept_found = AsyncMock(return_value=AttentionResult(text="Getting 2."))
     mock_client.forget_search = AsyncMock(return_value=AttentionResult(text="Nothing was changed."))
-    assert "Getting 2." in (await logged_in.post(f"{SEARCH}/accept")).text
+    assert "Getting 2." in (await logged_in.post(f"{SEARCH}/accept", data={"search_id": "s1"})).text
     assert "Nothing was changed." in (await logged_in.delete(SEARCH)).text
 
 

@@ -3,6 +3,7 @@ from urllib.parse import urlencode
 import httpx
 from medialab_contracts import (
     API_PREFIX,
+    AcceptFoundRequest,
     AttentionAction,
     AttentionItem,
     AttentionResponse,
@@ -92,10 +93,14 @@ class _ComingUpMixin(_BaseClient):
         return data if isinstance(data, GatewayError) else self._parse(AttentionResult, data)
 
     async def accept_found(
-        self, media_type: MediaType, tmdb_id: int
+        self, media_type: MediaType, tmdb_id: int, search_id: str
     ) -> AttentionResult | GatewayError | None:
         path = f"{API_PREFIX}/titles/{media_type.value}/{tmdb_id}/search/accept"
-        data = await self._post_or_error(path, expected_status=httpx.codes.ACCEPTED)
+        data = await self._post_or_error(
+            path,
+            json=AcceptFoundRequest(search_id=search_id).model_dump(),
+            expected_status=httpx.codes.ACCEPTED,
+        )
         return data if isinstance(data, GatewayError) else self._parse(AttentionResult, data)
 
     async def forget_search(
