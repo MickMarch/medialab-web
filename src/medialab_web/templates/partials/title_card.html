@@ -25,7 +25,8 @@
   <span class="coming-name">{{ title_name(card) }}</span>
   {% with text = card | card_text %}{% if text %}<span class="muted">{{ text }}</span>{% endif %}{% endwith %}
   {% with text = card | hold_text %}{% if text and not card.groups %}<span><span class="badge">{{ text }}</span></span>{% endif %}{% endwith %}
-  {% with text = card | run_text %}{% if text %}<span class="run-text">{{ text }}</span>{% if card.run.is_running %}<progress max="{{ card.run.total }}" value="{{ card.run.done }}" aria-label="{{ text }}"></progress>{% endif %}{% endif %}{% endwith %}
+  {% with text = card.run | run_text %}{% if text %}<span class="run-text">{{ text }}</span>{% if card.run.is_running %}<progress max="{{ card.run.total }}" value="{{ card.run.done }}" aria-label="{{ text }}"></progress>{% endif %}{% endif %}{% endwith %}
+  {% if card.search %}<span class="run-text">{{ card.search.text }}</span>{% if card.search.is_running %}<progress max="{{ card.search.total }}" value="{{ card.search.done }}" aria-label="{{ card.search.text }}"></progress>{% endif %}{% endif %}
   {% with text = card | next_text %}{% if text %}<span class="muted">{{ text }}</span>{% endif %}{% endwith %}
   {% if card.media_type == media_type_movie %}{{ bar(card | movie_part) }}{% endif %}
   {% if card.added_by %}<span class="muted added-by">{{ added_by(card.added_by, visitor) }}</span>{% endif %}
@@ -80,6 +81,35 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
   {% endfor %}
 </fieldset>
 {%- endmacro %}
+{#- For an admin: search again for these with other rules. ``target`` says for what. -#}
+{% macro other_options(card, target, group_id) -%}
+{% if is_admin and card.tmdb_id and not card.search and not (card.run and card.run.is_running) and (target.item_ids or target.episodes) %}
+<details class="other-options" id="{{ group_id }}-options">
+  <summary id="{{ group_id }}-options-open">Other options</summary>
+  <p class="muted">Search again and also accept this. You see what was found before anything starts.</p>
+  <fieldset class="attention-actions" aria-label="Other options">
+    {% for label, options in search_options %}
+    <button type="button" id="{{ group_id }}-options-{{ loop.index }}" hx-post="{{ coming_up_partial_path }}/{{ card.media_type.value }}/{{ card.tmdb_id }}/search" hx-vals='{{ dict(target, options=options | map(attribute="value") | list) | tojson }}' hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest fieldset">{{ label }}</button>
+    {% endfor %}
+  </fieldset>
+</details>
+{% endif %}
+{%- endmacro %}
+{#- What such a search found, and whether to get it. -#}
+{% macro found_copies(card) -%}
+{%- set path = coming_up_partial_path ~ "/" ~ card.media_type.value ~ "/" ~ card.tmdb_id ~ "/search" -%}
+{%- set count = card.search.found | length -%}
+<div class="coming-group found-copies">
+  <strong>{{ card.search.text }}</strong>
+  {% if not card.search.is_running %}
+  <p>{{ card.search.details }}</p>
+  {% endif %}
+  <fieldset class="attention-actions" aria-label="{{ card.search.text }}">
+    {% if count and not card.search.is_running %}<button type="button" class="primary" id="{{ card | coming_card_id }}-accept" hx-post="{{ path }}/accept" hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest fieldset">{{ "Get it" if count == 1 else "Get these " ~ count }}</button>{% endif %}
+    <button type="button" id="{{ card | coming_card_id }}-forget" hx-delete="{{ path }}" hx-target="#coming-up" hx-swap="innerHTML" hx-disabled-elt="closest fieldset">{{ "Cancel" if count or card.search.is_running else "Close" }}</button>
+  </fieldset>
+</div>
+{%- endmacro %}
 {#- Everything that is stuck for one reason; opens to one row each. -#}
 {% macro stuck_group(card, group, group_id) -%}
 <div class="coming-group">
@@ -92,10 +122,12 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
   </ul>
 </details>
 {% if group.actions and card.tmdb_id and not (card.run and card.run.is_running) %}{{ group_buttons(card, group, group_id) }}{% endif %}
+{{ other_options(card, search_target(group), group_id) }}
 </div>
 {%- endmacro %}
 {% macro missed_group(card, group_id) -%}
-<details class="coming-group" id="{{ group_id }}">
+<div class="coming-group">
+<details id="{{ group_id }}">
   <summary id="{{ group_id }}-open"><strong>{{ card | missed_title }}</strong></summary>
   <ul class="plain">
     {% for count, codes in card | missed_by_reason %}
@@ -103,6 +135,8 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
     {% endfor %}
   </ul>
 </details>
+{{ other_options(card, search_target(missed=card.not_found), group_id) }}
+</div>
 {%- endmacro %}
 {#- Opens when there is more to see than its state. -#}
 {% macro title_card(card, is_unfinished=true) -%}
@@ -111,6 +145,7 @@ Do not add {{ name }}? Its downloads stop and it leaves Coming Up. What is in th
 <details class="coming-card" id="{{ card_id }}">
   <summary id="{{ card_id }}-open">{{ head(card) }}</summary>
   <div class="coming-more">
+    {% if card.search %}{{ found_copies(card) }}{% endif %}
     {% for group in card.groups %}{{ stuck_group(card, group, card_id ~ "-" ~ group.reason.value) }}{% endfor %}
     {% if card.not_found and card.media_type == media_type_show %}{{ missed_group(card, card_id ~ "-missed") }}{% endif %}
     {% if card.parts and card.media_type == media_type_show %}

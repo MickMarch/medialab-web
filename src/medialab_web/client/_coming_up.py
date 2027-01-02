@@ -1,5 +1,6 @@
 from urllib.parse import urlencode
 
+import httpx
 from medialab_contracts import (
     API_PREFIX,
     AttentionAction,
@@ -10,6 +11,7 @@ from medialab_contracts import (
     ComingUpResponse,
     GroupAnswerRequest,
     MediaType,
+    OptionsSearchRequest,
     QuickAddResult,
 )
 
@@ -76,7 +78,31 @@ class _ComingUpMixin(_BaseClient):
         data = await self._post_or_error(
             f"{API_PREFIX}/titles/{media_type.value}/{tmdb_id}/attention/{action.value}",
             json=GroupAnswerRequest(item_ids=item_ids).model_dump(mode="json"),
+            expected_status=httpx.codes.ACCEPTED,
         )
+        return data if isinstance(data, GatewayError) else self._parse(AttentionResult, data)
+
+    async def search_with_options(
+        self, media_type: MediaType, tmdb_id: int, request: OptionsSearchRequest
+    ) -> AttentionResult | GatewayError | None:
+        path = f"{API_PREFIX}/titles/{media_type.value}/{tmdb_id}/search"
+        data = await self._post_or_error(
+            path, json=request.model_dump(mode="json"), expected_status=httpx.codes.ACCEPTED
+        )
+        return data if isinstance(data, GatewayError) else self._parse(AttentionResult, data)
+
+    async def accept_found(
+        self, media_type: MediaType, tmdb_id: int
+    ) -> AttentionResult | GatewayError | None:
+        path = f"{API_PREFIX}/titles/{media_type.value}/{tmdb_id}/search/accept"
+        data = await self._post_or_error(path, expected_status=httpx.codes.ACCEPTED)
+        return data if isinstance(data, GatewayError) else self._parse(AttentionResult, data)
+
+    async def forget_search(
+        self, media_type: MediaType, tmdb_id: int
+    ) -> AttentionResult | GatewayError | None:
+        path = f"{API_PREFIX}/titles/{media_type.value}/{tmdb_id}/search"
+        data = await self._delete_or_error(path)
         return data if isinstance(data, GatewayError) else self._parse(AttentionResult, data)
 
     async def done_with(self, item_id: str) -> AttentionResult | GatewayError | None:

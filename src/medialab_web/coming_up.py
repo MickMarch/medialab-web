@@ -14,11 +14,13 @@ from medialab_contracts import (
     ComingUpResponse,
     FollowedTitle,
     FollowLevel,
+    GroupRun,
     MediaType,
     MissedPart,
     MissReason,
     PartState,
     ReleaseKind,
+    SearchOption,
     StuckGroup,
     StuckReason,
     attention_label,
@@ -257,7 +259,7 @@ def missed_title(card: ComingUpCard) -> str:
 def has_more(card: ComingUpCard) -> bool:
     """Whether there is something to open the card for."""
     is_show = card.media_type is MediaType.SHOW
-    return bool(card.groups) or (is_show and bool(card.parts or card.not_found))
+    return bool(card.groups or card.search) or (is_show and bool(card.parts or card.not_found))
 
 
 def next_text(card: ComingUpCard) -> str:
@@ -332,13 +334,33 @@ def group_question(group: StuckGroup, action: AttentionAction, count: int) -> st
     return ""
 
 
-def run_text(card: ComingUpCard) -> str:
+def run_text(run: GroupRun | None) -> str:
     """How far an answer for several is, or what came of it."""
-    if card.run is None:
+    if run is None:
         return ""
-    if not card.run.is_running:
-        return card.run.text
-    return f"{attention_label(card.run.action)}: {card.run.done} of {card.run.total} done"
+    if not run.is_running:
+        return run.text
+    return f"{attention_label(run.action)}: {run.done} of {run.total} done"
+
+
+SEARCH_OPTIONS = (
+    ("Lower quality", (SearchOption.LOWER_QUALITY,)),
+    ("Fewer sharers", (SearchOption.FEWER_SHARERS,)),
+    ("Both", tuple(SearchOption)),
+)
+"""The buttons of Other options."""
+
+
+def search_target(
+    group: StuckGroup | None = None, missed: Sequence[MissedPart] = ()
+) -> dict[str, list[str]]:
+    """What a search is sent: the stuck downloads that another copy can replace, or the
+    episodes that were not found."""
+    items = group.items if group is not None else []
+    return {
+        "item_ids": [i.id for i in items if AttentionAction.TRY_ANOTHER in i.actions],
+        "episodes": [f"{part.season}x{part.episode}" for part in missed],
+    }
 
 
 def _posted_movies(page: ComingUpResponse) -> int:
@@ -397,4 +419,7 @@ def has_progress(page: ComingUpResponse) -> bool:
     if any(part.progress is not None for card in cards for part in card.parts):
         return True
     cards += [*page.waiting, *page.ready]
-    return any(card.run is not None and card.run.is_running for card in cards)
+    return any(
+        work is not None and work.is_running
+        for work in (*page.other_runs, *(w for card in cards for w in (card.run, card.search)))
+    )
